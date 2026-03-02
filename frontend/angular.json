@@ -30,7 +30,17 @@
                 "input": "projects/front/public"
               }
             ],
-            "styles": ["projects/front/src/styles.scss"]
+            "styles": [
+              "projects/front/public/css/font-icons.css",
+              "projects/front/public/css/plugins.css",
+              "projects/front/public/css/style.css",
+              "projects/front/public/css/responsive.css",
+              "projects/front/src/styles.scss"
+            ],
+            "scripts": [
+              "projects/front/public/js/plugins.js",
+              "projects/front/public/js/main.js"
+            ]
           },
           "configurations": {
             "production": {
@@ -96,7 +106,25 @@
                 "input": "projects/admin/public"
               }
             ],
-            "styles": ["projects/admin/src/styles.scss"]
+            "styles": [
+              "projects/admin/public/assets/vendor/fonts/boxicons.css",
+              "projects/admin/public/assets/vendor/css/core.css",
+              "projects/admin/public/assets/vendor/css/theme-default.css",
+              "projects/admin/public/assets/css/demo.css",
+              "projects/admin/public/assets/vendor/libs/perfect-scrollbar/perfect-scrollbar.css",
+              "projects/admin/public/assets/vendor/libs/apex-charts/apex-charts.css",
+              "projects/admin/src/styles.scss"
+            ],
+            "scripts": [
+              "projects/admin/public/assets/vendor/libs/jquery/jquery.js",
+              "projects/admin/public/assets/vendor/libs/popper/popper.js",
+              "projects/admin/public/assets/vendor/js/bootstrap.js",
+              "projects/admin/public/assets/vendor/libs/perfect-scrollbar/perfect-scrollbar.js",
+              "projects/admin/public/assets/vendor/js/menu.js",
+              "projects/admin/public/assets/vendor/libs/apex-charts/apexcharts.js",
+              "projects/admin/public/assets/js/main.js",
+              "projects/admin/public/assets/js/dashboards-analytics.js"
+            ]
           },
           "configurations": {
             "production": {
