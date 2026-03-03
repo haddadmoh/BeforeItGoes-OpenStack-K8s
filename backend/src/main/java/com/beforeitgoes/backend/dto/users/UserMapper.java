@@ -8,16 +8,52 @@ public final class UserMapper {
     }
 
     public static User toEntity(UserRequestDto requestDto) {
-        User user = new User();
-        user.setFullName(requestDto.fullName());
-        user.setEmail(requestDto.email());
+        User user = mapSharedFields(
+                requestDto.fullName(),
+                requestDto.email(),
+                requestDto.phone(),
+                requestDto.address(),
+                requestDto.city(),
+                requestDto.postalCode(),
+                requestDto.role(),
+                requestDto.status()
+        );
         user.setPassword(requestDto.password());
-        user.setPhone(requestDto.phone());
-        user.setAddress(requestDto.address());
-        user.setCity(requestDto.city());
-        user.setPostalCode(requestDto.postalCode());
-        user.setRole(requestDto.role());
-        user.setStatus(requestDto.status());
+        return user;
+    }
+
+    public static User toEntity(UserUpdateRequestDto requestDto) {
+        return mapSharedFields(
+                requestDto.fullName(),
+                requestDto.email(),
+                requestDto.phone(),
+                requestDto.address(),
+                requestDto.city(),
+                requestDto.postalCode(),
+                requestDto.role(),
+                requestDto.status()
+        );
+    }
+
+    private static User mapSharedFields(
+            String fullName,
+            String email,
+            String phone,
+            String address,
+            String city,
+            String postalCode,
+            com.beforeitgoes.backend.Entities.Role role,
+            com.beforeitgoes.backend.Entities.Status status
+    ) {
+        User user = new User();
+        user.setFullName(fullName);
+        user.setEmail(email);
+        user.setPhone(phone);
+        user.setAddress(address);
+        user.setCity(city);
+        user.setPostalCode(postalCode);
+        user.setRole(role);
+        user.setStatus(status);
         return user;
     }
 

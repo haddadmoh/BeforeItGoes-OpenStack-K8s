@@ -1,3 +1,21 @@
 :host {
   display: block;
 }
+
+.users-modal-backdrop {
+  background: rgba(17, 25, 40, 0.45);
+  inset: 0;
+  position: fixed;
+  z-index: 1040;
+}
+
+.users-modal-card {
+  left: 50%;
+  max-height: calc(100vh - 4rem);
+  overflow: auto;
+  position: fixed;
+  top: 2rem;
+  transform: translateX(-50%);
+  width: min(760px, calc(100vw - 2rem));
+  z-index: 1050;
+}

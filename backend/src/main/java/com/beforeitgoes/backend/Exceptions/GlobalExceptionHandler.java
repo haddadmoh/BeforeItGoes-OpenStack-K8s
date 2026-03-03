@@ -41,4 +41,24 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body);
     }
+
+    @ExceptionHandler(InvalidPasswordException.class)
+    public ResponseEntity<Map<String, Object>> handleInvalidPassword(InvalidPasswordException exception) {
+        return buildBadRequest("Invalid password", exception.getMessage());
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, Object>> handleIllegalArgument(IllegalArgumentException exception) {
+        return buildBadRequest("Bad request", exception.getMessage());
+    }
+
+    private ResponseEntity<Map<String, Object>> buildBadRequest(String error, String message) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("status", HttpStatus.BAD_REQUEST.value());
+        body.put("error", error);
+        body.put("message", message);
+        body.put("timestamp", Instant.now());
+
+        return ResponseEntity.badRequest().body(body);
+    }
 }

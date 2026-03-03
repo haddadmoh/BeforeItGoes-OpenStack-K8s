@@ -13,5 +13,7 @@ public interface IUserService {
 
     User modifierUtilisateur(Long id, User user);
 
+    void updatePassword(Long id, String encodedPassword);
+
     void supprimerUtilisateur(Long id);
 }
