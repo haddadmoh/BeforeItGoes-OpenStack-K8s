@@ -111,19 +111,7 @@
               "projects/admin/public/assets/vendor/css/core.css",
               "projects/admin/public/assets/vendor/css/theme-default.css",
               "projects/admin/public/assets/css/demo.css",
-              "projects/admin/public/assets/vendor/libs/perfect-scrollbar/perfect-scrollbar.css",
-              "projects/admin/public/assets/vendor/libs/apex-charts/apex-charts.css",
               "projects/admin/src/styles.scss"
-            ],
-            "scripts": [
-              "projects/admin/public/assets/vendor/libs/jquery/jquery.js",
-              "projects/admin/public/assets/vendor/libs/popper/popper.js",
-              "projects/admin/public/assets/vendor/js/bootstrap.js",
-              "projects/admin/public/assets/vendor/libs/perfect-scrollbar/perfect-scrollbar.js",
-              "projects/admin/public/assets/vendor/js/menu.js",
-              "projects/admin/public/assets/vendor/libs/apex-charts/apexcharts.js",
-              "projects/admin/public/assets/js/main.js",
-              "projects/admin/public/assets/js/dashboards-analytics.js"
             ]
           },
           "configurations": {

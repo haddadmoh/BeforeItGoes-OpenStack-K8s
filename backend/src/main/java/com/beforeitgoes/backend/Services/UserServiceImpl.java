@@ -1,8 +1,8 @@
 package com.beforeitgoes.backend.Services;
 
+import com.beforeitgoes.backend.Exceptions.UserNotFoundException;
 import com.beforeitgoes.backend.Entities.User;
 import com.beforeitgoes.backend.Repositories.UserRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -27,14 +27,14 @@ public class UserServiceImpl implements IUserService {
     @Override
     public User recupererUtilisateurParId(Long id) {
         return userRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Utilisateur introuvable"));
+                .orElseThrow(() -> new UserNotFoundException(id));
     }
 
     @Override
     public User modifierUtilisateur(Long id, User user) {
 
         User utilisateurExistant = userRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Utilisateur introuvable"));
+                .orElseThrow(() -> new UserNotFoundException(id));
 
         utilisateurExistant.setFullName(user.getFullName());
         utilisateurExistant.setEmail(user.getEmail());

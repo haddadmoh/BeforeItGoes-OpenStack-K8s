@@ -1,44 +1,69 @@
 package com.beforeitgoes.backend.Controllers;
 
-import lombok.AllArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
 import com.beforeitgoes.backend.Entities.User;
 import com.beforeitgoes.backend.Services.IUserService;
+import com.beforeitgoes.backend.dto.users.UserMapper;
+import com.beforeitgoes.backend.dto.users.UserRequestDto;
+import com.beforeitgoes.backend.dto.users.UserResponseDto;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.net.URI;
 import java.util.List;
-
 @RestController
-@AllArgsConstructor
-@RequestMapping("/user")
-@CrossOrigin(origins = "http://localhost:4200")
+@RequestMapping("/api/users")
 public class UserController {
 
-    @Autowired
-    private IUserService userService;
+    private final IUserService userService;
 
-    @PostMapping("/addUser")
-    public User addUser(@RequestBody User user) {
-        return userService.ajouterUtilisateur(user);
+    public UserController(IUserService userService) {
+        this.userService = userService;
     }
 
-    @GetMapping("/getUsers")
-    public List<User> getUsers() {
-        return userService.recupererTousLesUtilisateurs();
+    @PostMapping
+    public ResponseEntity<UserResponseDto> createUser(@Valid @RequestBody UserRequestDto requestDto) {
+        User createdUser = userService.ajouterUtilisateur(UserMapper.toEntity(requestDto));
+        URI location = ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(createdUser.getId())
+                .toUri();
+
+        return ResponseEntity.created(location).body(UserMapper.toResponseDto(createdUser));
     }
 
-    @GetMapping("/getUserById/{id}")
-    public User getUserById(@PathVariable("id") Long id) {
-        return userService.recupererUtilisateurParId(id);
+    @GetMapping
+    public ResponseEntity<List<UserResponseDto>> getUsers() {
+        List<UserResponseDto> users = userService.recupererTousLesUtilisateurs()
+                .stream()
+                .map(UserMapper::toResponseDto)
+                .toList();
+
+        return ResponseEntity.ok(users);
     }
 
-    @PutMapping("/updateUser/{id}")
-    public User updateUser(@PathVariable("id") Long id, @RequestBody User user) {
-        return userService.modifierUtilisateur(id, user);
+    @GetMapping("/{id}")
+    public ResponseEntity<UserResponseDto> getUserById(@PathVariable Long id) {
+        User user = userService.recupererUtilisateurParId(id);
+        return ResponseEntity.ok(UserMapper.toResponseDto(user));
     }
 
-    @DeleteMapping("/deleteUser/{id}")
-    public void deleteUser(@PathVariable("id") Long id) {
+    @PutMapping("/{id}")
+    public ResponseEntity<UserResponseDto> updateUser(
+            @PathVariable Long id,
+            @Valid @RequestBody UserRequestDto requestDto
+    ) {
+        User updatedUser = userService.modifierUtilisateur(id, UserMapper.toEntity(requestDto));
+        return ResponseEntity.ok(UserMapper.toResponseDto(updatedUser));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
+        userService.recupererUtilisateurParId(id);
         userService.supprimerUtilisateur(id);
+        return ResponseEntity.noContent().build();
     }
 }
