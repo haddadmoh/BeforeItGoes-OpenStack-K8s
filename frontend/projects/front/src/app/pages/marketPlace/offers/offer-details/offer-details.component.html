@@ -1,0 +1,263 @@
+<div class="details-page">
+
+  <!-- ══════════════════════════════════════════════
+       HERO BANNER
+  ══════════════════════════════════════════════ -->
+  <div class="offer-hero">
+    <div class="offer-hero__inner">
+      <div class="offer-hero__left">
+        <div class="offer-hero__top">
+          <a routerLink="/offers" class="offer-hero__back">
+            <mat-icon>arrow_back</mat-icon>
+            Back to Offers
+          </a>
+          <div class="offer-hero__badge">
+            <mat-icon>storefront</mat-icon>
+            Vendor Dashboard
+          </div>
+        </div>
+        <h1 class="offer-hero__title">Offer <span>Details</span></h1>
+        <p class="offer-hero__subtitle">
+          View all information about this offer and manage it from here.
+        </p>
+      </div>
+
+      @if (offer) {
+        <div class="offer-hero__stats">
+          <div class="offer-hero__stat">
+            <span class="offer-hero__stat-number">{{ getDiscount() }}%</span>
+            <span class="offer-hero__stat-label">Discount</span>
+          </div>
+          <div class="offer-hero__stat">
+            <span class="offer-hero__stat-number">{{ offer.quantityAvailable }}</span>
+            <span class="offer-hero__stat-label">Available</span>
+          </div>
+          <div class="offer-hero__stat">
+            <span class="offer-hero__stat-number offer-hero__stat-number--status"
+                  [class]="'status-' + offer.status.toLowerCase()">
+              {{ getStatusLabel(offer.status) }}
+            </span>
+            <span class="offer-hero__stat-label">Status</span>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       CONTENT
+  ══════════════════════════════════════════════ -->
+  <div class="page-container">
+
+    <!-- ── Loading ──────────────────────────────── -->
+    @if (isLoading) {
+      <div class="state-box">
+        <mat-spinner diameter="48"></mat-spinner>
+        <p>Loading offer details…</p>
+      </div>
+    }
+
+    <!-- ── Error ────────────────────────────────── -->
+    @else if (hasError) {
+      <div class="state-box state-box--error">
+        <mat-icon>error_outline</mat-icon>
+        <p>Failed to load offer details.</p>
+        <a routerLink="/offers" mat-raised-button class="btn-back">
+          <mat-icon>arrow_back</mat-icon>
+          Back to Offers
+        </a>
+      </div>
+    }
+
+    <!-- ── Main Content ─────────────────────────── -->
+    @else if (offer) {
+      <div class="details-grid">
+
+        <!-- ════ LEFT — Image ════ -->
+        <div class="col-left">
+          <div class="image-card">
+            <div class="image-card__header">
+              <div class="image-card__icon"><mat-icon>image</mat-icon></div>
+              <div>
+                <p class="image-card__title">Offer Image</p>
+                <p class="image-card__sub">Visual preview of this offer</p>
+              </div>
+            </div>
+
+            <div class="image-card__body">
+              @if (offer.imageUrl) {
+                <div class="image-wrap">
+                  <img [src]="offer.imageUrl" [alt]="offer.title" class="offer-image" />
+                  <!-- Discount badge -->
+                  <div class="image-discount">-{{ getDiscount() }}%</div>
+                  <!-- Status badge -->
+                  <div class="image-status" [class]="'status-badge--' + offer.status.toLowerCase()">
+                    {{ getStatusLabel(offer.status) }}
+                  </div>
+                </div>
+              } @else {
+                <div class="image-placeholder">
+                  <mat-icon>image_not_supported</mat-icon>
+                  <p>No image available</p>
+                </div>
+              }
+            </div>
+
+            <!-- Category pill -->
+            <div class="image-card__footer">
+              <div class="category-pill">
+                <mat-icon>{{ getCategoryIcon(offer.category) }}</mat-icon>
+                <span>{{ offer.category | titlecase }}</span>
+              </div>
+              <div class="created-at">
+                <mat-icon>schedule</mat-icon>
+                <span>Created {{ formatDateShort(offer.createdAt) }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ── Actions Card ── -->
+          <div class="actions-card">
+            <p class="actions-card__title">Actions</p>
+            <div class="actions-list">
+
+              <button mat-raised-button class="action-btn action-btn--edit"
+                      (click)="openEditDialog()">
+                <mat-icon>edit</mat-icon>
+                Edit Offer
+              </button>
+
+              <button mat-raised-button class="action-btn action-btn--delete"
+                      (click)="confirmDelete()">
+                <mat-icon>delete</mat-icon>
+                Delete Offer
+              </button>
+
+              <a routerLink="/offers" mat-stroked-button class="action-btn action-btn--list">
+                <mat-icon>list_alt</mat-icon>
+                Offers List
+              </a>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- ════ RIGHT — Details ════ -->
+        <div class="col-right">
+          <div class="details-card">
+            <div class="details-card__header">
+              <div class="details-card__icon"><mat-icon>info</mat-icon></div>
+              <div>
+                <p class="details-card__title">Offer Information</p>
+                <p class="details-card__sub">Complete details about this offer</p>
+              </div>
+            </div>
+
+            <div class="details-card__body">
+
+              <!-- Title -->
+              <div class="detail-row detail-row--title">
+                <h2 class="offer-title">{{ offer.title }}</h2>
+              </div>
+
+              <mat-divider></mat-divider>
+
+              <!-- Description -->
+              <div class="detail-row">
+                <div class="detail-label">
+                  <mat-icon>notes</mat-icon>
+                  Description
+                </div>
+                <p class="detail-value detail-value--desc">{{ offer.description }}</p>
+              </div>
+
+              <mat-divider></mat-divider>
+
+              <!-- Pricing -->
+              <div class="detail-row">
+                <div class="detail-label">
+                  <mat-icon>payments</mat-icon>
+                  Pricing
+                </div>
+                <div class="pricing-wrap">
+                  <span class="price-discounted">€{{ offer.discountedPrice.toFixed(2) }}</span>
+                  <span class="price-original">€{{ offer.originalPrice.toFixed(2) }}</span>
+                  <span class="price-badge">-{{ getDiscount() }}% OFF</span>
+                </div>
+              </div>
+
+              <mat-divider></mat-divider>
+
+              <!-- Quantity -->
+              <div class="detail-row">
+                <div class="detail-label">
+                  <mat-icon>inventory_2</mat-icon>
+                  Quantity Available
+                </div>
+                <div class="detail-value">
+                  <span class="quantity-badge">{{ offer.quantityAvailable }} items</span>
+                </div>
+              </div>
+
+              <mat-divider></mat-divider>
+
+              <!-- Status -->
+              <div class="detail-row">
+                <div class="detail-label">
+                  <mat-icon>circle</mat-icon>
+                  Status
+                </div>
+                <div class="detail-value">
+                  <span class="status-chip" [class]="'status-chip--' + offer.status.toLowerCase()">
+                    {{ getStatusLabel(offer.status) }}
+                  </span>
+                </div>
+              </div>
+
+              <mat-divider></mat-divider>
+
+              <!-- Pickup Window -->
+              <div class="detail-row">
+                <div class="detail-label">
+                  <mat-icon>event_available</mat-icon>
+                  Pickup Window
+                </div>
+                <div class="pickup-wrap">
+                  <div class="pickup-item">
+                    <div class="pickup-item__dot pickup-item__dot--start"></div>
+                    <div>
+                      <span class="pickup-item__label">Start</span>
+                      <span class="pickup-item__value">{{ formatDate(offer.pickupStartTime) }}</span>
+                    </div>
+                  </div>
+                  <div class="pickup-connector"></div>
+                  <div class="pickup-item">
+                    <div class="pickup-item__dot pickup-item__dot--end"></div>
+                    <div>
+                      <span class="pickup-item__label">End</span>
+                      <span class="pickup-item__value">{{ formatDate(offer.pickupEndTime) }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <mat-divider></mat-divider>
+
+              <!-- Created At -->
+              <div class="detail-row">
+                <div class="detail-label">
+                  <mat-icon>calendar_today</mat-icon>
+                  Created At
+                </div>
+                <div class="detail-value">{{ formatDate(offer.createdAt) }}</div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+      </div>
+    }
+
+  </div><!-- /page-container -->
+</div><!-- /details-page -->

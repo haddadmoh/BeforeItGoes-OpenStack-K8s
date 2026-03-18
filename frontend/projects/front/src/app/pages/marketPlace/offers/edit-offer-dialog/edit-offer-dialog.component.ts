@@ -36,17 +36,12 @@ function pickupTimeValidator(group: AbstractControl): ValidationErrors | null {
   try {
     const [sh, sm] = (st as string).split(':').map(Number);
     const [eh, em] = (et as string).split(':').map(Number);
-
     const start = new Date(sd instanceof Date ? sd.getTime() : sd);
     start.setHours(sh, sm, 0, 0);
-
     const end = new Date(ed instanceof Date ? ed.getTime() : ed);
     end.setHours(eh, em, 0, 0);
-
     if (end <= start) return { timeInvalid: true };
-  } catch (e) {
-    return null;
-  }
+  } catch (e) { return null; }
 
   return null;
 }
@@ -78,7 +73,7 @@ export class EditOfferDialogComponent implements OnInit {
   editForm!: FormGroup;
   categories  = OFFER_CATEGORIES;
   timeSlots:  string[] = [];
-  minDate: Date = new Date();
+  minDate:    Date = new Date();
 
   selectedFile: File | null   = null;
   imagePreview: string | null = null;
@@ -99,6 +94,12 @@ export class EditOfferDialogComponent implements OnInit {
   ngOnInit(): void {
     this.generateTimeSlots();
     this.imagePreview = this.offer.imageUrl ?? null;
+
+    // minDate = min entre aujourd'hui et la date de l'offre (évite invalidity si date passée)
+    const offerStart = this.offer.pickupStartTime
+      ? new Date(this.offer.pickupStartTime) : new Date();
+    this.minDate = offerStart < new Date() ? offerStart : new Date();
+
     this.buildForm();
   }
 
@@ -120,6 +121,7 @@ export class EditOfferDialogComponent implements OnInit {
     const start = this.offer.pickupStartTime ? new Date(this.offer.pickupStartTime) : null;
     const end   = this.offer.pickupEndTime   ? new Date(this.offer.pickupEndTime)   : null;
 
+    // ✅ Lire l'heure locale (pas UTC) pour pré-remplir correctement
     const startTimeStr = start
       ? `${start.getHours().toString().padStart(2,'0')}:${start.getMinutes().toString().padStart(2,'0')}`
       : null;
@@ -166,13 +168,20 @@ export class EditOfferDialogComponent implements OnInit {
       ? Math.round(((orig - disc) / orig) * 100) : 0;
   }
 
+  // ── Timezone fix: garde l'heure locale exacte ───────────
+
+  private formatLocalDateTime(date: Date): string {
+    const pad = (n: number) => n.toString().padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
+           `T${pad(date.getHours())}:${pad(date.getMinutes())}:00`;
+  }
+
   // ── Image ───────────────────────────────────────────────
 
   onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     if (input.files?.[0]) this.processFile(input.files[0]);
-    // Reset input pour permettre re-sélection du même fichier
-    input.value = '';
+    input.value = ''; // reset pour permettre re-sélection du même fichier
   }
 
   onDragOver(e: DragEvent): void { e.preventDefault(); this.isDragOver = true; }
@@ -230,8 +239,8 @@ export class EditOfferDialogComponent implements OnInit {
       originalPrice:     +originalPrice,
       discountedPrice:   +discountedPrice,
       quantityAvailable: +quantityAvailable,
-      pickupStartTime:   startDT.toISOString().slice(0, 19),
-      pickupEndTime:     endDT.toISOString().slice(0, 19),
+      pickupStartTime:   this.formatLocalDateTime(startDT), // ✅ heure locale
+      pickupEndTime:     this.formatLocalDateTime(endDT),   // ✅ heure locale
     };
 
     this.offerSvc.updateOffer(this.offer.id, payload, this.selectedFile ?? undefined)
@@ -239,16 +248,16 @@ export class EditOfferDialogComponent implements OnInit {
         next: updated => {
           this.isLoading = false;
           this.snackBar.open('✅ Offer updated successfully!', 'Close', {
-            duration:           4000,
-            panelClass:         ['snack-success'],
+            duration: 4000, panelClass: ['snack-success'],
+            horizontalPosition: 'right', verticalPosition: 'top',
           });
           this.dialogRef.close(updated);
         },
         error: err => {
           this.isLoading = false;
           this.snackBar.open('❌ Error updating offer. Please try again.', 'Close', {
-            duration:           4000,
-            panelClass:         ['snack-error'],
+            duration: 4000, panelClass: ['snack-error'],
+            horizontalPosition: 'right', verticalPosition: 'top',
           });
           console.error(err);
           this.cdr.detectChanges();

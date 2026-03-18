@@ -54,6 +54,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'offers/details/:id',
+        loadComponent: () =>
+          import('./pages/marketPlace/offers/offer-details/offer-details.component').then(
+            (m) => m.OfferDetailsComponent,
+          ),
+      },
+      {
         path: '**',
         redirectTo: 'home',
       },
