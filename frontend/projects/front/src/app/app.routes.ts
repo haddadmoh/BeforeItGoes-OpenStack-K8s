@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { AddOfferComponent } from './pages/marketPlace/offers/add-offer/add-offer.component';
 
 export const routes: Routes = [
   {
@@ -39,7 +40,11 @@ export const routes: Routes = [
           import('./pages/users/users.component').then((module) => module.UsersComponent),
       },
       {
-        path: '**',
+        path: 'add-offer',                  
+        component: AddOfferComponent
+      },
+      {
+        path: '**',                          
         redirectTo: 'home',
       },
     ],
