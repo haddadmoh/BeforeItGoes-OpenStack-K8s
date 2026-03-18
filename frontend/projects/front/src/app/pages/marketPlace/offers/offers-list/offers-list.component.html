@@ -1,0 +1,181 @@
+<div class="offers-page">
+
+  <!-- ══════════════════════════════════════════════
+       HERO BANNER
+  ══════════════════════════════════════════════ -->
+  <div class="offer-hero">
+    <div class="offer-hero__inner">
+
+      <div class="offer-hero__left">
+        <div class="offer-hero__badge">
+          <mat-icon>storefront</mat-icon>
+          Vendor Dashboard
+        </div>
+        <h1 class="offer-hero__title">My <span>Food Offers</span></h1>
+        <p class="offer-hero__subtitle">
+          Manage all your published offers — edit, track and remove them in one place.
+        </p>
+      </div>
+
+      <div class="offer-hero__stats">
+        <div class="offer-hero__stat">
+          <span class="offer-hero__stat-number">{{ totalOffers }}</span>
+          <span class="offer-hero__stat-label">Total Offers</span>
+        </div>
+        <div class="offer-hero__stat">
+          <span class="offer-hero__stat-number">{{ activeOffers }}</span>
+          <span class="offer-hero__stat-label">Active</span>
+        </div>
+        <div class="offer-hero__stat">
+          <span class="offer-hero__stat-number">{{ avgDiscount }}%</span>
+          <span class="offer-hero__stat-label">Avg Discount</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       CONTENT
+  ══════════════════════════════════════════════ -->
+  <div class="page-container">
+
+    <!-- ── Toolbar ──────────────────────────────── -->
+    <div class="toolbar">
+      <div class="toolbar__left">
+        <h2 class="toolbar__title">
+          <mat-icon>list_alt</mat-icon>
+          All Offers
+          <span class="toolbar__count">{{ offers.length }}</span>
+        </h2>
+      </div>
+      <div class="toolbar__right">
+        <a routerLink="/add-offer" class="btn-add">
+          <mat-icon>add</mat-icon>
+          New Offer
+        </a>
+      </div>
+    </div>
+
+    <!-- ── Loading ──────────────────────────────── -->
+    @if (isLoading) {
+      <div class="state-box">
+        <mat-spinner diameter="48" color="primary"></mat-spinner>
+        <p>Loading offers…</p>
+      </div>
+    }
+
+    <!-- ── Error ────────────────────────────────── -->
+    @else if (hasError) {
+      <div class="state-box state-box--error">
+        <mat-icon>error_outline</mat-icon>
+        <p>Failed to load offers.</p>
+        <button mat-raised-button class="btn-retry" (click)="loadOffers()">
+          <mat-icon>refresh</mat-icon>
+          Retry
+        </button>
+      </div>
+    }
+
+    <!-- ── Empty ────────────────────────────────── -->
+    @else if (offers.length === 0) {
+      <div class="state-box">
+        <mat-icon>inbox</mat-icon>
+        <p>No offers yet. Start by creating your first one!</p>
+        <a routerLink="/add-offer" class="btn-add">
+          <mat-icon>add</mat-icon>
+          Create Offer
+        </a>
+      </div>
+    }
+
+    <!-- ── Offers Grid ──────────────────────────── -->
+    @else {
+      <div class="offers-grid">
+        @for (offer of offers; track offer.id) {
+          <div class="offer-card">
+
+            <!-- Image -->
+            <div class="offer-card__image-wrap">
+              @if (offer.imageUrl) {
+                <img [src]="offer.imageUrl" [alt]="offer.title" class="offer-card__image" loading="lazy"/>
+              } @else {
+                <div class="offer-card__image-placeholder">
+                  <mat-icon>image_not_supported</mat-icon>
+                </div>
+              }
+
+              <!-- Status badge -->
+              <span class="offer-card__status" [class]="'status--' + offer.status.toLowerCase()">
+                {{ getStatusLabel(offer.status) }}
+              </span>
+
+              <!-- Discount badge -->
+              <span class="offer-card__discount">
+                -{{ getDiscount(offer) }}%
+              </span>
+            </div>
+
+            <!-- Body -->
+            <div class="offer-card__body">
+
+              <!-- Category -->
+              <div class="offer-card__category">
+                <mat-icon>{{ getCategoryIcon(offer.category) }}</mat-icon>
+                <span>{{ offer.category | titlecase }}</span>
+              </div>
+
+              <!-- Title -->
+              <h3 class="offer-card__title">{{ offer.title }}</h3>
+
+              <!-- Description -->
+              <p class="offer-card__desc">{{ offer.description }}</p>
+
+              <!-- Price -->
+              <div class="offer-card__price">
+                <span class="price-discounted">€{{ offer.discountedPrice.toFixed(2) }}</span>
+                <span class="price-original">€{{ offer.originalPrice.toFixed(2) }}</span>
+              </div>
+
+              <!-- Meta -->
+              <div class="offer-card__meta">
+                <div class="meta-item">
+                  <mat-icon>inventory_2</mat-icon>
+                  <span>{{ offer.quantityAvailable }} left</span>
+                </div>
+                <div class="meta-item">
+                  <mat-icon>schedule</mat-icon>
+                  <span>{{ formatTime(offer.pickupStartTime) }}</span>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Actions -->
+            <div class="offer-card__actions">
+              <button mat-icon-button class="action-btn action-btn--view"
+                      [routerLink]="['/offers', offer.id]"
+                      matTooltip="View details">
+                <mat-icon>visibility</mat-icon>
+              </button>
+
+              <button mat-icon-button class="action-btn action-btn--edit"
+                      [routerLink]="['/offers', offer.id, 'edit']"
+                      matTooltip="Edit offer">
+                <mat-icon>edit</mat-icon>
+              </button>
+
+              <button mat-icon-button class="action-btn action-btn--delete"
+                      (click)="confirmDelete(offer)"
+                      matTooltip="Delete offer">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+
+          </div>
+        }
+      </div>
+    }
+
+  </div><!-- /page-container -->
+</div><!-- /offers-page -->

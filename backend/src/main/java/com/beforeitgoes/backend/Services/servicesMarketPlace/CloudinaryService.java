@@ -28,7 +28,11 @@ public class CloudinaryService {
                     file.getBytes(),
                     ObjectUtils.asMap(
                             "folder", "beforeitgoes/offers",
-                            "resource_type", "image"
+                            "resource_type", "image",
+                            "quality",        "auto",        // ← compression auto
+                            "fetch_format",   "auto",        // ← format optimal (WebP si supporté)
+                            "width",          800,           // ← max 800px de large
+                            "crop",           "limit"        // ← pas d'agrandissement
                     )
             );
             String url = (String) uploadResult.get("secure_url");

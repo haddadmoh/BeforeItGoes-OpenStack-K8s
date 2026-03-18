@@ -1,5 +1,6 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterModule } from '@angular/router';
 import {
   ReactiveFormsModule, FormBuilder, FormGroup,
   Validators, AbstractControl, ValidationErrors
@@ -27,20 +28,17 @@ function discountValidator(group: AbstractControl): ValidationErrors | null {
 
 function pickupTimeValidator(group: AbstractControl): ValidationErrors | null {
   const sd = group.get('pickupStartDate')?.value;
-  const st = group.get('pickupStartTime')?.value; // "HH:mm"
+  const st = group.get('pickupStartTime')?.value;
   const ed = group.get('pickupEndDate')?.value;
-  const et = group.get('pickupEndTime')?.value;   // "HH:mm"
+  const et = group.get('pickupEndTime')?.value;
 
   if (sd && st && ed && et) {
     const [sh, sm] = (st as string).split(':').map(Number);
     const [eh, em] = (et as string).split(':').map(Number);
-
     const start = new Date(sd);
     start.setHours(sh, sm, 0);
-
     const end = new Date(ed);
     end.setHours(eh, em, 0);
-
     if (end <= start) return { timeInvalid: true };
   }
   return null;
@@ -53,6 +51,7 @@ function pickupTimeValidator(group: AbstractControl): ValidationErrors | null {
   standalone: true,
   imports: [
     CommonModule,
+    RouterModule,
     ReactiveFormsModule,
     MatCardModule,
     MatFormFieldModule,
@@ -81,7 +80,6 @@ export class AddOfferComponent implements OnInit {
   discountPercent = 0;
   minDate: Date = new Date();
 
-  // En production → récupérer depuis AuthService
   private vendorId = 1;
 
   constructor(
@@ -116,7 +114,6 @@ export class AddOfferComponent implements OnInit {
       }, { validators: pickupTimeValidator }),
     });
 
-    // Recalcul automatique du % de remise
     this.offerForm.get('pricingGroup')!.valueChanges.subscribe(v => {
       const orig = +v.originalPrice, disc = +v.discountedPrice;
       this.discountPercent = (orig > 0 && disc > 0 && disc < orig)
@@ -124,43 +121,41 @@ export class AddOfferComponent implements OnInit {
     });
   }
 
-  // ── Génération créneaux 00:00 → 23:30 ──────────────────
+  // ── Time slots 00:00 → 23:30 ────────────────────────────
 
   private generateTimeSlots(): void {
     for (let h = 0; h < 24; h++) {
       for (const m of [0, 30]) {
-        const hh = h.toString().padStart(2, '0');
-        const mm = m.toString().padStart(2, '0');
-        this.timeSlots.push(`${hh}:${mm}`);
+        this.timeSlots.push(
+          `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`
+        );
       }
     }
   }
 
-  // ── Getters form controls ───────────────────────────────
+  // ── Getters non-nullable ────────────────────────────────
 
-  get titleCtrl()       { return this.offerForm.get('title'); }
-  get descriptionCtrl() { return this.offerForm.get('description'); }
-  get categoryCtrl()    { return this.offerForm.get('category'); }
-  get pricingGroup()    { return this.offerForm.get('pricingGroup') as FormGroup; }
-  get originalCtrl()    { return this.pricingGroup.get('originalPrice'); }
-  get discountedCtrl()  { return this.pricingGroup.get('discountedPrice'); }
-  get quantityCtrl()    { return this.offerForm.get('quantityAvailable'); }
-  get timeGroup()       { return this.offerForm.get('timeGroup') as FormGroup; }
+  get titleCtrl():       AbstractControl { return this.offerForm.get('title')!; }
+  get descriptionCtrl(): AbstractControl { return this.offerForm.get('description')!; }
+  get categoryCtrl():    AbstractControl { return this.offerForm.get('category')!; }
+  get pricingGroup():    FormGroup       { return this.offerForm.get('pricingGroup') as FormGroup; }
+  get originalCtrl():    AbstractControl { return this.pricingGroup.get('originalPrice')!; }
+  get discountedCtrl():  AbstractControl { return this.pricingGroup.get('discountedPrice')!; }
+  get quantityCtrl():    AbstractControl { return this.offerForm.get('quantityAvailable')!; }
+  get timeGroup():       FormGroup       { return this.offerForm.get('timeGroup') as FormGroup; }
 
   // ── Steps dynamiques ────────────────────────────────────
 
   get activeStep(): number {
-    const detailsOk = this.titleCtrl?.valid
-                   && this.descriptionCtrl?.valid
-                   && this.categoryCtrl?.valid;
-    const pricingOk = this.pricingGroup?.valid;
-    const availOk   = this.quantityCtrl?.valid && this.timeGroup?.valid;
+    const detailsOk = this.titleCtrl.valid && this.descriptionCtrl.valid && this.categoryCtrl.valid;
+    const pricingOk = this.pricingGroup.valid;
+    const availOk   = this.quantityCtrl.valid && this.timeGroup.valid;
     const imageOk   = this.selectedFile !== null;
 
-    if (imageOk)    return 5;
-    if (availOk)    return 4;
-    if (pricingOk)  return 3;
-    if (detailsOk)  return 2;
+    if (detailsOk && pricingOk && availOk && imageOk) return 5;
+    if (detailsOk && pricingOk && availOk)            return 4;
+    if (detailsOk && pricingOk)                       return 3;
+    if (detailsOk)                                    return 2;
     return 1;
   }
 
@@ -192,29 +187,23 @@ export class AddOfferComponent implements OnInit {
     this.imagePreview = null;
   }
 
-  // ── Reset propre du formulaire ──────────────────────────
+  // ── Reset propre ────────────────────────────────────────
 
-  private resetFormClean(): void {
+  resetFormClean(): void {
     this.offerForm.reset();
-
-    // Parcourir tous les controls et sous-groupes
     Object.keys(this.offerForm.controls).forEach(key => {
-      const control = this.offerForm.get(key);
-      control?.setErrors(null);
-      control?.markAsUntouched();
-      control?.markAsPristine();
-
-      // Reset les sous-groupes (pricingGroup, timeGroup)
-      if (control instanceof FormGroup) {
-        Object.keys(control.controls).forEach(subKey => {
-          const subControl = control.get(subKey);
-          subControl?.setErrors(null);
-          subControl?.markAsUntouched();
-          subControl?.markAsPristine();
+      const ctrl = this.offerForm.get(key);
+      ctrl?.setErrors(null);
+      ctrl?.markAsUntouched();
+      ctrl?.markAsPristine();
+      if (ctrl instanceof FormGroup) {
+        Object.keys(ctrl.controls).forEach(sub => {
+          ctrl.get(sub)?.setErrors(null);
+          ctrl.get(sub)?.markAsUntouched();
+          ctrl.get(sub)?.markAsPristine();
         });
       }
     });
-
     this.removeImage();
     this.discountPercent = 0;
   }
@@ -235,20 +224,17 @@ export class AddOfferComponent implements OnInit {
     const { pickupStartDate, pickupStartTime,
             pickupEndDate,   pickupEndTime }                   = this.timeGroup.value;
 
-    // pickupStartTime / pickupEndTime sont des strings "HH:mm"
-    const [startH, startM] = (pickupStartTime as string).split(':').map(Number);
-    const [endH,   endM]   = (pickupEndTime   as string).split(':').map(Number);
+    const [sh, sm] = (pickupStartTime as string).split(':').map(Number);
+    const [eh, em] = (pickupEndTime   as string).split(':').map(Number);
 
     const startDT = new Date(pickupStartDate);
-    startDT.setHours(startH, startM, 0);
+    startDT.setHours(sh, sm, 0);
 
     const endDT = new Date(pickupEndDate);
-    endDT.setHours(endH, endM, 0);
+    endDT.setHours(eh, em, 0);
 
     const payload: OfferRequestDTO = {
-      title,
-      description,
-      category,
+      title, description, category,
       originalPrice:     +originalPrice,
       discountedPrice:   +discountedPrice,
       quantityAvailable: +quantityAvailable,
@@ -262,17 +248,14 @@ export class AddOfferComponent implements OnInit {
         next: () => {
           this.isLoading = false;
           this.snackBar.open('✅ Offer published successfully!', 'Close', {
-            duration: 4000,
-            panelClass: ['snack-success']
+            duration: 4000, panelClass: ['snack-success']
           });
-          // ✅ Reset propre — aucun champ rouge après succès
           this.resetFormClean();
         },
         error: err => {
           this.isLoading = false;
           this.snackBar.open('❌ Error publishing offer. Please try again.', 'Close', {
-            duration: 4000,
-            panelClass: ['snack-error']
+            duration: 4000, panelClass: ['snack-error']
           });
           console.error(err);
         }

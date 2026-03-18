@@ -40,11 +40,21 @@ export const routes: Routes = [
           import('./pages/users/users.component').then((module) => module.UsersComponent),
       },
       {
-        path: 'add-offer',                  
-        component: AddOfferComponent
+        path: 'offers',
+        loadComponent: () =>
+          import('./pages/marketPlace/offers/offers-list/offers-list.component').then(
+            (m) => m.OffersListComponent,
+          ),
       },
       {
-        path: '**',                          
+        path: 'add-offer',
+        loadComponent: () =>
+          import('./pages/marketPlace/offers/add-offer/add-offer.component').then(
+            (m) => m.AddOfferComponent,
+          ),
+      },
+      {
+        path: '**',
         redirectTo: 'home',
       },
     ],
