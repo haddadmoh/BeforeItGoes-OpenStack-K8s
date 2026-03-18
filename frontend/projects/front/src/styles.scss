@@ -52,3 +52,72 @@ a {
 .body-wrapper {
   overflow: visible;
 }
+
+
+/* ══════════════════════════════════════════════════════════
+   À AJOUTER dans styles.scss global
+   ══════════════════════════════════════════════════════════ */
+
+/* ── Edit Dialog — border-radius sans overflow:hidden ── */
+.edit-offer-dialog-panel .mat-mdc-dialog-container {
+  padding: 0 !important;
+  border-radius: 16px !important;
+  overflow: visible !important;  /* ← visible pour que le datepicker s'affiche */
+}
+
+.edit-offer-dialog-panel .mdc-dialog__surface {
+  border-radius: 16px !important;
+  overflow: visible !important;  /* ← visible pour que le datepicker s'affiche */
+}
+
+/* ── Datepicker z-index — doit être au-dessus du dialog ── */
+.cdk-overlay-container {
+  z-index: 9999 !important;
+}
+
+.mat-datepicker-content {
+  z-index: 10000 !important;  /* ← au-dessus du dialog backdrop */
+}
+
+.mat-calendar {
+  z-index: 10000 !important;
+}
+
+/* ── Snackbar global ── */
+.snack-success {
+  .mdc-snackbar__surface {
+    background: #1a1a2e !important;
+    border-left: 4px solid #80b500 !important;
+    border-radius: 10px !important;
+    box-shadow: 0 8px 32px rgba(0,0,0,.25) !important;
+    min-width: 320px !important;
+  }
+  .mdc-snackbar__label {
+    color: #ffffff !important;
+    font-size: .95rem !important;
+    font-weight: 600 !important;
+  }
+  .mat-mdc-snack-bar-action .mdc-button__label {
+    color: #80b500 !important;
+    font-weight: 700 !important;
+  }
+}
+
+.snack-error {
+  .mdc-snackbar__surface {
+    background: #1a1a2e !important;
+    border-left: 4px solid #e53935 !important;
+    border-radius: 10px !important;
+    box-shadow: 0 8px 32px rgba(0,0,0,.25) !important;
+    min-width: 320px !important;
+  }
+  .mdc-snackbar__label {
+    color: #ffffff !important;
+    font-size: .95rem !important;
+    font-weight: 600 !important;
+  }
+  .mat-mdc-snack-bar-action .mdc-button__label {
+    color: #e53935 !important;
+    font-weight: 700 !important;
+  }
+}

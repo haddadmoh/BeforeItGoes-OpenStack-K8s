@@ -50,7 +50,7 @@ public class OfferController {
     public ResponseEntity<OfferResponseDTO> updateOffer(
             @PathVariable Long id,
             @RequestPart("data") @Valid OfferUpdateDTO updateDTO,
-            @RequestPart(value = "image", required = false) MultipartFile image) {
+            @RequestPart(value = "imageUrl", required = false) MultipartFile image) {
 
         return ResponseEntity.ok(offerService.updateOffer(id, updateDTO, image));
     }

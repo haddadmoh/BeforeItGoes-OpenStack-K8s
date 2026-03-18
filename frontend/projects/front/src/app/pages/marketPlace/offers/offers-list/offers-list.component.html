@@ -1,11 +1,9 @@
 <div class="offers-page">
-
   <!-- ══════════════════════════════════════════════
        HERO BANNER
   ══════════════════════════════════════════════ -->
   <div class="offer-hero">
     <div class="offer-hero__inner">
-
       <div class="offer-hero__left">
         <div class="offer-hero__badge">
           <mat-icon>storefront</mat-icon>
@@ -31,7 +29,6 @@
           <span class="offer-hero__stat-label">Avg Discount</span>
         </div>
       </div>
-
     </div>
   </div>
 
@@ -39,7 +36,6 @@
        CONTENT
   ══════════════════════════════════════════════ -->
   <div class="page-container">
-
     <!-- ── Toolbar ──────────────────────────────── -->
     <div class="toolbar">
       <div class="toolbar__left">
@@ -94,11 +90,15 @@
       <div class="offers-grid">
         @for (offer of offers; track offer.id) {
           <div class="offer-card">
-
             <!-- Image -->
             <div class="offer-card__image-wrap">
               @if (offer.imageUrl) {
-                <img [src]="offer.imageUrl" [alt]="offer.title" class="offer-card__image" loading="lazy"/>
+                <img
+                  [src]="offer.imageUrl"
+                  [alt]="offer.title"
+                  class="offer-card__image"
+                  loading="lazy"
+                />
               } @else {
                 <div class="offer-card__image-placeholder">
                   <mat-icon>image_not_supported</mat-icon>
@@ -111,14 +111,11 @@
               </span>
 
               <!-- Discount badge -->
-              <span class="offer-card__discount">
-                -{{ getDiscount(offer) }}%
-              </span>
+              <span class="offer-card__discount"> -{{ getDiscount(offer) }}% </span>
             </div>
 
             <!-- Body -->
             <div class="offer-card__body">
-
               <!-- Category -->
               <div class="offer-card__category">
                 <mat-icon>{{ getCategoryIcon(offer.category) }}</mat-icon>
@@ -148,34 +145,42 @@
                   <span>{{ formatTime(offer.pickupStartTime) }}</span>
                 </div>
               </div>
-
             </div>
 
             <!-- Actions -->
             <div class="offer-card__actions">
-              <button mat-icon-button class="action-btn action-btn--view"
-                      [routerLink]="['/offers', offer.id]"
-                      matTooltip="View details">
+              <button
+                mat-icon-button
+                class="action-btn action-btn--view"
+                [routerLink]="['/offers', offer.id]"
+                matTooltip="View details"
+              >
                 <mat-icon>visibility</mat-icon>
               </button>
 
-              <button mat-icon-button class="action-btn action-btn--edit"
-                      [routerLink]="['/offers', offer.id, 'edit']"
-                      matTooltip="Edit offer">
+              <button
+                mat-icon-button
+                class="action-btn action-btn--edit"
+                (click)="openEditDialog(offer)"
+                matTooltip="Edit offer"
+              >
                 <mat-icon>edit</mat-icon>
               </button>
 
-              <button mat-icon-button class="action-btn action-btn--delete"
-                      (click)="confirmDelete(offer)"
-                      matTooltip="Delete offer">
+              <button
+                mat-icon-button
+                class="action-btn action-btn--delete"
+                (click)="confirmDelete(offer)"
+                matTooltip="Delete offer"
+              >
                 <mat-icon>delete</mat-icon>
               </button>
             </div>
-
           </div>
         }
       </div>
     }
-
-  </div><!-- /page-container -->
-</div><!-- /offers-page -->
+  </div>
+  <!-- /page-container -->
+</div>
+<!-- /offers-page -->
