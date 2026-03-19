@@ -1,0 +1,99 @@
+<section class="profile-shell section-bg-1">
+  <div class="container">
+    <div class="section-title-area text-center mb-40">
+      <h2 class="section-title">My Profile</h2>
+      <p>Review your account, update your details and manage your password securely.</p>
+    </div>
+
+    <div *ngIf="successMessage" class="alert alert-success mb-20">{{ successMessage }}</div>
+    <div *ngIf="errorMessage" class="alert alert-danger mb-20">{{ errorMessage }}</div>
+    <div *ngIf="isLoading" class="alert alert-info">Loading your profile...</div>
+
+    <div *ngIf="!isLoading" class="profile-grid">
+      <article class="profile-card">
+        <h3>Personal Information</h3>
+        <form [formGroup]="profileForm" (ngSubmit)="submitProfile()" class="profile-form">
+          <div class="profile-field">
+            <label for="profile-fullName">Full Name</label>
+            <input id="profile-fullName" type="text" formControlName="fullName" />
+          </div>
+
+          <div class="profile-field">
+            <label for="profile-email">Email</label>
+            <input id="profile-email" type="email" formControlName="email" />
+          </div>
+
+          <div class="profile-field">
+            <label for="profile-phone">Phone</label>
+            <input id="profile-phone" type="text" formControlName="phone" />
+          </div>
+
+          <div class="profile-field">
+            <label for="profile-city">City</label>
+            <input id="profile-city" type="text" formControlName="city" />
+          </div>
+
+          <div class="profile-field profile-field--full">
+            <label for="profile-address">Address</label>
+            <input id="profile-address" type="text" formControlName="address" />
+          </div>
+
+          <div class="profile-field">
+            <label for="profile-postalCode">Postal Code</label>
+            <input id="profile-postalCode" type="text" formControlName="postalCode" />
+          </div>
+
+          <button class="theme-btn-1 btn btn-effect-1" type="submit" [disabled]="isSavingProfile || profileForm.invalid">
+            {{ isSavingProfile ? 'Saving...' : 'Save Profile' }}
+          </button>
+        </form>
+      </article>
+
+      <article class="profile-card">
+        <h3>Change Password</h3>
+        <ng-container *ngIf="hasLocalPassword; else externalOnlyPassword">
+          <form [formGroup]="passwordForm" (ngSubmit)="submitPasswordChange()" class="profile-form">
+            <div class="profile-field">
+              <label for="oldPassword">Current Password</label>
+              <input id="oldPassword" type="password" formControlName="oldPassword" />
+            </div>
+
+            <div class="profile-field">
+              <label for="newPassword">New Password</label>
+              <input id="newPassword" type="password" formControlName="newPassword" />
+            </div>
+
+            <div class="profile-field">
+              <label for="confirmPassword">Confirm Password</label>
+              <input id="confirmPassword" type="password" formControlName="confirmPassword" />
+            </div>
+
+            <small *ngIf="passwordForm.hasError('passwordMismatch') && passwordForm.touched">Password confirmation does not match.</small>
+            <small *ngIf="passwordForm.hasError('samePassword') && passwordForm.touched">New password must be different from the current one.</small>
+
+            <button class="theme-btn-1 btn btn-effect-1" type="submit" [disabled]="isChangingPassword || passwordForm.invalid">
+              {{ isChangingPassword ? 'Updating...' : 'Update Password' }}
+            </button>
+          </form>
+        </ng-container>
+
+        <ng-template #externalOnlyPassword>
+          <p class="mb-20">This account currently uses external sign-in only.</p>
+          <div *ngIf="linkedProviders.length > 0" class="profile-provider-list">
+            <div *ngFor="let provider of linkedProviders" class="profile-provider-pill">
+              {{ provider.provider | titlecase }}<span *ngIf="provider.providerEmail"> · {{ provider.providerEmail }}</span>
+            </div>
+          </div>
+        </ng-template>
+      </article>
+
+      <article class="profile-card profile-card--danger">
+        <h3>Danger Zone</h3>
+        <p>Account removal is handled as a logical block. Your session will end immediately.</p>
+        <button class="btn btn-danger" type="button" [disabled]="isDeactivating" (click)="deactivateAccount()">
+          {{ isDeactivating ? 'Blocking Account...' : 'Block My Account' }}
+        </button>
+      </article>
+    </div>
+  </div>
+</section>

@@ -71,4 +71,63 @@ public final class UserMapper {
                 user.getCreatedAt()
         );
     }
+
+    public static UserListResponseDto toListResponseDto(User user) {
+        return new UserListResponseDto(
+                user.getId(),
+                user.getFullName(),
+                user.getEmail(),
+                user.getRole(),
+                user.getStatus(),
+                user.getCreatedAt(),
+                user.getBlockedAt(),
+                user.getLastLoginAt()
+        );
+    }
+
+    public static UserDetailsResponseDto toDetailsResponseDto(User user) {
+        return new UserDetailsResponseDto(
+                user.getId(),
+                user.getFullName(),
+                user.getEmail(),
+                user.getPhone(),
+                user.getAddress(),
+                user.getCity(),
+                user.getPostalCode(),
+                user.getRole(),
+                user.getStatus(),
+                user.getFailedLoginAttempts(),
+                user.getCreatedAt(),
+                user.getUpdatedAt(),
+                user.getBlockedAt(),
+                user.getLastLoginAt()
+        );
+    }
+
+    public static UserProfileResponseDto toProfileResponseDto(User user) {
+        return toProfileResponseDto(user, java.util.List.of());
+    }
+
+    public static UserProfileResponseDto toProfileResponseDto(
+            User user,
+            java.util.List<LinkedAuthProviderResponseDto> linkedProviders
+    ) {
+        return new UserProfileResponseDto(
+                user.getId(),
+                user.getFullName(),
+                user.getEmail(),
+                user.getPhone(),
+                user.getAddress(),
+                user.getCity(),
+                user.getPostalCode(),
+                user.getRole(),
+                user.getStatus(),
+                user.hasUsableLocalPassword(),
+                linkedProviders,
+                user.getCreatedAt(),
+                user.getUpdatedAt(),
+                user.getBlockedAt(),
+                user.getLastLoginAt()
+        );
+    }
 }

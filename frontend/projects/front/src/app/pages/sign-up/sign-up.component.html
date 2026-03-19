@@ -1,0 +1,89 @@
+<section class="auth-shell section-bg-1">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-xl-7 col-lg-8">
+        <div class="auth-card">
+          <div class="section-title-area text-center mb-30">
+            <h2 class="section-title">Create Your Account</h2>
+            <p>Join BeforeItGoes to manage your account, profile and anti-waste activity.</p>
+          </div>
+
+          <div *ngIf="errorMessage" class="alert alert-danger mb-20">{{ errorMessage }}</div>
+
+          <app-external-auth-options
+            heading="Get started with a provider"
+            actionPrefix="Continue with"
+            dividerText="or create your account manually"
+          />
+
+          <form [formGroup]="signUpForm" (ngSubmit)="submit()" class="auth-grid">
+            <div class="auth-field">
+              <label for="fullName">Full Name</label>
+              <input id="fullName" type="text" formControlName="fullName" />
+              <small *ngIf="signUpForm.controls.fullName.touched && signUpForm.controls.fullName.hasError('required')">Full name is required.</small>
+              <small *ngIf="signUpForm.controls.fullName.touched && signUpForm.controls.fullName.hasError('minlength')">Full name is too short.</small>
+              <small *ngIf="signUpForm.controls.fullName.touched && signUpForm.controls.fullName.hasError('maxlength')">Full name is too long.</small>
+            </div>
+
+            <div class="auth-field">
+              <label for="email">Email</label>
+              <input id="email" type="email" formControlName="email" />
+              <small *ngIf="signUpForm.controls.email.touched && signUpForm.controls.email.hasError('required')">Email is required.</small>
+              <small *ngIf="signUpForm.controls.email.touched && signUpForm.controls.email.hasError('email')">Please enter a valid email.</small>
+            </div>
+
+            <div class="auth-field">
+              <label for="phone">Phone</label>
+              <input id="phone" type="text" formControlName="phone" />
+              <small *ngIf="signUpForm.controls.phone.touched && signUpForm.controls.phone.hasError('pattern')">Please enter a valid phone number.</small>
+            </div>
+
+            <div class="auth-field">
+              <label for="city">City</label>
+              <input id="city" type="text" formControlName="city" />
+              <small *ngIf="signUpForm.controls.city.touched && signUpForm.controls.city.hasError('maxlength')">City is too long.</small>
+            </div>
+
+            <div class="auth-field auth-field--full">
+              <label for="address">Address</label>
+              <input id="address" type="text" formControlName="address" />
+              <small *ngIf="signUpForm.controls.address.touched && signUpForm.controls.address.hasError('maxlength')">Address is too long.</small>
+            </div>
+
+            <div class="auth-field">
+              <label for="postalCode">Postal Code</label>
+              <input id="postalCode" type="text" formControlName="postalCode" />
+              <small *ngIf="signUpForm.controls.postalCode.touched && signUpForm.controls.postalCode.hasError('pattern')">Postal code format is invalid.</small>
+            </div>
+
+            <div class="auth-field">
+              <label for="password">Password</label>
+              <input id="password" type="password" formControlName="password" />
+              <small *ngIf="signUpForm.controls.password.touched && signUpForm.controls.password.hasError('required')">Password is required.</small>
+              <small *ngIf="signUpForm.controls.password.touched && signUpForm.controls.password.hasError('minlength')">Password must contain at least 8 characters.</small>
+              <small *ngIf="signUpForm.controls.password.touched && signUpForm.controls.password.hasError('pattern')">Use uppercase, lowercase and a number.</small>
+            </div>
+
+            <div class="auth-field">
+              <label for="confirmPassword">Confirm Password</label>
+              <input id="confirmPassword" type="password" formControlName="confirmPassword" />
+              <small *ngIf="signUpForm.controls.confirmPassword.touched && signUpForm.controls.confirmPassword.hasError('required')">Please confirm your password.</small>
+              <small *ngIf="signUpForm.touched && signUpForm.hasError('passwordMismatch')">Password confirmation does not match.</small>
+            </div>
+
+            <div class="auth-actions auth-field--full">
+              <button class="theme-btn-1 btn btn-effect-1" type="submit" [disabled]="isSubmitting || signUpForm.invalid">
+                {{ isSubmitting ? 'Creating Account...' : 'Create Account' }}
+              </button>
+            </div>
+          </form>
+
+          <p class="auth-switch">
+            Already registered?
+            <a routerLink="/sign-in">Sign in here</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

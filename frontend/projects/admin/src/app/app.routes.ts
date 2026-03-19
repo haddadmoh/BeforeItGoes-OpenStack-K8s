@@ -1,5 +1,8 @@
 import { Routes } from '@angular/router';
 
+import { adminGuard } from './core/guards/admin.guard';
+import { guestGuard } from './core/guards/guest.guard';
+
 export const routes: Routes = [
   {
     path: '',
@@ -7,7 +10,14 @@ export const routes: Routes = [
     redirectTo: 'admin/dashboard',
   },
   {
+    path: 'sign-in',
+    canActivate: [guestGuard],
+    loadComponent: () =>
+      import('./pages/sign-in/sign-in.component').then((module) => module.SignInComponent),
+  },
+  {
     path: 'admin',
+    canActivate: [adminGuard],
     loadComponent: () =>
       import('./layout/admin-layout/admin-layout.component').then(
         (module) => module.AdminLayoutComponent,
@@ -33,6 +43,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'users/:id',
+        loadComponent: () =>
+          import('./pages/user-details/user-details.component').then(
+            (module) => module.UserDetailsComponent,
+          ),
+      },
+      {
         path: '**',
         redirectTo: 'dashboard',
       },
@@ -40,6 +57,6 @@ export const routes: Routes = [
   },
   {
     path: '**',
-    redirectTo: 'admin/dashboard',
+    redirectTo: 'sign-in',
   },
 ];

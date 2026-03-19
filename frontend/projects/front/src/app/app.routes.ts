@@ -1,5 +1,8 @@
 import { Routes } from '@angular/router';
 
+import { authGuard } from './core/guards/auth.guard';
+import { guestGuard } from './core/guards/guest.guard';
+
 export const routes: Routes = [
   {
     path: '',
@@ -34,9 +37,34 @@ export const routes: Routes = [
           import('./pages/contact/contact.component').then((module) => module.ContactComponent),
       },
       {
-        path: 'users',
+        path: 'sign-in',
+        canActivate: [guestGuard],
         loadComponent: () =>
-          import('./pages/users/users.component').then((module) => module.UsersComponent),
+          import('./pages/sign-in/sign-in.component').then((module) => module.SignInComponent),
+      },
+      {
+        path: 'auth/external/callback',
+        loadComponent: () =>
+          import('./pages/external-auth-callback/external-auth-callback.component').then(
+            (module) => module.ExternalAuthCallbackComponent,
+          ),
+      },
+      {
+        path: 'sign-up',
+        canActivate: [guestGuard],
+        loadComponent: () =>
+          import('./pages/sign-up/sign-up.component').then((module) => module.SignUpComponent),
+      },
+      {
+        path: 'profile',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/profile/profile.component').then((module) => module.ProfileComponent),
+      },
+      {
+        path: 'users',
+        pathMatch: 'full',
+        redirectTo: 'profile',
       },
       {
         path: '**',

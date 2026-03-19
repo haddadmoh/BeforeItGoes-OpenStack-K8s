@@ -1,0 +1,21 @@
+<div *ngIf="hasProviders" class="external-auth-panel">
+  <p class="external-auth-title">{{ heading }}</p>
+  <div class="external-auth-actions">
+    <button
+      *ngFor="let provider of providers"
+      class="external-auth-btn"
+      type="button"
+      (click)="start(provider.registrationId)"
+    >
+      {{ actionPrefix }} {{ provider.label }}
+    </button>
+  </div>
+
+  <div *ngIf="dividerText" class="auth-divider">
+    <span>{{ dividerText }}</span>
+  </div>
+</div>
+
+<div *ngIf="isLoading" class="alert alert-light mb-20">
+  Loading external sign-in options...
+</div>

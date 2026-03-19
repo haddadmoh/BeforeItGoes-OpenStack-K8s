@@ -2,26 +2,16 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import {
-  AbstractControl,
-  FormBuilder,
-  ReactiveFormsModule,
-  ValidationErrors,
-  ValidatorFn,
-  Validators,
-} from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { debounceTime } from 'rxjs';
 
-import {
-  ChangePasswordRequestDto,
-  UserRequestDto,
-  UserResponseDto,
-  UserUpdateRequestDto,
-} from '../../core/models/user.model';
+import { UserListResponseDto, UserRole, UserStatus } from '../../core/models/user.model';
 import { UserApiService } from '../../core/services/user-api.service';
 
 @Component({
   selector: 'app-users',
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink],
   templateUrl: './users.component.html',
   styleUrl: './users.component.scss',
 })
@@ -31,41 +21,26 @@ export class UsersComponent implements OnInit {
   private readonly userApiService = inject(UserApiService);
 
   readonly roles = ['ADMIN', 'CLIENT', 'VENDOR', 'RECYCLE_PARTNER'];
-  readonly statuses = ['ACTIVE', 'SUSPENDED'];
+  readonly statuses = ['ACTIVE', 'BLOCKED', 'SUSPENDED'];
 
-  users: UserResponseDto[] = [];
-  selectedUser: UserResponseDto | null = null;
+  users: UserListResponseDto[] = [];
   isLoading = true;
-  isSubmitting = false;
+  activeActionUserId: number | null = null;
   errorMessage = '';
   successMessage = '';
-  isCreateModalOpen = false;
-  isEditModalOpen = false;
-  isPwdModalOpen = false;
 
-  readonly userForm = this.formBuilder.group({
-    fullName: ['', [Validators.required]],
-    email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.minLength(8)]],
-    phone: [''],
-    address: [''],
-    city: [''],
-    postalCode: [''],
-    role: ['CLIENT', [Validators.required]],
-    status: ['ACTIVE', [Validators.required]],
+  readonly filterForm = this.formBuilder.group({
+    query: [''],
+    role: [''],
+    status: [''],
   });
-
-  readonly passwordForm = this.formBuilder.group(
-    {
-      oldPassword: ['', [Validators.required]],
-      newPassword: ['', [Validators.required, Validators.minLength(8)]],
-      confirmPassword: ['', [Validators.required]],
-    },
-    { validators: [this.matchPasswordsValidator()] },
-  );
 
   ngOnInit(): void {
     this.loadUsers();
+
+    this.filterForm.valueChanges
+      .pipe(debounceTime(250), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.loadUsers());
   }
 
   loadUsers(): void {
@@ -73,7 +48,11 @@ export class UsersComponent implements OnInit {
     this.errorMessage = '';
 
     this.userApiService
-      .getUsers()
+      .getUsers({
+        query: this.filterForm.controls.query.value ?? '',
+        role: ((this.filterForm.controls.role.value ?? '') as UserRole | '') ?? '',
+        status: ((this.filterForm.controls.status.value ?? '') as UserStatus | '') ?? '',
+      })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (users) => {
@@ -87,229 +66,56 @@ export class UsersComponent implements OnInit {
       });
   }
 
-  openCreateModal(): void {
-    this.resetAlerts();
-    this.selectedUser = null;
-    this.isEditModalOpen = false;
-    this.isPwdModalOpen = false;
-    this.isCreateModalOpen = true;
-    this.userForm.reset({
-      fullName: '',
-      email: '',
-      password: '',
-      phone: '',
-      address: '',
-      city: '',
-      postalCode: '',
-      role: 'CLIENT',
-      status: 'ACTIVE',
-    });
-    this.userForm.controls.password.setValidators([Validators.required, Validators.minLength(8)]);
-    this.userForm.controls.password.updateValueAndValidity();
-  }
-
-  openEditModal(user: UserResponseDto): void {
-    this.resetAlerts();
-    this.selectedUser = user;
-    this.isCreateModalOpen = false;
-    this.isPwdModalOpen = false;
-    this.isEditModalOpen = true;
-    this.userForm.reset({
-      fullName: user.fullName,
-      email: user.email,
-      password: '',
-      phone: user.phone ?? '',
-      address: user.address ?? '',
-      city: user.city ?? '',
-      postalCode: user.postalCode ?? '',
-      role: user.role,
-      status: user.status,
-    });
-    this.userForm.controls.password.setValidators([Validators.minLength(8)]);
-    this.userForm.controls.password.setValue('');
-    this.userForm.controls.password.updateValueAndValidity();
-  }
-
-  openPasswordModal(user: UserResponseDto): void {
-    this.resetAlerts();
-    this.selectedUser = user;
-    this.isCreateModalOpen = false;
-    this.isEditModalOpen = false;
-    this.isPwdModalOpen = true;
-    this.passwordForm.reset({
-      oldPassword: '',
-      newPassword: '',
-      confirmPassword: '',
-    });
-  }
-
-  closeModals(): void {
-    this.isCreateModalOpen = false;
-    this.isEditModalOpen = false;
-    this.isPwdModalOpen = false;
-    this.selectedUser = null;
-    this.userForm.reset({
-      fullName: '',
-      email: '',
-      password: '',
-      phone: '',
-      address: '',
-      city: '',
-      postalCode: '',
-      role: 'CLIENT',
-      status: 'ACTIVE',
-    });
-    this.passwordForm.reset({
-      oldPassword: '',
-      newPassword: '',
-      confirmPassword: '',
-    });
-  }
-
-  submitUser(): void {
-    if (this.userForm.invalid) {
-      this.userForm.markAllAsTouched();
+  blockUser(user: UserListResponseDto): void {
+    if (!window.confirm(`Block user "${user.fullName}"?`)) {
       return;
     }
 
-    this.isSubmitting = true;
     this.resetAlerts();
-
-    if (this.isCreateModalOpen) {
-      const payload: UserRequestDto = {
-        fullName: this.userForm.controls.fullName.value ?? '',
-        email: this.userForm.controls.email.value ?? '',
-        password: this.userForm.controls.password.value ?? '',
-        phone: this.userForm.controls.phone.value,
-        address: this.userForm.controls.address.value,
-        city: this.userForm.controls.city.value,
-        postalCode: this.userForm.controls.postalCode.value,
-        role: this.userForm.controls.role.value ?? 'CLIENT',
-        status: this.userForm.controls.status.value ?? 'ACTIVE',
-      };
-
-      this.userApiService
-        .createUser(payload)
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({
-          next: () => {
-            this.successMessage = 'User created successfully.';
-            this.isSubmitting = false;
-            this.closeModals();
-            this.loadUsers();
-          },
-          error: (error) => {
-            this.errorMessage = this.extractErrorMessage(error, 'Unable to create the user.');
-            this.isSubmitting = false;
-          },
-        });
-
-      return;
-    }
-
-    if (!this.selectedUser) {
-      this.errorMessage = 'No user selected for update.';
-      this.isSubmitting = false;
-      return;
-    }
-
-    const payload: UserUpdateRequestDto = {
-      fullName: this.userForm.controls.fullName.value ?? '',
-      email: this.userForm.controls.email.value ?? '',
-      phone: this.userForm.controls.phone.value,
-      address: this.userForm.controls.address.value,
-      city: this.userForm.controls.city.value,
-      postalCode: this.userForm.controls.postalCode.value,
-      role: this.userForm.controls.role.value ?? 'CLIENT',
-      status: this.userForm.controls.status.value ?? 'ACTIVE',
-    };
+    this.activeActionUserId = user.id;
 
     this.userApiService
-      .updateUser(this.selectedUser.id, payload)
+      .blockUser(user.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => {
-          this.successMessage = 'User updated successfully.';
-          this.isSubmitting = false;
-          this.closeModals();
+        next: (response) => {
+          this.successMessage = response.message;
+          this.activeActionUserId = null;
           this.loadUsers();
         },
         error: (error) => {
-          this.errorMessage = this.extractErrorMessage(error, 'Unable to update the user.');
-          this.isSubmitting = false;
+          this.errorMessage = this.extractErrorMessage(error, 'Unable to block the user.');
+          this.activeActionUserId = null;
         },
       });
   }
 
-  submitPasswordChange(): void {
-    if (this.passwordForm.invalid || !this.selectedUser) {
-      this.passwordForm.markAllAsTouched();
-      return;
-    }
-
-    this.isSubmitting = true;
+  unblockUser(user: UserListResponseDto): void {
     this.resetAlerts();
-
-    const payload: ChangePasswordRequestDto = {
-      oldPassword: this.passwordForm.controls.oldPassword.value ?? '',
-      newPassword: this.passwordForm.controls.newPassword.value ?? '',
-      confirmPassword: this.passwordForm.controls.confirmPassword.value ?? '',
-    };
+    this.activeActionUserId = user.id;
 
     this.userApiService
-      .changePassword(this.selectedUser.id, payload)
+      .unblockUser(user.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => {
-          this.successMessage = 'Password changed successfully.';
-          this.isSubmitting = false;
-          this.closeModals();
+        next: (response) => {
+          this.successMessage = response.message;
+          this.activeActionUserId = null;
           this.loadUsers();
         },
         error: (error) => {
-          this.errorMessage = this.extractErrorMessage(error, 'Unable to change the password.');
-          this.isSubmitting = false;
+          this.errorMessage = this.extractErrorMessage(error, 'Unable to unblock the user.');
+          this.activeActionUserId = null;
         },
       });
   }
 
-  deleteUser(user: UserResponseDto): void {
-    const confirmed = window.confirm(`Delete user "${user.fullName}"?`);
-
-    if (!confirmed) {
-      return;
-    }
-
-    this.resetAlerts();
-    this.isSubmitting = true;
-
-    this.userApiService
-      .deleteUser(user.id)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.successMessage = 'User deleted successfully.';
-          this.isSubmitting = false;
-          this.loadUsers();
-        },
-        error: (error) => {
-          this.errorMessage = this.extractErrorMessage(error, 'Unable to delete the user.');
-          this.isSubmitting = false;
-        },
-      });
-  }
-
-  private matchPasswordsValidator(): ValidatorFn {
-    return (control: AbstractControl): ValidationErrors | null => {
-      const newPassword = control.get('newPassword')?.value;
-      const confirmPassword = control.get('confirmPassword')?.value;
-
-      if (!newPassword || !confirmPassword) {
-        return null;
-      }
-
-      return newPassword === confirmPassword ? null : { passwordMismatch: true };
-    };
+  clearFilters(): void {
+    this.filterForm.reset({
+      query: '',
+      role: '',
+      status: '',
+    });
   }
 
   private extractErrorMessage(error: unknown, fallback: string): string {
@@ -322,7 +128,9 @@ export class UsersComponent implements OnInit {
     }
 
     if (error.error.fields && typeof error.error.fields === 'object') {
-      const messages = Object.values(error.error.fields).filter((value): value is string => typeof value === 'string');
+      const messages = Object.values(error.error.fields).filter(
+        (value): value is string => typeof value === 'string',
+      );
 
       if (messages.length > 0) {
         return messages.join(' ');

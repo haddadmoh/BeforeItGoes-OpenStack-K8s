@@ -1,0 +1,31 @@
+package com.beforeitgoes.backend.dto.users;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+
+public record UserProfileUpdateRequestDto(
+        @NotBlank(message = "Full name is required")
+        @Size(min = 3, max = 120, message = "Full name must contain between 3 and 120 characters")
+        String fullName,
+        @NotBlank(message = "Email is required")
+        @Email(message = "Email must be valid")
+        @Size(max = 190, message = "Email is too long")
+        String email,
+        @Pattern(
+                regexp = "^$|^[+0-9()\\-\\s]{8,20}$",
+                message = "Phone number must contain only digits, spaces or + - ( )"
+        )
+        String phone,
+        @Size(max = 255, message = "Address must contain at most 255 characters")
+        String address,
+        @Size(max = 120, message = "City must contain at most 120 characters")
+        String city,
+        @Pattern(
+                regexp = "^$|^[A-Za-z0-9\\-\\s]{3,12}$",
+                message = "Postal code must contain between 3 and 12 valid characters"
+        )
+        String postalCode
+) {
+}

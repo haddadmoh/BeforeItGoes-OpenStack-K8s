@@ -1,7 +1,9 @@
 package com.beforeitgoes.backend.Exceptions;
 
+import com.beforeitgoes.backend.dto.common.ApiErrorResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -15,50 +17,90 @@ import java.util.Map;
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, Object>> handleValidationException(MethodArgumentNotValidException exception) {
+    public ResponseEntity<ApiErrorResponse> handleValidationException(MethodArgumentNotValidException exception) {
         Map<String, String> errors = new LinkedHashMap<>();
 
         for (FieldError fieldError : exception.getBindingResult().getFieldErrors()) {
             errors.put(fieldError.getField(), fieldError.getDefaultMessage());
         }
 
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("status", HttpStatus.BAD_REQUEST.value());
-        body.put("error", "Validation failed");
-        body.put("timestamp", Instant.now());
-        body.put("fields", errors);
-
-        return ResponseEntity.badRequest().body(body);
+        return ResponseEntity.badRequest().body(
+                new ApiErrorResponse(
+                        HttpStatus.BAD_REQUEST.value(),
+                        "Validation failed",
+                        "Please correct the highlighted fields.",
+                        Instant.now(),
+                        errors,
+                        null
+                )
+        );
     }
 
     @ExceptionHandler(UserNotFoundException.class)
-    public ResponseEntity<Map<String, Object>> handleUserNotFound(UserNotFoundException exception) {
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("status", HttpStatus.NOT_FOUND.value());
-        body.put("error", "User not found");
-        body.put("message", exception.getMessage());
-        body.put("timestamp", Instant.now());
+    public ResponseEntity<ApiErrorResponse> handleUserNotFound(UserNotFoundException exception) {
+        return build(HttpStatus.NOT_FOUND, "User not found", exception.getMessage(), null, null);
+    }
 
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body);
+    @ExceptionHandler(EmailAlreadyUsedException.class)
+    public ResponseEntity<ApiErrorResponse> handleEmailAlreadyUsed(EmailAlreadyUsedException exception) {
+        return build(HttpStatus.CONFLICT, "Email already used", exception.getMessage(), null, null);
+    }
+
+    @ExceptionHandler(PhoneAlreadyUsedException.class)
+    public ResponseEntity<ApiErrorResponse> handlePhoneAlreadyUsed(PhoneAlreadyUsedException exception) {
+        return build(HttpStatus.CONFLICT, "Phone already used", exception.getMessage(), null, null);
+    }
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidCredentials(InvalidCredentialsException exception) {
+        Map<String, Object> details = exception.getRemainingAttempts() == null
+                ? null
+                : Map.of("remainingAttempts", exception.getRemainingAttempts());
+
+        return build(HttpStatus.UNAUTHORIZED, "Invalid credentials", exception.getMessage(), null, details);
+    }
+
+    @ExceptionHandler(AccountBlockedException.class)
+    public ResponseEntity<ApiErrorResponse> handleAccountBlocked(AccountBlockedException exception) {
+        return build(HttpStatus.LOCKED, "Account blocked", exception.getMessage(), null, null);
     }
 
     @ExceptionHandler(InvalidPasswordException.class)
-    public ResponseEntity<Map<String, Object>> handleInvalidPassword(InvalidPasswordException exception) {
-        return buildBadRequest("Invalid password", exception.getMessage());
+    public ResponseEntity<ApiErrorResponse> handleInvalidPassword(InvalidPasswordException exception) {
+        return build(HttpStatus.BAD_REQUEST, "Invalid password", exception.getMessage(), null, null);
+    }
+
+    @ExceptionHandler(ExternalAuthenticationException.class)
+    public ResponseEntity<ApiErrorResponse> handleExternalAuth(ExternalAuthenticationException exception) {
+        return build(HttpStatus.BAD_REQUEST, "External authentication failed", exception.getMessage(), null, null);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<Map<String, Object>> handleIllegalArgument(IllegalArgumentException exception) {
-        return buildBadRequest("Bad request", exception.getMessage());
+    public ResponseEntity<ApiErrorResponse> handleIllegalArgument(IllegalArgumentException exception) {
+        return build(HttpStatus.BAD_REQUEST, "Bad request", exception.getMessage(), null, null);
     }
 
-    private ResponseEntity<Map<String, Object>> buildBadRequest(String error, String message) {
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("status", HttpStatus.BAD_REQUEST.value());
-        body.put("error", error);
-        body.put("message", message);
-        body.put("timestamp", Instant.now());
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiErrorResponse> handleAccessDenied(AccessDeniedException exception) {
+        return build(HttpStatus.FORBIDDEN, "Forbidden", "You are not allowed to access this resource.", null, null);
+    }
 
-        return ResponseEntity.badRequest().body(body);
+    private ResponseEntity<ApiErrorResponse> build(
+            HttpStatus status,
+            String error,
+            String message,
+            Map<String, String> fields,
+            Map<String, Object> details
+    ) {
+        return ResponseEntity.status(status).body(
+                new ApiErrorResponse(
+                        status.value(),
+                        error,
+                        message,
+                        Instant.now(),
+                        fields,
+                        details
+                )
+        );
     }
 }

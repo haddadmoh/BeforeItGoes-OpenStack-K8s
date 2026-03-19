@@ -1,0 +1,87 @@
+export type UserRole = 'ADMIN' | 'CLIENT' | 'VENDOR' | 'RECYCLE_PARTNER';
+export type UserStatus = 'ACTIVE' | 'BLOCKED' | 'SUSPENDED';
+
+export interface AuthResponseDto {
+  userId: number;
+  fullName: string;
+  email: string;
+  role: UserRole;
+  status: UserStatus;
+  token: string;
+  expiresInMs: number;
+  expiresAt: string;
+}
+
+export interface SignInRequestDto {
+  email: string;
+  password: string;
+}
+
+export interface SignUpRequestDto {
+  fullName: string;
+  email: string;
+  phone?: string | null;
+  address?: string | null;
+  city?: string | null;
+  postalCode?: string | null;
+  password: string;
+  confirmPassword: string;
+}
+
+export interface UserProfileResponseDto {
+  id: number;
+  fullName: string;
+  email: string;
+  phone: string | null;
+  address: string | null;
+  city: string | null;
+  postalCode: string | null;
+  role: UserRole;
+  status: UserStatus;
+  hasLocalPassword: boolean;
+  linkedProviders: LinkedAuthProviderDto[];
+  createdAt: string | null;
+  updatedAt: string | null;
+  blockedAt: string | null;
+  lastLoginAt: string | null;
+}
+
+export interface LinkedAuthProviderDto {
+  provider: string;
+  providerEmail: string | null;
+  linkedAt: string | null;
+  lastLoginAt: string | null;
+}
+
+export interface ExternalAuthProviderDto {
+  registrationId: string;
+  label: string;
+  authorizationUrl: string;
+}
+
+export interface UserProfileUpdateRequestDto {
+  fullName: string;
+  email: string;
+  phone?: string | null;
+  address?: string | null;
+  city?: string | null;
+  postalCode?: string | null;
+}
+
+export interface ChangePasswordRequestDto {
+  oldPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}
+
+export interface ApiMessageResponse {
+  message: string;
+}
+
+export interface ApiErrorResponse {
+  status: number;
+  error: string;
+  message?: string;
+  fields?: Record<string, string>;
+  details?: Record<string, unknown>;
+}

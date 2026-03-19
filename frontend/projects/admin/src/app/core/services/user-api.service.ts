@@ -1,41 +1,40 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import {
-  ChangePasswordRequestDto,
-  UserRequestDto,
-  UserResponseDto,
-  UserUpdateRequestDto,
-} from '../models/user.model';
+import { ApiMessageResponse, UserDetailsResponseDto, UserFilters, UserListResponseDto } from '../models/user.model';
 
 @Injectable({ providedIn: 'root' })
 export class UserApiService {
   private readonly http = inject(HttpClient);
-  private readonly usersUrl = `${environment.apiBaseUrl}/api/users`;
+  private readonly usersUrl = `${environment.apiBaseUrl}/api/admin/users`;
 
-  getUsers(): Observable<UserResponseDto[]> {
-    return this.http.get<UserResponseDto[]>(this.usersUrl);
+  getUsers(filters?: UserFilters): Observable<UserListResponseDto[]> {
+    let params = new HttpParams();
+
+    if (filters?.query?.trim()) {
+      params = params.set('q', filters.query.trim());
+    }
+    if (filters?.role) {
+      params = params.set('role', filters.role);
+    }
+    if (filters?.status) {
+      params = params.set('status', filters.status);
+    }
+
+    return this.http.get<UserListResponseDto[]>(this.usersUrl, { params });
   }
 
-  getUserById(id: number): Observable<UserResponseDto> {
-    return this.http.get<UserResponseDto>(`${this.usersUrl}/${id}`);
+  getUserById(id: number): Observable<UserDetailsResponseDto> {
+    return this.http.get<UserDetailsResponseDto>(`${this.usersUrl}/${id}`);
   }
 
-  createUser(payload: UserRequestDto): Observable<UserResponseDto> {
-    return this.http.post<UserResponseDto>(this.usersUrl, payload);
+  blockUser(id: number): Observable<ApiMessageResponse> {
+    return this.http.put<ApiMessageResponse>(`${this.usersUrl}/${id}/block`, {});
   }
 
-  updateUser(id: number, payload: UserUpdateRequestDto): Observable<UserResponseDto> {
-    return this.http.put<UserResponseDto>(`${this.usersUrl}/${id}`, payload);
-  }
-
-  deleteUser(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.usersUrl}/${id}`);
-  }
-
-  changePassword(id: number, payload: ChangePasswordRequestDto): Observable<void> {
-    return this.http.put<void>(`${this.usersUrl}/${id}/change-password`, payload);
+  unblockUser(id: number): Observable<ApiMessageResponse> {
+    return this.http.put<ApiMessageResponse>(`${this.usersUrl}/${id}/unblock`, {});
   }
 }

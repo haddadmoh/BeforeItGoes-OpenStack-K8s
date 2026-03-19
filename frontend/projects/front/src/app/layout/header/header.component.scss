@@ -68,6 +68,21 @@
   gap: 0.75rem;
 }
 
+.header-action-button,
+.front-mobile-action {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+}
+
+.header-action-button:hover,
+.front-mobile-action:hover {
+  color: var(--ltn__secondary-color, #80b500);
+}
+
 @media (max-width: 1199.98px) {
   .ltn__header-middle-area {
     padding-bottom: 14px;
