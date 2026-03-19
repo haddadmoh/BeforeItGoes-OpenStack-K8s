@@ -7,9 +7,12 @@ import {
   ApiMessageResponse,
   AuthResponseDto,
   ChangePasswordRequestDto,
+  EmailVerificationResponseDto,
   ExternalAuthProviderDto,
+  RecaptchaConfigResponseDto,
   SignInRequestDto,
   SignUpRequestDto,
+  SignUpResponseDto,
   UserProfileResponseDto,
   UserProfileUpdateRequestDto,
 } from '../models/auth.model';
@@ -47,10 +50,18 @@ export class AuthService {
     );
   }
 
-  signUp(payload: SignUpRequestDto): Observable<AuthResponseDto> {
-    return this.http.post<AuthResponseDto>(`${this.authUrl}/signup`, payload).pipe(
-      tap((response) => this.persistSession(response)),
-    );
+  signUp(payload: SignUpRequestDto): Observable<SignUpResponseDto> {
+    return this.http.post<SignUpResponseDto>(`${this.authUrl}/signup`, payload);
+  }
+
+  getRecaptchaConfig(): Observable<RecaptchaConfigResponseDto> {
+    return this.http.get<RecaptchaConfigResponseDto>(`${this.authUrl}/recaptcha-config`);
+  }
+
+  confirmEmail(token: string): Observable<EmailVerificationResponseDto> {
+    return this.http.get<EmailVerificationResponseDto>(`${this.authUrl}/confirm-email`, {
+      params: { token },
+    });
   }
 
   getExternalProviders(app: 'front' | 'admin' = 'front'): Observable<ExternalAuthProviderDto[]> {

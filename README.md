@@ -42,3 +42,35 @@ CORS is enabled in backend for Angular dev servers:
 - `http://localhost:4201`
 - `http://127.0.0.1:4200`
 - `http://127.0.0.1:4201`
+
+## Gmail SMTP configuration
+Email delivery is configured for Gmail SMTP only.
+
+Create a local `.env` file from `.env.example` and set:
+- `MAIL_HOST=smtp.gmail.com`
+- `MAIL_PORT=587`
+- `MAIL_USERNAME=yourgmail@gmail.com`
+- `MAIL_PASSWORD=your_app_password`
+- `MAIL_FROM=yourgmail@gmail.com`
+- `FRONT_APP_URL=http://localhost:4200`
+- `EMAIL_CONFIRMATION_PATH=/auth/verify-email`
+- `EMAIL_CONFIRMATION_EXPIRATION_HOURS=24`
+
+For Gmail SMTP in this Spring Boot setup:
+- Use a Gmail account as sender
+- Use a Google app password for `MAIL_PASSWORD`
+- Keep port `587` with STARTTLS enabled
+
+## reCAPTCHA configuration
+Signup uses Google reCAPTCHA v2 checkbox.
+
+Set these variables in your local `.env`:
+- `RECAPTCHA_SITE_KEY=your_recaptcha_site_key`
+- `RECAPTCHA_SECRET=your_recaptcha_secret`
+
+### Local email confirmation test
+1. Start the backend with the Gmail SMTP environment variables loaded.
+2. Start the frontend on `http://localhost:4200`.
+3. Create an account from the signup page and complete the reCAPTCHA checkbox.
+4. Check the Gmail inbox of the destination account and open the confirmation email.
+5. Click the confirmation link, then sign in after the account becomes active.

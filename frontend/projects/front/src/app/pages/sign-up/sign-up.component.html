@@ -32,6 +32,24 @@
               <small *ngIf="signUpForm.controls.email.touched && signUpForm.controls.email.hasError('email')">Please enter a valid email.</small>
             </div>
 
+            <div class="auth-field auth-field--full">
+              <label>Account Type</label>
+              <div class="account-type-grid">
+                <label
+                  *ngFor="let accountType of accountTypes"
+                  class="account-type-card"
+                  [class.is-selected]="signUpForm.controls.role.value === accountType.value"
+                >
+                  <input type="radio" formControlName="role" [value]="accountType.value" />
+                  <span class="account-type-card__title">{{ accountType.label }}</span>
+                  <span class="account-type-card__description">{{ accountType.description }}</span>
+                </label>
+              </div>
+              <small *ngIf="signUpForm.controls.role.touched && signUpForm.controls.role.hasError('required')">
+                Please choose the type of account you want to create.
+              </small>
+            </div>
+
             <div class="auth-field">
               <label for="phone">Phone</label>
               <input id="phone" type="text" formControlName="phone" />
@@ -72,7 +90,18 @@
             </div>
 
             <div class="auth-actions auth-field--full">
-              <button class="theme-btn-1 btn btn-effect-1" type="submit" [disabled]="isSubmitting || signUpForm.invalid">
+              <app-recaptcha-widget
+                *ngIf="recaptchaSiteKey"
+                [siteKey]="recaptchaSiteKey"
+                (tokenChange)="handleCaptchaToken($event)"
+              />
+              <small *ngIf="captchaMessage" class="captcha-feedback">{{ captchaMessage }}</small>
+
+              <button
+                class="theme-btn-1 btn btn-effect-1"
+                type="submit"
+                [disabled]="isSubmitting || signUpForm.invalid || isCaptchaLoading || !recaptchaSiteKey || !recaptchaToken"
+              >
                 {{ isSubmitting ? 'Creating Account...' : 'Create Account' }}
               </button>
             </div>

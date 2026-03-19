@@ -3,6 +3,7 @@ package com.beforeitgoes.backend.Services;
 import com.beforeitgoes.backend.Entities.Status;
 import com.beforeitgoes.backend.Entities.User;
 import com.beforeitgoes.backend.Exceptions.AccountBlockedException;
+import com.beforeitgoes.backend.Exceptions.AccountSuspendedException;
 import com.beforeitgoes.backend.Exceptions.EmailAlreadyUsedException;
 import com.beforeitgoes.backend.Exceptions.ExternalAuthenticationException;
 import com.beforeitgoes.backend.Exceptions.PhoneAlreadyUsedException;
@@ -38,6 +39,10 @@ public class UserAccountService {
 
     public void ensureStatusActive(User user) {
         if (user.getStatus() != Status.ACTIVE) {
+            if (user.getStatus() == Status.SUSPENDED) {
+                throw new AccountSuspendedException("Please confirm your email before logging in.");
+            }
+
             throw new AccountBlockedException("This account is blocked. Please contact an administrator.");
         }
     }

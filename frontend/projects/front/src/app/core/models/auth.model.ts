@@ -1,5 +1,7 @@
 export type UserRole = 'ADMIN' | 'CLIENT' | 'VENDOR' | 'RECYCLE_PARTNER';
 export type UserStatus = 'ACTIVE' | 'BLOCKED' | 'SUSPENDED';
+export type AccountType = Exclude<UserRole, 'ADMIN'>;
+export type EmailVerificationResult = 'VERIFIED' | 'INVALID_TOKEN' | 'EXPIRED_TOKEN';
 
 export interface AuthResponseDto {
   userId: number;
@@ -24,8 +26,23 @@ export interface SignUpRequestDto {
   address?: string | null;
   city?: string | null;
   postalCode?: string | null;
+  recaptchaToken: string;
+  role: AccountType;
   password: string;
   confirmPassword: string;
+}
+
+export interface SignUpResponseDto {
+  message: string;
+}
+
+export interface EmailVerificationResponseDto {
+  result: EmailVerificationResult;
+  message: string;
+}
+
+export interface RecaptchaConfigResponseDto {
+  siteKey: string;
 }
 
 export interface UserProfileResponseDto {

@@ -50,6 +50,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'auth/verify-email',
+        loadComponent: () =>
+          import('./pages/verify-email/verify-email.component').then(
+            (module) => module.VerifyEmailComponent,
+          ),
+      },
+      {
         path: 'sign-up',
         canActivate: [guestGuard],
         loadComponent: () =>

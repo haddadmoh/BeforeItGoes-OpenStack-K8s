@@ -38,6 +38,8 @@ export class SignInComponent implements OnInit {
       this.infoMessage = 'Your account is blocked. Please contact an administrator.';
     } else if (reason === 'deactivated') {
       this.infoMessage = 'Your account has been deactivated successfully.';
+    } else if (reason === 'pending-verification') {
+      this.infoMessage = message?.trim() || 'Your account has been created. Please check your email to confirm it before signing in.';
     } else if (reason === 'auth') {
       this.infoMessage = 'Please sign in to continue.';
     } else if (reason === 'external') {

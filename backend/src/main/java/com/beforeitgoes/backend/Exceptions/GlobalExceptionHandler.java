@@ -65,6 +65,33 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.LOCKED, "Account blocked", exception.getMessage(), null, null);
     }
 
+    @ExceptionHandler(AccountSuspendedException.class)
+    public ResponseEntity<ApiErrorResponse> handleAccountSuspended(AccountSuspendedException exception) {
+        return build(
+                HttpStatus.FORBIDDEN,
+                "Email confirmation required",
+                exception.getMessage(),
+                null,
+                Map.of("status", "SUSPENDED")
+        );
+    }
+
+    @ExceptionHandler(EmailVerificationException.class)
+    public ResponseEntity<ApiErrorResponse> handleEmailVerification(EmailVerificationException exception) {
+        return build(
+                exception.getStatus(),
+                "Email confirmation failed",
+                exception.getMessage(),
+                null,
+                Map.of("result", exception.getResult())
+        );
+    }
+
+    @ExceptionHandler(InvalidCaptchaException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidCaptcha(InvalidCaptchaException exception) {
+        return build(HttpStatus.BAD_REQUEST, "Invalid captcha", exception.getMessage(), null, null);
+    }
+
     @ExceptionHandler(InvalidPasswordException.class)
     public ResponseEntity<ApiErrorResponse> handleInvalidPassword(InvalidPasswordException exception) {
         return build(HttpStatus.BAD_REQUEST, "Invalid password", exception.getMessage(), null, null);

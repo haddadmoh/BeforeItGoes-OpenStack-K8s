@@ -3,15 +3,23 @@ package com.beforeitgoes.backend.Services;
 import com.beforeitgoes.backend.Entities.Role;
 import com.beforeitgoes.backend.Entities.Status;
 import com.beforeitgoes.backend.Entities.User;
+import com.beforeitgoes.backend.Entities.EmailVerificationToken;
 import com.beforeitgoes.backend.Exceptions.AccountBlockedException;
+import com.beforeitgoes.backend.Exceptions.EmailVerificationException;
+import com.beforeitgoes.backend.Exceptions.InvalidCaptchaException;
 import com.beforeitgoes.backend.Exceptions.InvalidCredentialsException;
 import com.beforeitgoes.backend.Repositories.UserRepository;
 import com.beforeitgoes.backend.dto.auth.AuthResponseDto;
+import com.beforeitgoes.backend.dto.auth.EmailVerificationResponseDto;
 import com.beforeitgoes.backend.dto.auth.SignInRequestDto;
 import com.beforeitgoes.backend.dto.auth.SignUpRequestDto;
 import com.beforeitgoes.backend.dto.common.ApiMessageResponse;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.util.UriComponentsBuilder;
 
 @Service
 public class AuthService {
@@ -22,22 +30,42 @@ public class AuthService {
     private final UserAccountService userAccountService;
     private final PasswordEncoder passwordEncoder;
     private final AuthTokenService authTokenService;
+    private final EmailVerificationTokenService emailVerificationTokenService;
+    private final RecaptchaService recaptchaService;
+    private final MailService mailService;
+    private final String frontBaseUrl;
+    private final String emailConfirmationPath;
 
     public AuthService(
             UserRepository userRepository,
             UserAccountService userAccountService,
             PasswordEncoder passwordEncoder,
-            AuthTokenService authTokenService
+            AuthTokenService authTokenService,
+            EmailVerificationTokenService emailVerificationTokenService,
+            RecaptchaService recaptchaService,
+            MailService mailService,
+            @Value("${beforeitgoes.front-base-url:http://localhost:4200}") String frontBaseUrl,
+            @Value("${beforeitgoes.auth.email-confirmation-path:/auth/verify-email}") String emailConfirmationPath
     ) {
         this.userRepository = userRepository;
         this.userAccountService = userAccountService;
         this.passwordEncoder = passwordEncoder;
         this.authTokenService = authTokenService;
+        this.emailVerificationTokenService = emailVerificationTokenService;
+        this.recaptchaService = recaptchaService;
+        this.mailService = mailService;
+        this.frontBaseUrl = frontBaseUrl;
+        this.emailConfirmationPath = emailConfirmationPath;
     }
 
-    public AuthResponseDto signUp(SignUpRequestDto requestDto) {
+    @Transactional
+    public ApiMessageResponse signUp(SignUpRequestDto requestDto) {
         if (!requestDto.password().equals(requestDto.confirmPassword())) {
             throw new IllegalArgumentException("Password and confirm password must match.");
+        }
+
+        if (!recaptchaService.verifyToken(requestDto.recaptchaToken())) {
+            throw new InvalidCaptchaException("Invalid captcha");
         }
 
         userAccountService.ensureEmailAvailable(requestDto.email(), null);
@@ -50,27 +78,30 @@ public class AuthService {
                 .address(userAccountService.normalizeNullable(requestDto.address()))
                 .city(userAccountService.normalizeNullable(requestDto.city()))
                 .postalCode(userAccountService.normalizeNullable(requestDto.postalCode()))
-                .role(Role.CLIENT)
-                .status(Status.ACTIVE)
+                .role(resolveSignUpRole(requestDto.role()))
+                .status(Status.SUSPENDED)
                 .failedLoginAttempts(0)
                 .localAuthEnabled(true)
                 .build();
 
         userAccountService.setEncodedPassword(user, requestDto.password());
         User savedUser = userAccountService.save(user);
-        userAccountService.markLoginSuccess(savedUser);
-        savedUser = userAccountService.save(savedUser);
+        EmailVerificationToken verificationToken = emailVerificationTokenService.createForUser(savedUser);
 
-        return buildAuthResponse(savedUser);
+        mailService.sendAccountConfirmationEmail(
+                savedUser,
+                buildConfirmationLink(verificationToken.getToken()),
+                emailVerificationTokenService.getExpirationHours()
+        );
+
+        return new ApiMessageResponse("Your account has been created. Please check your email to confirm your account.");
     }
 
     public AuthResponseDto signIn(SignInRequestDto requestDto) {
         User user = userRepository.findByEmailIgnoreCase(userAccountService.normalizeEmail(requestDto.email()))
                 .orElseThrow(() -> new InvalidCredentialsException("Invalid email or password.", null));
 
-        if (user.getStatus() != Status.ACTIVE) {
-            throw new AccountBlockedException("This account is blocked. Please contact an administrator.");
-        }
+        userAccountService.ensureStatusActive(user);
 
         if (!user.hasUsableLocalPassword()) {
             throw new InvalidCredentialsException(
@@ -101,6 +132,32 @@ public class AuthService {
         return buildAuthResponse(user);
     }
 
+    @Transactional
+    public EmailVerificationResponseDto confirmEmail(String token) {
+        EmailVerificationToken verificationToken = emailVerificationTokenService.getRequiredByToken(token);
+
+        if (emailVerificationTokenService.isExpired(verificationToken)) {
+            emailVerificationTokenService.delete(verificationToken);
+            throw new EmailVerificationException(
+                    HttpStatus.GONE,
+                    "EXPIRED_TOKEN",
+                    "This confirmation link has expired. Please request a new one."
+            );
+        }
+
+        User user = verificationToken.getUser();
+        user.setStatus(Status.ACTIVE);
+        user.setBlockedAt(null);
+        user.setFailedLoginAttempts(0);
+        userAccountService.save(user);
+        emailVerificationTokenService.delete(verificationToken);
+
+        return new EmailVerificationResponseDto(
+                "VERIFIED",
+                "Your email has been confirmed. You can now sign in to BeforeItGoes."
+        );
+    }
+
     public ApiMessageResponse logout(String email) {
         User user = userAccountService.getRequiredByEmail(email);
         userAccountService.markLogout(user);
@@ -110,5 +167,22 @@ public class AuthService {
 
     private AuthResponseDto buildAuthResponse(User user) {
         return authTokenService.issue(user);
+    }
+
+    private Role resolveSignUpRole(Role requestedRole) {
+        if (requestedRole == Role.CLIENT || requestedRole == Role.VENDOR || requestedRole == Role.RECYCLE_PARTNER) {
+            return requestedRole;
+        }
+
+        throw new IllegalArgumentException("The selected account type is not allowed for self-registration.");
+    }
+
+    private String buildConfirmationLink(String token) {
+        // The email points to the Angular route so users land on a branded page that calls the backend confirmation endpoint.
+        return UriComponentsBuilder.fromHttpUrl(frontBaseUrl)
+                .path(emailConfirmationPath)
+                .queryParam("token", token)
+                .build()
+                .toUriString();
     }
 }

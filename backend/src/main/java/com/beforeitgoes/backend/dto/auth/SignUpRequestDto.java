@@ -1,7 +1,9 @@
 package com.beforeitgoes.backend.dto.auth;
 
+import com.beforeitgoes.backend.Entities.Role;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -27,6 +29,10 @@ public record SignUpRequestDto(
                 message = "Postal code must contain between 3 and 12 valid characters"
         )
         String postalCode,
+        @NotBlank(message = "Captcha validation is required")
+        String recaptchaToken,
+        @NotNull(message = "Account type is required")
+        Role role,
         @NotBlank(message = "Password is required")
         @Size(min = 8, max = 72, message = "Password must contain between 8 and 72 characters")
         @Pattern(
