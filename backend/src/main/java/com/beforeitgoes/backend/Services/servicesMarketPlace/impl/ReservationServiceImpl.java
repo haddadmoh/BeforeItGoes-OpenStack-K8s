@@ -1,0 +1,386 @@
+package com.beforeitgoes.backend.Services.servicesMarketPlace.impl;
+
+import com.beforeitgoes.backend.Entities.Role;
+import com.beforeitgoes.backend.Entities.User;
+import com.beforeitgoes.backend.Entities.entitiesMarketPlace.Offer;
+import com.beforeitgoes.backend.Entities.entitiesMarketPlace.OfferStatus;
+import com.beforeitgoes.backend.Entities.entitiesMarketPlace.Reservation;
+import com.beforeitgoes.backend.Entities.entitiesMarketPlace.ReservationStatus;
+import com.beforeitgoes.backend.Exceptions.exceptionsMarketPlace.ResourceNotFoundException;
+import com.beforeitgoes.backend.Exceptions.exceptionsMarketPlace.UnauthorizedRoleException;
+import com.beforeitgoes.backend.Repositories.UserRepository;
+import com.beforeitgoes.backend.Repositories.repositoriesMarketPlace.OfferRepository;
+import com.beforeitgoes.backend.Repositories.repositoriesMarketPlace.ReservationRepository;
+import com.beforeitgoes.backend.Services.servicesMarketPlace.ReservationService;
+import com.beforeitgoes.backend.dto.dtoMarketPlace.ReservationRequestDTO;
+import com.beforeitgoes.backend.dto.dtoMarketPlace.ReservationResponseDTO;
+import com.beforeitgoes.backend.dto.dtoMarketPlace.ReservationUpdateDTO;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class ReservationServiceImpl implements ReservationService {
+
+    private final ReservationRepository reservationRepository;
+    private final UserRepository        userRepository;
+    private final OfferRepository       offerRepository;
+
+    // ──────────────────────────────────────────────
+    // CREATE
+    // ──────────────────────────────────────────────
+
+    @Override
+    public ReservationResponseDTO createReservation(ReservationRequestDTO dto, String userEmail) {
+
+        User user = findUserOrThrow(userEmail);
+
+        if (user.getRole() != Role.CLIENT)
+            throw new UnauthorizedRoleException(
+                    "Only CLIENT users can make a reservation. User " +
+                            userEmail + " has role: " + user.getRole());
+
+        Offer offer = offerRepository.findById(dto.getOfferId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Offer not found with id: " + dto.getOfferId()));
+
+        if (offer.getQuantityAvailable() < dto.getQuantity())
+            throw new IllegalArgumentException(
+                    "Requested quantity (" + dto.getQuantity() +
+                            ") exceeds available quantity (" + offer.getQuantityAvailable() + ")");
+
+        if (dto.getPickupTime() != null) {
+            LocalDateTime pickupTime = dto.getPickupTime();
+            if (pickupTime.isBefore(offer.getPickupStartTime()) ||
+                    pickupTime.isAfter(offer.getPickupEndTime()))
+                throw new IllegalArgumentException(
+                        "Pickup time " + pickupTime +
+                                " is outside the offer's available window: " +
+                                offer.getPickupStartTime() + " → " + offer.getPickupEndTime());
+        }
+
+        double totalPrice = offer.getDiscountedPrice() * dto.getQuantity();
+        offer.setQuantityAvailable(offer.getQuantityAvailable() - dto.getQuantity());
+        offerRepository.save(offer);
+
+        Reservation reservation = Reservation.builder()
+                .user(user).offer(offer)
+                .quantity(dto.getQuantity())
+                .totalPrice(totalPrice)
+                .pickupTime(dto.getPickupTime())
+                .status(ReservationStatus.PENDING)
+                .reservationDate(LocalDateTime.now())
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .build();
+
+        return mapToResponseDTO(reservationRepository.save(reservation));
+    }
+
+    // ──────────────────────────────────────────────
+    // READ ALL
+    // ──────────────────────────────────────────────
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ReservationResponseDTO> getAllReservations() {
+        return reservationRepository.findAll().stream()
+                .map(this::mapToResponseDTO).collect(Collectors.toList());
+    }
+
+    // ──────────────────────────────────────────────
+    // READ BY ID
+    // ──────────────────────────────────────────────
+
+    @Override
+    @Transactional(readOnly = true)
+    public ReservationResponseDTO getReservationById(Long id) {
+        return mapToResponseDTO(findReservationOrThrow(id));
+    }
+
+    // ──────────────────────────────────────────────
+    // GET MY RESERVATIONS — CLIENT
+    // ──────────────────────────────────────────────
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ReservationResponseDTO> getMyReservations(String userEmail) {
+        User user = findUserOrThrow(userEmail);
+        if (user.getRole() != Role.CLIENT)
+            throw new UnauthorizedRoleException("Only CLIENT users can access their reservations.");
+        return reservationRepository.findByUserId(user.getId()).stream()
+                .map(this::mapToResponseDTO).collect(Collectors.toList());
+    }
+
+    // ──────────────────────────────────────────────
+    // GET VENDOR RESERVATIONS — VENDOR
+    // ──────────────────────────────────────────────
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ReservationResponseDTO> getReservationsForVendor(String vendorEmail) {
+        User vendor = findUserOrThrow(vendorEmail);
+        if (vendor.getRole() != Role.VENDOR)
+            throw new UnauthorizedRoleException("Only VENDOR users can access vendor reservations.");
+        return reservationRepository.findByOfferVendorId(vendor.getId()).stream()
+                .map(this::mapToResponseDTO).collect(Collectors.toList());
+    }
+
+    // ──────────────────────────────────────────────
+    // ✅ UPDATE — CLIENT propriétaire uniquement
+    // ──────────────────────────────────────────────
+
+    @Override
+    public ReservationResponseDTO updateReservation(Long id, ReservationUpdateDTO dto, String userEmail) {
+
+        Reservation reservation = findReservationOrThrow(id);
+        User user = findUserOrThrow(userEmail);
+
+        // ✅ Rôle CLIENT obligatoire
+        if (user.getRole() != Role.CLIENT)
+            throw new UnauthorizedRoleException("Only CLIENT users can update a reservation.");
+
+        // ✅ Propriété obligatoire
+        if (!reservation.getUser().getId().equals(user.getId()))
+            throw new UnauthorizedRoleException("You can only update your own reservations.");
+
+        // ✅ Statut doit permettre la modification
+        if (reservation.getStatus() == ReservationStatus.CANCELLED ||
+                reservation.getStatus() == ReservationStatus.COLLECTED ||
+                reservation.getStatus() == ReservationStatus.EXPIRED)
+            throw new IllegalStateException(
+                    "Cannot update a reservation with status: " + reservation.getStatus());
+
+        // Mettre à jour la quantité
+        if (dto.getQuantity() != null) {
+            int diff  = dto.getQuantity() - reservation.getQuantity();
+            Offer offer = reservation.getOffer();
+            if (diff > 0 && offer.getQuantityAvailable() < diff)
+                throw new IllegalArgumentException(
+                        "Not enough stock. Need " + diff +
+                                ", available: " + offer.getQuantityAvailable());
+            offer.setQuantityAvailable(offer.getQuantityAvailable() - diff);
+            offerRepository.save(offer);
+            reservation.setQuantity(dto.getQuantity());
+            reservation.setTotalPrice(offer.getDiscountedPrice() * dto.getQuantity());
+        }
+
+        // Mettre à jour le pickup time avec validation créneau
+        if (dto.getPickupTime() != null) {
+            Offer offer = reservation.getOffer();
+            LocalDateTime pickupTime = dto.getPickupTime();
+            if (pickupTime.isBefore(offer.getPickupStartTime()) ||
+                    pickupTime.isAfter(offer.getPickupEndTime()))
+                throw new IllegalArgumentException(
+                        "New pickup time is outside the offer's available window.");
+            reservation.setPickupTime(dto.getPickupTime());
+        }
+
+        reservation.setUpdatedAt(LocalDateTime.now());
+        log.info("Reservation {} updated by client {}", id, userEmail);
+        return mapToResponseDTO(reservationRepository.save(reservation));
+    }
+
+    // ──────────────────────────────────────────────
+    // ✅ DELETE — CLIENT propriétaire uniquement
+    // ──────────────────────────────────────────────
+
+    @Override
+    public void deleteReservation(Long id, String userEmail) {
+
+        Reservation reservation = findReservationOrThrow(id);
+        User user = findUserOrThrow(userEmail);
+
+        // ✅ Rôle CLIENT obligatoire
+        if (user.getRole() != Role.CLIENT)
+            throw new UnauthorizedRoleException("Only CLIENT users can delete a reservation.");
+
+        // ✅ Propriété obligatoire
+        if (!reservation.getUser().getId().equals(user.getId()))
+            throw new UnauthorizedRoleException("You can only delete your own reservations.");
+
+        // ✅ Interdit si déjà collectée
+        if (reservation.getStatus() == ReservationStatus.COLLECTED)
+            throw new IllegalStateException("Cannot delete a COLLECTED reservation.");
+
+        // Restituer le stock si réservation active
+        if (reservation.getStatus() != ReservationStatus.CANCELLED &&
+                reservation.getStatus() != ReservationStatus.EXPIRED)
+            restoreStock(reservation);
+
+        reservationRepository.delete(reservation);
+        log.info("Reservation {} deleted by client {}", id, userEmail);
+    }
+
+    // ──────────────────────────────────────────────
+    // CONFIRM — VENDOR
+    // ──────────────────────────────────────────────
+
+    @Override
+    public ReservationResponseDTO confirmReservation(Long reservationId, String vendorEmail) {
+
+        Reservation reservation = findReservationOrThrow(reservationId);
+        User vendor = findUserOrThrow(vendorEmail);
+
+        if (vendor.getRole() != Role.VENDOR)
+            throw new UnauthorizedRoleException("Only VENDOR users can confirm a reservation.");
+        if (!reservation.getOffer().getVendor().getId().equals(vendor.getId()))
+            throw new UnauthorizedRoleException("You can only confirm reservations on your own offers.");
+        if (reservation.getStatus() != ReservationStatus.PENDING)
+            throw new IllegalStateException(
+                    "Only PENDING reservations can be confirmed. Current: " + reservation.getStatus());
+
+        reservation.setStatus(ReservationStatus.CONFIRMED);
+        reservation.setUpdatedAt(LocalDateTime.now());
+        log.info("Reservation {} confirmed by vendor {}", reservationId, vendorEmail);
+        return mapToResponseDTO(reservationRepository.save(reservation));
+    }
+
+    // ──────────────────────────────────────────────
+    // CANCEL — CLIENT ou VENDOR
+    // ──────────────────────────────────────────────
+
+    @Override
+    public ReservationResponseDTO cancelReservation(Long reservationId, String userEmail) {
+
+        Reservation reservation = findReservationOrThrow(reservationId);
+        User user = findUserOrThrow(userEmail);
+
+        if (user.getRole() == Role.CLIENT) {
+            if (!reservation.getUser().getId().equals(user.getId()))
+                throw new UnauthorizedRoleException("You can only cancel your own reservations.");
+            if (reservation.getStatus() != ReservationStatus.PENDING &&
+                    reservation.getStatus() != ReservationStatus.CONFIRMED)
+                throw new IllegalStateException(
+                        "Reservation can only be cancelled when PENDING or CONFIRMED. " +
+                                "Current: " + reservation.getStatus());
+        } else if (user.getRole() == Role.VENDOR) {
+            if (!reservation.getOffer().getVendor().getId().equals(user.getId()))
+                throw new UnauthorizedRoleException("You can only cancel reservations on your own offers.");
+            if (reservation.getStatus() == ReservationStatus.CANCELLED ||
+                    reservation.getStatus() == ReservationStatus.COLLECTED ||
+                    reservation.getStatus() == ReservationStatus.EXPIRED)
+                throw new IllegalStateException(
+                        "Cannot cancel a reservation with status: " + reservation.getStatus());
+        } else {
+            throw new UnauthorizedRoleException("Unauthorized to cancel this reservation.");
+        }
+
+        restoreStock(reservation);
+        reservation.setStatus(ReservationStatus.CANCELLED);
+        reservation.setUpdatedAt(LocalDateTime.now());
+        log.info("Reservation {} cancelled by {}", reservationId, userEmail);
+        return mapToResponseDTO(reservationRepository.save(reservation));
+    }
+
+    // ──────────────────────────────────────────────
+    // COLLECT — VENDOR
+    // ──────────────────────────────────────────────
+
+    @Override
+    public ReservationResponseDTO collectReservation(Long reservationId, String vendorEmail) {
+
+        Reservation reservation = findReservationOrThrow(reservationId);
+        User vendor = findUserOrThrow(vendorEmail);
+
+        if (vendor.getRole() != Role.VENDOR)
+            throw new UnauthorizedRoleException("Only VENDOR users can mark a reservation as collected.");
+        if (!reservation.getOffer().getVendor().getId().equals(vendor.getId()))
+            throw new UnauthorizedRoleException("You can only collect reservations on your own offers.");
+        if (reservation.getStatus() != ReservationStatus.CONFIRMED)
+            throw new IllegalStateException(
+                    "Only CONFIRMED reservations can be collected. Current: " + reservation.getStatus());
+
+        reservation.setStatus(ReservationStatus.COLLECTED);
+        reservation.setUpdatedAt(LocalDateTime.now());
+        log.info("Reservation {} marked as COLLECTED by vendor {}", reservationId, vendorEmail);
+        return mapToResponseDTO(reservationRepository.save(reservation));
+    }
+
+    // ──────────────────────────────────────────────
+    // EXPIRE — Scheduler
+    // ──────────────────────────────────────────────
+
+    @Override
+    public void expireOverdueReservations() {
+        List<Reservation> toExpire = reservationRepository
+                .findByStatusAndPickupTimeBefore(ReservationStatus.CONFIRMED, LocalDateTime.now());
+
+        if (!toExpire.isEmpty()) {
+            log.info("Expiring {} overdue reservations…", toExpire.size());
+            toExpire.forEach(r -> {
+                restoreStock(r);
+                r.setStatus(ReservationStatus.EXPIRED);
+                r.setUpdatedAt(LocalDateTime.now());
+
+                Offer offer = r.getOffer();
+                if (offer.getPickupEndTime().isBefore(LocalDateTime.now())
+                        && offer.getStatus() == OfferStatus.ACTIVE) {
+                    offer.setStatus(OfferStatus.EXPIRED);
+                    offerRepository.save(offer);
+                }
+            });
+            reservationRepository.saveAll(toExpire);
+        }
+
+        offerRepository.findByStatusAndPickupEndTimeBefore(OfferStatus.ACTIVE, LocalDateTime.now())
+                .forEach(offer -> {
+                    offer.setStatus(OfferStatus.EXPIRED);
+                    offerRepository.save(offer);
+                });
+    }
+
+    // ──────────────────────────────────────────────
+    // HELPERS
+    // ──────────────────────────────────────────────
+
+    private Reservation findReservationOrThrow(Long id) {
+        return reservationRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Reservation not found with id: " + id));
+    }
+
+    private User findUserOrThrow(String email) {
+        return userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "User not found with email: " + email));
+    }
+
+    private void restoreStock(Reservation reservation) {
+        Offer offer = reservation.getOffer();
+        offer.setQuantityAvailable(offer.getQuantityAvailable() + reservation.getQuantity());
+        offerRepository.save(offer);
+    }
+
+    // ──────────────────────────────────────────────
+    // MAPPER
+    // ──────────────────────────────────────────────
+
+    private ReservationResponseDTO mapToResponseDTO(Reservation r) {
+        return ReservationResponseDTO.builder()
+                .id(r.getId())
+                .quantity(r.getQuantity())
+                .totalPrice(r.getTotalPrice())
+                .reservationDate(r.getReservationDate())
+                .pickupTime(r.getPickupTime())
+                .status(r.getStatus())
+                .userId(r.getUser().getId())
+                .userName(r.getUser().getFullName())
+                .offerId(r.getOffer().getId())
+                .offerTitle(r.getOffer().getTitle())
+                .offerDiscountedPrice(r.getOffer().getDiscountedPrice())
+                .createdAt(r.getCreatedAt())
+                .updatedAt(r.getUpdatedAt())
+                .offerPickupStartTime(r.getOffer().getPickupStartTime())
+                .offerPickupEndTime(r.getOffer().getPickupEndTime())
+                .build();
+    }
+}

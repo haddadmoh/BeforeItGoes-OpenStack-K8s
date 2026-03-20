@@ -1,4 +1,5 @@
 <div class="offers-page">
+
   <!-- ══════════════════════════════════════════════
        HERO BANNER
   ══════════════════════════════════════════════ -->
@@ -6,12 +7,24 @@
     <div class="offer-hero__inner">
       <div class="offer-hero__left">
         <div class="offer-hero__badge">
-          <mat-icon>storefront</mat-icon>
-          Vendor Dashboard
+          @if (isVendor) {
+            <mat-icon>storefront</mat-icon>
+            Vendor Dashboard
+          } @else {
+            <mat-icon>local_grocery_store</mat-icon>
+            Marketplace
+          }
         </div>
-        <h1 class="offer-hero__title">My <span>Food Offers</span></h1>
+        <h1 class="offer-hero__title">
+          @if (isVendor) { My <span>Food Offers</span> }
+          @else          { Available <span>Offers</span> }
+        </h1>
         <p class="offer-hero__subtitle">
-          Manage all your published offers — edit, track and remove them in one place.
+          @if (isVendor) {
+            Manage all your published offers — edit, track and remove them in one place.
+          } @else {
+            Discover great deals on surplus food near you and help reduce food waste.
+          }
         </p>
       </div>
 
@@ -36,21 +49,24 @@
        CONTENT
   ══════════════════════════════════════════════ -->
   <div class="page-container">
+
     <!-- ── Toolbar ──────────────────────────────── -->
     <div class="toolbar">
       <div class="toolbar__left">
         <h2 class="toolbar__title">
           <mat-icon>list_alt</mat-icon>
-          All Offers
+          @if (isVendor) { My Offers } @else { All Offers }
           <span class="toolbar__count">{{ offers.length }}</span>
         </h2>
       </div>
-      <div class="toolbar__right">
-        <a routerLink="/add-offer" class="btn-add">
-          <mat-icon>add</mat-icon>
-          New Offer
-        </a>
-      </div>
+      @if (isVendor) {
+        <div class="toolbar__right">
+          <a routerLink="/add-offer" class="btn-add">
+            <mat-icon>add</mat-icon>
+            New Offer
+          </a>
+        </div>
+      }
     </div>
 
     <!-- ── Loading ──────────────────────────────── -->
@@ -77,11 +93,15 @@
     @else if (offers.length === 0) {
       <div class="state-box">
         <mat-icon>inbox</mat-icon>
-        <p>No offers yet. Start by creating your first one!</p>
-        <a routerLink="/add-offer" class="btn-add">
-          <mat-icon>add</mat-icon>
-          Create Offer
-        </a>
+        @if (isVendor) {
+          <p>No offers yet. Start by creating your first one!</p>
+          <a routerLink="/add-offer" class="btn-add">
+            <mat-icon>add</mat-icon>
+            Create Offer
+          </a>
+        } @else {
+          <p>No offers available at the moment. Check back later!</p>
+        }
       </div>
     }
 
@@ -90,51 +110,36 @@
       <div class="offers-grid">
         @for (offer of offers; track offer.id) {
           <div class="offer-card">
+
             <!-- Image -->
             <div class="offer-card__image-wrap">
               @if (offer.imageUrl) {
-                <img
-                  [src]="offer.imageUrl"
-                  [alt]="offer.title"
-                  class="offer-card__image"
-                  loading="lazy"
-                />
+                <img [src]="offer.imageUrl" [alt]="offer.title"
+                     class="offer-card__image" loading="lazy" />
               } @else {
                 <div class="offer-card__image-placeholder">
                   <mat-icon>image_not_supported</mat-icon>
                 </div>
               }
-
-              <!-- Status badge -->
-              <span class="offer-card__status" [class]="'status--' + offer.status.toLowerCase()">
+              <span class="offer-card__status"
+                    [class]="'status--' + offer.status.toLowerCase()">
                 {{ getStatusLabel(offer.status) }}
               </span>
-
-              <!-- Discount badge -->
-              <span class="offer-card__discount"> -{{ getDiscount(offer) }}% </span>
+              <span class="offer-card__discount">-{{ getDiscount(offer) }}%</span>
             </div>
 
             <!-- Body -->
             <div class="offer-card__body">
-              <!-- Category -->
               <div class="offer-card__category">
                 <mat-icon>{{ getCategoryIcon(offer.category) }}</mat-icon>
                 <span>{{ offer.category | titlecase }}</span>
               </div>
-
-              <!-- Title -->
               <h3 class="offer-card__title">{{ offer.title }}</h3>
-
-              <!-- Description -->
               <p class="offer-card__desc">{{ offer.description }}</p>
-
-              <!-- Price -->
               <div class="offer-card__price">
                 <span class="price-discounted">€{{ offer.discountedPrice.toFixed(2) }}</span>
                 <span class="price-original">€{{ offer.originalPrice.toFixed(2) }}</span>
               </div>
-
-              <!-- Meta -->
               <div class="offer-card__meta">
                 <div class="meta-item">
                   <mat-icon>inventory_2</mat-icon>
@@ -147,40 +152,46 @@
               </div>
             </div>
 
-            <!-- Actions -->
+            <!-- ── Actions ── -->
             <div class="offer-card__actions">
-              <button
-                mat-icon-button
-                class="action-btn action-btn--view"
-                [routerLink]="['/offers/details', offer.id]"
-                matTooltip="View details"
-              >
+
+              <!-- ✅ View — visible pour tous -->
+              <button mat-icon-button class="action-btn action-btn--view"
+                      [routerLink]="['/offers/details', offer.id]"
+                      matTooltip="View details">
                 <mat-icon>visibility</mat-icon>
               </button>
 
-              <button
-                mat-icon-button
-                class="action-btn action-btn--edit"
-                (click)="openEditDialog(offer)"
-                matTooltip="Edit offer"
-              >
-                <mat-icon>edit</mat-icon>
-              </button>
+              <!-- ✅ Edit + Delete — VENDOR uniquement -->
+              @if (isVendor) {
+                <button mat-icon-button class="action-btn action-btn--edit"
+                        (click)="openEditDialog(offer)"
+                        matTooltip="Edit offer">
+                  <mat-icon>edit</mat-icon>
+                </button>
 
-              <button
-                mat-icon-button
-                class="action-btn action-btn--delete"
-                (click)="confirmDelete(offer)"
-                matTooltip="Delete offer"
-              >
-                <mat-icon>delete</mat-icon>
-              </button>
+                <button mat-icon-button class="action-btn action-btn--delete"
+                        (click)="confirmDelete(offer)"
+                        matTooltip="Delete offer">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              }
+
+              <!-- ✅ Reserve — CLIENT uniquement, offre ACTIVE avec stock -->
+              @if (isClient && offer.status === 'ACTIVE' && offer.quantityAvailable > 0) {
+                <button mat-raised-button class="btn-reserve"
+                        (click)="openReservationDialog(offer)"
+                        matTooltip="Reserve this offer">
+                  <mat-icon>shopping_bag</mat-icon>
+                  Reserve
+                </button>
+              }
+
             </div>
           </div>
         }
       </div>
     }
-  </div>
-  <!-- /page-container -->
-</div>
-<!-- /offers-page -->
+
+  </div><!-- /page-container -->
+</div><!-- /offers-page -->

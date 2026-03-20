@@ -302,6 +302,45 @@
     &:hover { border-color: var(--primary) !important; color: var(--primary) !important; }
   }
 
+  /* ══════════════════════════════════════════════════════════
+   À ajouter dans offer-details.component.scss
+   dans la section .action-btn (après &--list)
+   ══════════════════════════════════════════════════════════ */
+
+/* Bouton Reserve */
+.action-btn--reserve {
+  background: linear-gradient(135deg, #80b500, #6a9700) !important;
+  color: white !important;
+  box-shadow: 0 8px 24px rgba(128,181,0,.35) !important;
+  border: none !important;
+  font-size: .95rem !important;
+  font-weight: 700 !important;
+
+  &:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: 0 12px 28px rgba(128,181,0,.45) !important;
+  }
+
+  mat-icon { font-size: 20px; width: 20px; height: 20px; }
+}
+
+/* Message out of stock */
+.out-of-stock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  border-radius: 8px;
+  background: rgba(148,163,184,.10);
+  border: 1.5px solid rgba(148,163,184,.25);
+  color: #94a3b8;
+  font-size: .88rem;
+  font-weight: 600;
+
+  mat-icon { font-size: 18px; width: 18px; height: 18px; }
+}
+
   mat-icon { font-size: 18px; width: 18px; height: 18px; }
 }
 

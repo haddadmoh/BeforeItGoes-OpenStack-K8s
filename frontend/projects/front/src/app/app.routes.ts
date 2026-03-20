@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { AddOfferComponent } from './pages/marketPlace/offers/add-offer/add-offer.component';
+import { authGuard, guestGuard, vendorGuard } from './auth/guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -48,6 +49,7 @@ export const routes: Routes = [
       },
       {
         path: 'add-offer',
+        canActivate: [vendorGuard],
         loadComponent: () =>
           import('./pages/marketPlace/offers/add-offer/add-offer.component').then(
             (m) => m.AddOfferComponent,
@@ -55,9 +57,24 @@ export const routes: Routes = [
       },
       {
         path: 'offers/details/:id',
+        canActivate: [authGuard],
         loadComponent: () =>
           import('./pages/marketPlace/offers/offer-details/offer-details.component').then(
             (m) => m.OfferDetailsComponent,
+          ),
+      },
+      // ── Auth pages (pas de layout) ───────────────────────
+      {
+        path: 'login',
+        canActivate: [guestGuard], // redirige si déjà connecté
+        loadComponent: () => import('./auth/login/login.component').then((m) => m.LoginComponent),
+      },
+      {
+        path: 'reservations',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/marketPlace/reservations/reservations.component').then(
+            (m) => m.ReservationsComponent,
           ),
       },
       {

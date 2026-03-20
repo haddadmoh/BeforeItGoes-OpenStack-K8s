@@ -17,14 +17,14 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { OfferService }             from '../services/offer.service';
 import { OfferResponseDTO, OFFER_CATEGORIES } from '../models/offer.model';
 
-// ── Validators ───────────────────────────────────────────
-
+// ── Validator : prix réduit < prix original ──────────────
 function discountValidator(group: AbstractControl): ValidationErrors | null {
   const orig = group.get('originalPrice')?.value;
   const disc = group.get('discountedPrice')?.value;
   return (orig && disc && +disc >= +orig) ? { discountInvalid: true } : null;
 }
 
+// ── Validator : dates pickup ─────────────────────────────
 function pickupTimeValidator(group: AbstractControl): ValidationErrors | null {
   const sd = group.get('pickupStartDate')?.value;
   const st = group.get('pickupStartTime')?.value;
@@ -36,18 +36,27 @@ function pickupTimeValidator(group: AbstractControl): ValidationErrors | null {
   try {
     const [sh, sm] = (st as string).split(':').map(Number);
     const [eh, em] = (et as string).split(':').map(Number);
+
     const start = new Date(sd instanceof Date ? sd.getTime() : sd);
     start.setHours(sh, sm, 0, 0);
+
     const end = new Date(ed instanceof Date ? ed.getTime() : ed);
     end.setHours(eh, em, 0, 0);
+
+    const now = new Date();
+
+    // ✅ 1. Start ne peut pas être dans le passé
+    if (start < now) return { startInPast: true };
+
+    // ✅ 2. End doit être strictement après start
     if (end <= start) return { timeInvalid: true };
+
   } catch (e) { return null; }
 
   return null;
 }
 
 // ── Component ────────────────────────────────────────────
-
 @Component({
   selector: 'app-edit-offer-dialog',
   standalone: true,
@@ -73,7 +82,9 @@ export class EditOfferDialogComponent implements OnInit {
   editForm!: FormGroup;
   categories  = OFFER_CATEGORIES;
   timeSlots:  string[] = [];
-  minDate:    Date = new Date();
+
+  // ✅ minDate = min(today, offerStart) pour autoriser l'édition d'offres existantes
+  minDate: Date = new Date();
 
   selectedFile: File | null   = null;
   imagePreview: string | null = null;
@@ -95,12 +106,18 @@ export class EditOfferDialogComponent implements OnInit {
     this.generateTimeSlots();
     this.imagePreview = this.offer.imageUrl ?? null;
 
-    // minDate = min entre aujourd'hui et la date de l'offre (évite invalidity si date passée)
+    // ✅ minDate = min entre aujourd'hui et la date de l'offre
+    // (évite que le datepicker soit invalide si l'offre a une date passée)
     const offerStart = this.offer.pickupStartTime
       ? new Date(this.offer.pickupStartTime) : new Date();
     this.minDate = offerStart < new Date() ? offerStart : new Date();
 
     this.buildForm();
+
+    // Recalcul live du validator dates
+    this.editForm.get('timeGroup')!.valueChanges.subscribe(() => {
+      this.cdr.detectChanges();
+    });
   }
 
   // ── Time slots 00:00 → 23:30 ────────────────────────────
@@ -121,7 +138,7 @@ export class EditOfferDialogComponent implements OnInit {
     const start = this.offer.pickupStartTime ? new Date(this.offer.pickupStartTime) : null;
     const end   = this.offer.pickupEndTime   ? new Date(this.offer.pickupEndTime)   : null;
 
-    // ✅ Lire l'heure locale (pas UTC) pour pré-remplir correctement
+    // Pré-remplir avec l'heure locale exacte
     const startTimeStr = start
       ? `${start.getHours().toString().padStart(2,'0')}:${start.getMinutes().toString().padStart(2,'0')}`
       : null;
@@ -168,7 +185,7 @@ export class EditOfferDialogComponent implements OnInit {
       ? Math.round(((orig - disc) / orig) * 100) : 0;
   }
 
-  // ── Timezone fix: garde l'heure locale exacte ───────────
+  // ── Timezone fix ────────────────────────────────────────
 
   private formatLocalDateTime(date: Date): string {
     const pad = (n: number) => n.toString().padStart(2, '0');
@@ -181,7 +198,7 @@ export class EditOfferDialogComponent implements OnInit {
   onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     if (input.files?.[0]) this.processFile(input.files[0]);
-    input.value = ''; // reset pour permettre re-sélection du même fichier
+    input.value = '';
   }
 
   onDragOver(e: DragEvent): void { e.preventDefault(); this.isDragOver = true; }
@@ -239,8 +256,8 @@ export class EditOfferDialogComponent implements OnInit {
       originalPrice:     +originalPrice,
       discountedPrice:   +discountedPrice,
       quantityAvailable: +quantityAvailable,
-      pickupStartTime:   this.formatLocalDateTime(startDT), // ✅ heure locale
-      pickupEndTime:     this.formatLocalDateTime(endDT),   // ✅ heure locale
+      pickupStartTime:   this.formatLocalDateTime(startDT),
+      pickupEndTime:     this.formatLocalDateTime(endDT),
     };
 
     this.offerSvc.updateOffer(this.offer.id, payload, this.selectedFile ?? undefined)
@@ -249,15 +266,16 @@ export class EditOfferDialogComponent implements OnInit {
           this.isLoading = false;
           this.snackBar.open('✅ Offer updated successfully!', 'Close', {
             duration: 4000, panelClass: ['snack-success'],
-            horizontalPosition: 'right', verticalPosition: 'top',
+            horizontalPosition: 'right', verticalPosition: 'bottom',
           });
           this.dialogRef.close(updated);
         },
         error: err => {
           this.isLoading = false;
-          this.snackBar.open('❌ Error updating offer. Please try again.', 'Close', {
-            duration: 4000, panelClass: ['snack-error'],
-            horizontalPosition: 'right', verticalPosition: 'top',
+          const msg = err?.error?.message ?? '❌ Error updating offer. Please try again.';
+          this.snackBar.open(msg, 'Close', {
+            duration: 5000, panelClass: ['snack-error'],
+            horizontalPosition: 'right', verticalPosition: 'bottom',
           });
           console.error(err);
           this.cdr.detectChanges();

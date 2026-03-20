@@ -12,8 +12,13 @@
             Back to Offers
           </a>
           <div class="offer-hero__badge">
-            <mat-icon>storefront</mat-icon>
-            Vendor Dashboard
+            @if (isVendor) {
+              <mat-icon>storefront</mat-icon>
+              Vendor Dashboard
+            } @else {
+              <mat-icon>local_grocery_store</mat-icon>
+              Marketplace
+            }
           </div>
         </div>
         <h1 class="offer-hero__title">Offer <span>Details</span></h1>
@@ -88,10 +93,9 @@
               @if (offer.imageUrl) {
                 <div class="image-wrap">
                   <img [src]="offer.imageUrl" [alt]="offer.title" class="offer-image" />
-                  <!-- Discount badge -->
                   <div class="image-discount">-{{ getDiscount() }}%</div>
-                  <!-- Status badge -->
-                  <div class="image-status" [class]="'status-badge--' + offer.status.toLowerCase()">
+                  <div class="image-status"
+                       [class]="'status-badge--' + offer.status.toLowerCase()">
                     {{ getStatusLabel(offer.status) }}
                   </div>
                 </div>
@@ -103,7 +107,6 @@
               }
             </div>
 
-            <!-- Category pill -->
             <div class="image-card__footer">
               <div class="category-pill">
                 <mat-icon>{{ getCategoryIcon(offer.category) }}</mat-icon>
@@ -121,19 +124,41 @@
             <p class="actions-card__title">Actions</p>
             <div class="actions-list">
 
-              <button mat-raised-button class="action-btn action-btn--edit"
-                      (click)="openEditDialog()">
-                <mat-icon>edit</mat-icon>
-                Edit Offer
-              </button>
+              <!-- ✅ Reserve — CLIENT, offre ACTIVE avec stock > 0 -->
+              @if (isClient && offer.status === 'ACTIVE' && offer.quantityAvailable > 0) {
+                <button mat-raised-button class="action-btn action-btn--reserve"
+                        (click)="openReservationDialog()">
+                  <mat-icon>shopping_bag</mat-icon>
+                  Reserve This Offer
+                </button>
+              }
 
-              <button mat-raised-button class="action-btn action-btn--delete"
-                      (click)="confirmDelete()">
-                <mat-icon>delete</mat-icon>
-                Delete Offer
-              </button>
+              <!-- ✅ Stock épuisé — CLIENT -->
+              @if (isClient && offer.quantityAvailable === 0) {
+                <div class="out-of-stock">
+                  <mat-icon>remove_shopping_cart</mat-icon>
+                  <span>Out of stock</span>
+                </div>
+              }
 
-              <a routerLink="/offers" mat-stroked-button class="action-btn action-btn--list">
+              <!-- ✅ Edit + Delete — VENDOR uniquement -->
+              @if (isVendor) {
+                <button mat-raised-button class="action-btn action-btn--edit"
+                        (click)="openEditDialog()">
+                  <mat-icon>edit</mat-icon>
+                  Edit Offer
+                </button>
+
+                <button mat-raised-button class="action-btn action-btn--delete"
+                        (click)="confirmDelete()">
+                  <mat-icon>delete</mat-icon>
+                  Delete Offer
+                </button>
+              }
+
+              <!-- ✅ Offers List — visible pour tous -->
+              <a routerLink="/offers" mat-stroked-button
+                 class="action-btn action-btn--list">
                 <mat-icon>list_alt</mat-icon>
                 Offers List
               </a>
@@ -155,14 +180,12 @@
 
             <div class="details-card__body">
 
-              <!-- Title -->
               <div class="detail-row detail-row--title">
                 <h2 class="offer-title">{{ offer.title }}</h2>
               </div>
 
               <mat-divider></mat-divider>
 
-              <!-- Description -->
               <div class="detail-row">
                 <div class="detail-label">
                   <mat-icon>notes</mat-icon>
@@ -173,7 +196,6 @@
 
               <mat-divider></mat-divider>
 
-              <!-- Pricing -->
               <div class="detail-row">
                 <div class="detail-label">
                   <mat-icon>payments</mat-icon>
@@ -188,7 +210,6 @@
 
               <mat-divider></mat-divider>
 
-              <!-- Quantity -->
               <div class="detail-row">
                 <div class="detail-label">
                   <mat-icon>inventory_2</mat-icon>
@@ -201,14 +222,14 @@
 
               <mat-divider></mat-divider>
 
-              <!-- Status -->
               <div class="detail-row">
                 <div class="detail-label">
                   <mat-icon>circle</mat-icon>
                   Status
                 </div>
                 <div class="detail-value">
-                  <span class="status-chip" [class]="'status-chip--' + offer.status.toLowerCase()">
+                  <span class="status-chip"
+                        [class]="'status-chip--' + offer.status.toLowerCase()">
                     {{ getStatusLabel(offer.status) }}
                   </span>
                 </div>
@@ -216,7 +237,6 @@
 
               <mat-divider></mat-divider>
 
-              <!-- Pickup Window -->
               <div class="detail-row">
                 <div class="detail-label">
                   <mat-icon>event_available</mat-icon>
@@ -243,7 +263,6 @@
 
               <mat-divider></mat-divider>
 
-              <!-- Created At -->
               <div class="detail-row">
                 <div class="detail-label">
                   <mat-icon>calendar_today</mat-icon>

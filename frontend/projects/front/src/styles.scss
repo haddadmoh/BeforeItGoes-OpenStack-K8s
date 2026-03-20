@@ -121,3 +121,33 @@ a {
     font-weight: 700 !important;
   }
 }
+
+
+
+/* ══════════════════════════════════════════════════════════
+   1. À ajouter dans styles.scss global
+   ══════════════════════════════════════════════════════════ */
+ 
+/* Reservation dialog panel */
+.reservation-dialog-panel .mat-mdc-dialog-container {
+  padding: 0 !important;
+  border-radius: 16px !important;
+  overflow: visible !important;
+}
+.reservation-dialog-panel .mdc-dialog__surface {
+  border-radius: 16px !important;
+  overflow: visible !important;
+}
+
+/* ── À ajouter dans styles.scss global ── */
+
+.edit-reservation-dialog-panel .mat-mdc-dialog-container {
+  padding: 0 !important;
+  border-radius: 16px !important;
+  overflow: visible !important;
+}
+
+.edit-reservation-dialog-panel .mdc-dialog__surface {
+  border-radius: 16px !important;
+  overflow: visible !important;
+}

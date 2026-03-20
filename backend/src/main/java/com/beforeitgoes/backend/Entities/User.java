@@ -24,8 +24,12 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
-    @Column(nullable = false)
+    @Column
     private String password;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean localAuthEnabled = true;
 
     @Column(unique = true)
     private String phone;
@@ -47,15 +51,44 @@ public class User {
     @Column(nullable = false)
     private Status status;
 
+    @Column(nullable = false)
+    @Builder.Default
+    private Integer failedLoginAttempts = 0;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    @Column
+    private LocalDateTime updatedAt;
+
+    @Column
+    private LocalDateTime blockedAt;
+
+    @Column
+    private LocalDateTime lastLoginAt;
+
+    @Column
+    private LocalDateTime lastLogoutAt;
+
     @PrePersist
     protected void onCreate() {
-        this.createdAt = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now();
+        this.createdAt = now;
+        this.updatedAt = now;
         if (this.status == null) {
             this.status = Status.ACTIVE;
         }
+        if (this.failedLoginAttempts == null) {
+            this.failedLoginAttempts = 0;
+        }
+        if (this.localAuthEnabled == null) {
+            this.localAuthEnabled = true;
+        }
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        this.updatedAt = LocalDateTime.now();
     }
 
     public Long getId() {
@@ -138,11 +171,67 @@ public class User {
         this.status = status;
     }
 
+    public Integer getFailedLoginAttempts() {
+        return failedLoginAttempts;
+    }
+
+    public void setFailedLoginAttempts(Integer failedLoginAttempts) {
+        this.failedLoginAttempts = failedLoginAttempts;
+    }
+
+    public Boolean getLocalAuthEnabled() {
+        return localAuthEnabled;
+    }
+
+    public void setLocalAuthEnabled(Boolean localAuthEnabled) {
+        this.localAuthEnabled = localAuthEnabled;
+    }
+
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+
+    public LocalDateTime getBlockedAt() {
+        return blockedAt;
+    }
+
+    public void setBlockedAt(LocalDateTime blockedAt) {
+        this.blockedAt = blockedAt;
+    }
+
+    public LocalDateTime getLastLoginAt() {
+        return lastLoginAt;
+    }
+
+    public void setLastLoginAt(LocalDateTime lastLoginAt) {
+        this.lastLoginAt = lastLoginAt;
+    }
+
+    public LocalDateTime getLastLogoutAt() {
+        return lastLogoutAt;
+    }
+
+    public void setLastLogoutAt(LocalDateTime lastLogoutAt) {
+        this.lastLogoutAt = lastLogoutAt;
+    }
+
+    public boolean hasUsableLocalPassword() {
+        return password != null && !password.isBlank() && !Boolean.FALSE.equals(localAuthEnabled);
+    }
+
+    public boolean isAdminLocalOnly() {
+        return role == Role.ADMIN;
     }
 }

@@ -15,23 +15,19 @@ import { OfferService }                       from '../services/offer.service';
 import { OfferResponseDTO }                   from '../models/offer.model';
 import { ConfirmDialogComponent }             from '../confirm-dialog/confirm-dialog.component';
 import { EditOfferDialogComponent }           from '../edit-offer-dialog/edit-offer-dialog.component';
+import { ReservationDialogComponent }         from '../reservation-dialog/reservation-dialog.component';
+import { AuthService }                        from '../../../../auth/services/auth.service';
 
 @Component({
   selector: 'app-offers-list',
   standalone: true,
   imports: [
-    CommonModule,
-    RouterModule,
-    MatIconModule,
-    MatButtonModule,
-    MatSnackBarModule,
-    MatProgressSpinnerModule,
-    MatTooltipModule,
-    MatDialogModule,
-    MatNativeDateModule,
+    CommonModule, RouterModule, MatIconModule, MatButtonModule,
+    MatSnackBarModule, MatProgressSpinnerModule, MatTooltipModule,
+    MatDialogModule, MatNativeDateModule,
   ],
   templateUrl: './offers-list.component.html',
-  styleUrls:  ['./offers-list.component.scss'],
+  styleUrls:   ['./offers-list.component.scss'],
 })
 export class OffersListComponent implements OnInit, OnDestroy {
 
@@ -41,6 +37,11 @@ export class OffersListComponent implements OnInit, OnDestroy {
 
   private routerSub!: Subscription;
 
+  // ── Role helpers ────────────────────────────────────────
+  get isVendor(): boolean { return this.authService.isVendor(); }
+  get isClient(): boolean { return this.authService.isClient(); }
+
+  // ── Stats ───────────────────────────────────────────────
   get totalOffers()  { return this.offers.length; }
   get activeOffers() { return this.offers.filter(o => o.status === 'ACTIVE').length; }
   get avgDiscount() {
@@ -53,6 +54,7 @@ export class OffersListComponent implements OnInit, OnDestroy {
 
   constructor(
     private offerService: OfferService,
+    private authService:  AuthService,
     private snackBar:     MatSnackBar,
     private dialog:       MatDialog,
     private router:       Router,
@@ -73,14 +75,18 @@ export class OffersListComponent implements OnInit, OnDestroy {
     this.routerSub?.unsubscribe();
   }
 
-  // ── Load ────────────────────────────────────────────────
+  // ── Load — selon le rôle ────────────────────────────────
 
   loadOffers(): void {
     this.isLoading = true;
     this.hasError  = false;
     this.cdr.detectChanges();
 
-    this.offerService.getAllOffers().subscribe({
+    const request$ = this.isVendor
+      ? this.offerService.getMyOffers()
+      : this.offerService.getAllOffers();
+
+    request$.subscribe({
       next: data => {
         this.offers    = data;
         this.isLoading = false;
@@ -95,7 +101,27 @@ export class OffersListComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Edit dialog ─────────────────────────────────────────
+  // ── Reserve dialog (CLIENT uniquement) ──────────────────
+
+  openReservationDialog(offer: OfferResponseDTO): void {
+    const ref = this.dialog.open(ReservationDialogComponent, {
+      width:      '520px',
+      maxWidth:   '95vw',
+      maxHeight:  '90vh',
+      panelClass: 'reservation-dialog-panel',
+      data:       offer,
+      autoFocus:  false,
+    });
+
+    ref.afterClosed().subscribe((confirmed: boolean) => {
+      if (confirmed) {
+        // Recharger la liste pour mettre à jour le stock
+        this.loadOffers();
+      }
+    });
+  }
+
+  // ── Edit dialog (VENDOR uniquement) ─────────────────────
 
   openEditDialog(offer: OfferResponseDTO): void {
     const ref = this.dialog.open(EditOfferDialogComponent, {
@@ -141,7 +167,6 @@ export class OffersListComponent implements OnInit, OnDestroy {
     return map[category] ?? 'category';
   }
 
-  // ✅ Affichage avec timezone Tunisia
   formatTime(dt: string): string {
     if (!dt) return '—';
     return new Date(dt).toLocaleString('fr-FR', {
@@ -151,7 +176,7 @@ export class OffersListComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Delete ──────────────────────────────────────────────
+  // ── Delete (VENDOR uniquement) ──────────────────────────
 
   confirmDelete(offer: OfferResponseDTO): void {
     const ref = this.dialog.open(ConfirmDialogComponent, {
@@ -175,13 +200,13 @@ export class OffersListComponent implements OnInit, OnDestroy {
         this.cdr.detectChanges();
         this.snackBar.open(`✅ "${offer.title}" deleted successfully.`, 'Close', {
           duration: 4000, panelClass: ['snack-success'],
-          horizontalPosition: 'right', verticalPosition: 'top',
+          horizontalPosition: 'right', verticalPosition: 'bottom',
         });
       },
       error: () => {
         this.snackBar.open('❌ Error deleting offer. Please try again.', 'Close', {
           duration: 4000, panelClass: ['snack-error'],
-          horizontalPosition: 'right', verticalPosition: 'top',
+          horizontalPosition: 'right', verticalPosition: 'bottom',
         });
       },
     });

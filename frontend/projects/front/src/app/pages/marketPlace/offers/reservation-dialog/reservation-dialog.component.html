@@ -1,0 +1,166 @@
+<div class="reservation-dialog">
+
+  <!-- ══ HEADER ═══════════════════════════════════════ -->
+  <div class="dialog-header">
+    <div class="dialog-header__icon">
+      <mat-icon>shopping_bag</mat-icon>
+    </div>
+    <div class="dialog-header__text">
+      <h2 class="dialog-header__title">Reserve Offer</h2>
+      <p class="dialog-header__subtitle">Complete your reservation below</p>
+    </div>
+    <button mat-icon-button class="dialog-header__close" (click)="onCancel()">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <!-- ══ BODY ══════════════════════════════════════════ -->
+  <div class="dialog-body" mat-dialog-content>
+
+    <!-- ── Offer summary ── -->
+    <div class="offer-summary">
+      @if (offer.imageUrl) {
+        <img [src]="offer.imageUrl" [alt]="offer.title" class="offer-summary__img" />
+      } @else {
+        <div class="offer-summary__img-placeholder">
+          <mat-icon>image_not_supported</mat-icon>
+        </div>
+      }
+      <div class="offer-summary__info">
+        <span class="offer-summary__category">{{ offer.category | titlecase }}</span>
+        <p class="offer-summary__title">{{ offer.title }}</p>
+        <div class="offer-summary__prices">
+          <span class="offer-summary__price">€{{ offer.discountedPrice.toFixed(2) }}</span>
+          <span class="offer-summary__original">€{{ offer.originalPrice.toFixed(2) }}</span>
+          <span class="offer-summary__badge">per item</span>
+        </div>
+        <div class="offer-summary__stock">
+          <mat-icon>inventory_2</mat-icon>
+          <span>{{ offer.quantityAvailable }} available</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Form ── -->
+    <form [formGroup]="reservationForm" autocomplete="off">
+
+      <!-- ── Quantity ── -->
+      <div class="form-section">
+        <div class="form-section__label">
+          <mat-icon>production_quantity_limits</mat-icon>
+          Quantity
+        </div>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Quantity</mat-label>
+          <input matInput type="number" formControlName="quantity"
+                 min="1" [max]="offer.quantityAvailable" />
+          <mat-icon matSuffix>tag</mat-icon>
+          <mat-hint>Max: {{ offer.quantityAvailable }}</mat-hint>
+          <mat-error>
+            @if (quantityCtrl.hasError('required')) { Required }
+            @else if (quantityCtrl.hasError('min')) { Minimum 1 }
+            @else if (quantityCtrl.hasError('max')) {
+              Max {{ offer.quantityAvailable }} available
+            }
+          </mat-error>
+        </mat-form-field>
+      </div>
+
+      <!-- ── Total price ── -->
+      @if (totalPrice > 0) {
+        <div class="total-price-card">
+          <div class="total-price-card__left">
+            <mat-icon>payments</mat-icon>
+            <span>Total to pay</span>
+          </div>
+          <span class="total-price-card__amount">€{{ totalPrice.toFixed(2) }}</span>
+        </div>
+      }
+
+      <!-- ── Pickup date & time ── -->
+      <div class="form-section">
+        <div class="form-section__label">
+          <mat-icon>event_available</mat-icon>
+          Pickup Date & Time
+        </div>
+
+        <!-- ✅ Créneau disponible affiché en info -->
+        <div class="pickup-window-info">
+          <mat-icon>info_outline</mat-icon>
+          <span>
+            Available window:
+            <strong>{{ formatSlot(offer.pickupStartTime) }}</strong>
+            →
+            <strong>{{ formatSlot(offer.pickupEndTime) }}</strong>
+          </span>
+        </div>
+
+        <div class="date-time-row">
+          <!-- Date — limité entre minDate et maxDate de l'offre -->
+          <mat-form-field appearance="outline">
+            <mat-label>Pickup Date</mat-label>
+            <input matInput [matDatepicker]="picker"
+                   [min]="minDate"
+                   [max]="maxDate"
+                   formControlName="pickupDate" readonly />
+            <mat-datepicker-toggle matSuffix [for]="picker">
+            </mat-datepicker-toggle>
+            <mat-datepicker #picker></mat-datepicker>
+            <mat-error>
+              @if (reservationForm.get('pickupDate')?.hasError('required')) {
+                Required
+              }
+            </mat-error>
+          </mat-form-field>
+
+          <!-- Time -->
+          <mat-form-field appearance="outline">
+            <mat-label>Pickup Time</mat-label>
+            <mat-select formControlName="pickupTime">
+              @for (slot of timeSlots; track slot) {
+                <mat-option [value]="slot">{{ slot }}</mat-option>
+              }
+            </mat-select>
+            <mat-icon matSuffix>schedule</mat-icon>
+            <mat-error>
+              @if (reservationForm.get('pickupTime')?.hasError('required')) {
+                Required
+              }
+            </mat-error>
+          </mat-form-field>
+        </div>
+
+        <!-- ✅ Erreur si heure hors créneau -->
+        @if (reservationForm.hasError('outOfRange') && reservationForm.touched) {
+          <div class="pickup-error">
+            <mat-icon>error_outline</mat-icon>
+            <span>
+              Pickup must be between
+              <strong>{{ formatSlot(offer.pickupStartTime) }}</strong>
+              and
+              <strong>{{ formatSlot(offer.pickupEndTime) }}</strong>
+            </span>
+          </div>
+        }
+
+      </div>
+
+    </form>
+  </div>
+
+  <!-- ══ FOOTER ════════════════════════════════════════ -->
+  <div class="dialog-footer" mat-dialog-actions>
+    <button mat-button class="btn-cancel" (click)="onCancel()">
+      Cancel
+    </button>
+    <button mat-raised-button class="btn-confirm"
+            [disabled]="isLoading || reservationForm.invalid"
+            (click)="onSubmit()">
+      @if (isLoading) { <mat-spinner diameter="18"></mat-spinner> }
+      @else           { <mat-icon>check_circle</mat-icon> }
+      <span>{{ isLoading ? 'Processing…' : 'Confirm Reservation' }}</span>
+    </button>
+  </div>
+
+</div>
