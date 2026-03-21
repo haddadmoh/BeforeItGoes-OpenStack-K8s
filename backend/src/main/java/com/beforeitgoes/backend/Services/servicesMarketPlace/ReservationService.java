@@ -1,5 +1,7 @@
 package com.beforeitgoes.backend.Services.servicesMarketPlace;
 
+import com.beforeitgoes.backend.Entities.entitiesMarketPlace.ReservationStatus;
+import com.beforeitgoes.backend.dto.dtoMarketPlace.ReservationPageResponseDTO;
 import com.beforeitgoes.backend.dto.dtoMarketPlace.ReservationRequestDTO;
 import com.beforeitgoes.backend.dto.dtoMarketPlace.ReservationResponseDTO;
 import com.beforeitgoes.backend.dto.dtoMarketPlace.ReservationUpdateDTO;
@@ -13,13 +15,24 @@ public interface ReservationService {
     List<ReservationResponseDTO> getAllReservations();
     ReservationResponseDTO getReservationById(Long id);
 
-    // ✅ CLIENT uniquement — userEmail pour vérifier propriété
     ReservationResponseDTO updateReservation(Long id, ReservationUpdateDTO dto, String userEmail);
     void deleteReservation(Long id, String userEmail);
 
-    // ── Lecture par rôle ────────────────────────────────
-    List<ReservationResponseDTO> getMyReservations(String userEmail);
-    List<ReservationResponseDTO> getReservationsForVendor(String vendorEmail);
+    // ── ✅ Lecture paginée par rôle ──────────────────────
+
+    // CLIENT — ses réservations paginées + search + filter
+    ReservationPageResponseDTO getMyReservations(
+            String userEmail, String search, ReservationStatus status,
+            int page, int size);
+
+    // VENDOR — réservations sur ses offres paginées + search + filter
+    ReservationPageResponseDTO getReservationsForVendor(
+            String vendorEmail, String search, ReservationStatus status,
+            int page, int size);
+
+    // ── Lecture non paginée (legacy) ─────────────────────
+    List<ReservationResponseDTO> getMyReservationsList(String userEmail);
+    List<ReservationResponseDTO> getReservationsForVendorList(String vendorEmail);
 
     // ── Workflow actions ────────────────────────────────
     ReservationResponseDTO confirmReservation(Long reservationId, String vendorEmail);

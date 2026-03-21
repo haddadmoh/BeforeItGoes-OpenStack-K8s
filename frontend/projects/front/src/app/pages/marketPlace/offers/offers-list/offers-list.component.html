@@ -8,11 +8,9 @@
       <div class="offer-hero__left">
         <div class="offer-hero__badge">
           @if (isVendor) {
-            <mat-icon>storefront</mat-icon>
-            Vendor Dashboard
+            <mat-icon>storefront</mat-icon> Vendor Dashboard
           } @else {
-            <mat-icon>local_grocery_store</mat-icon>
-            Marketplace
+            <mat-icon>local_grocery_store</mat-icon> Marketplace
           }
         </div>
         <h1 class="offer-hero__title">
@@ -23,7 +21,7 @@
           @if (isVendor) {
             Manage all your published offers — edit, track and remove them in one place.
           } @else {
-            Discover great deals on surplus food near you and help reduce food waste.
+            Discover great deals on surplus food and help reduce food waste.
           }
         </p>
       </div>
@@ -56,7 +54,7 @@
         <h2 class="toolbar__title">
           <mat-icon>list_alt</mat-icon>
           @if (isVendor) { My Offers } @else { All Offers }
-          <span class="toolbar__count">{{ offers.length }}</span>
+          <span class="toolbar__count">{{ totalElements }}</span>
         </h2>
       </div>
       @if (isVendor) {
@@ -69,10 +67,43 @@
       }
     </div>
 
+    <!-- ✅ Search + Filter bar ──────────────────── -->
+    <div class="search-bar">
+
+      <!-- Search input -->
+      <mat-form-field appearance="outline" class="search-field">
+        <mat-label>Search offers by title…</mat-label>
+        <input matInput [formControl]="searchCtrl"
+               placeholder="e.g. bread, sushi, pastry" />
+        <mat-icon matSuffix>search</mat-icon>
+      </mat-form-field>
+
+      <!-- Status filter -->
+      <mat-form-field appearance="outline" class="filter-field">
+        <mat-label>Status</mat-label>
+        <mat-select [formControl]="statusCtrl">
+          @for (opt of statusOptions; track opt.value) {
+            <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
+          }
+        </mat-select>
+        <mat-icon matSuffix>filter_list</mat-icon>
+      </mat-form-field>
+
+      <!-- Reset button -->
+      @if (searchCtrl.value || statusCtrl.value !== 'ALL') {
+        <button mat-stroked-button class="btn-reset"
+                (click)="searchCtrl.reset(''); statusCtrl.reset('ALL')">
+          <mat-icon>close</mat-icon>
+          Reset
+        </button>
+      }
+
+    </div>
+
     <!-- ── Loading ──────────────────────────────── -->
     @if (isLoading) {
       <div class="state-box">
-        <mat-spinner diameter="48" color="primary"></mat-spinner>
+        <mat-spinner diameter="48"></mat-spinner>
         <p>Loading offers…</p>
       </div>
     }
@@ -83,8 +114,7 @@
         <mat-icon>error_outline</mat-icon>
         <p>Failed to load offers.</p>
         <button mat-raised-button class="btn-retry" (click)="loadOffers()">
-          <mat-icon>refresh</mat-icon>
-          Retry
+          <mat-icon>refresh</mat-icon> Retry
         </button>
       </div>
     }
@@ -92,12 +122,17 @@
     <!-- ── Empty ────────────────────────────────── -->
     @else if (offers.length === 0) {
       <div class="state-box">
-        <mat-icon>inbox</mat-icon>
-        @if (isVendor) {
+        <mat-icon>search_off</mat-icon>
+        @if (searchCtrl.value || statusCtrl.value !== 'ALL') {
+          <p>No offers match your search or filter.</p>
+          <button mat-stroked-button class="btn-clear"
+                  (click)="searchCtrl.reset(''); statusCtrl.reset('ALL')">
+            <mat-icon>close</mat-icon> Clear filters
+          </button>
+        } @else if (isVendor) {
           <p>No offers yet. Start by creating your first one!</p>
           <a routerLink="/add-offer" class="btn-add">
-            <mat-icon>add</mat-icon>
-            Create Offer
+            <mat-icon>add</mat-icon> Create Offer
           </a>
         } @else {
           <p>No offers available at the moment. Check back later!</p>
@@ -152,32 +187,29 @@
               </div>
             </div>
 
-            <!-- ── Actions ── -->
+            <!-- Actions -->
             <div class="offer-card__actions">
 
-              <!-- ✅ View — visible pour tous -->
+              <!-- View — tous -->
               <button mat-icon-button class="action-btn action-btn--view"
                       [routerLink]="['/offers/details', offer.id]"
                       matTooltip="View details">
                 <mat-icon>visibility</mat-icon>
               </button>
 
-              <!-- ✅ Edit + Delete — VENDOR uniquement -->
+              <!-- Edit + Delete — VENDOR -->
               @if (isVendor) {
                 <button mat-icon-button class="action-btn action-btn--edit"
-                        (click)="openEditDialog(offer)"
-                        matTooltip="Edit offer">
+                        (click)="openEditDialog(offer)" matTooltip="Edit offer">
                   <mat-icon>edit</mat-icon>
                 </button>
-
                 <button mat-icon-button class="action-btn action-btn--delete"
-                        (click)="confirmDelete(offer)"
-                        matTooltip="Delete offer">
+                        (click)="confirmDelete(offer)" matTooltip="Delete offer">
                   <mat-icon>delete</mat-icon>
                 </button>
               }
 
-              <!-- ✅ Reserve — CLIENT uniquement, offre ACTIVE avec stock -->
+              <!-- Reserve — CLIENT + ACTIVE + stock > 0 -->
               @if (isClient && offer.status === 'ACTIVE' && offer.quantityAvailable > 0) {
                 <button mat-raised-button class="btn-reserve"
                         (click)="openReservationDialog(offer)"
@@ -190,6 +222,19 @@
             </div>
           </div>
         }
+      </div>
+
+      <!-- ✅ Paginator -->
+      <div class="paginator-wrap">
+        <mat-paginator
+          #paginator
+          [length]="totalElements"
+          [pageSize]="pageSize"
+          [pageSizeOptions]="[9, 18, 27]"
+          [pageIndex]="currentPage"
+          showFirstLastButtons
+          (page)="onPageChange($event)">
+        </mat-paginator>
       </div>
     }
 

@@ -57,13 +57,45 @@
         <h2 class="toolbar__title">
           <mat-icon>list_alt</mat-icon>
           @if (isVendor) { Client Reservations } @else { My Reservations }
-          <span class="toolbar__count">{{ reservations.length }}</span>
+          <span class="toolbar__count">{{ totalElements }}</span>
         </h2>
       </div>
       <button mat-stroked-button class="btn-refresh" (click)="loadReservations()">
         <mat-icon>refresh</mat-icon>
         Refresh
       </button>
+    </div>
+
+    <!-- ✅ Search + Filter bar ──────────────────── -->
+    <div class="search-bar">
+
+      <mat-form-field appearance="outline" class="search-field">
+        <mat-label>
+          @if (isVendor) { Search by offer or client name… }
+          @else          { Search by offer title… }
+        </mat-label>
+        <input matInput [formControl]="searchCtrl" />
+        <mat-icon matSuffix>search</mat-icon>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="filter-field">
+        <mat-label>Status</mat-label>
+        <mat-select [formControl]="statusCtrl">
+          @for (opt of statusOptions; track opt.value) {
+            <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
+          }
+        </mat-select>
+        <mat-icon matSuffix>filter_list</mat-icon>
+      </mat-form-field>
+
+      @if (searchCtrl.value || statusCtrl.value !== 'ALL') {
+        <button mat-stroked-button class="btn-reset"
+                (click)="searchCtrl.reset(''); statusCtrl.reset('ALL')">
+          <mat-icon>close</mat-icon>
+          Reset
+        </button>
+      }
+
     </div>
 
     <!-- ── Loading ──────────────────────────────── -->
@@ -89,7 +121,13 @@
     @else if (reservations.length === 0) {
       <div class="state-box">
         <mat-icon>event_busy</mat-icon>
-        @if (isClient) {
+        @if (searchCtrl.value || statusCtrl.value !== 'ALL') {
+          <p>No reservations match your search or filter.</p>
+          <button mat-stroked-button class="btn-clear"
+                  (click)="searchCtrl.reset(''); statusCtrl.reset('ALL')">
+            <mat-icon>close</mat-icon> Clear filters
+          </button>
+        } @else if (isClient) {
           <p>You have no reservations yet.</p>
           <a routerLink="/offers" class="btn-browse">
             <mat-icon>local_grocery_store</mat-icon> Browse Offers
@@ -100,7 +138,7 @@
       </div>
     }
 
-    <!-- ── Table ────────────────────────────────── -->
+    <!-- ── Table + Paginator ─────────────────────── -->
     @else {
       <div class="table-card">
         <div class="table-wrap">
@@ -180,9 +218,11 @@
               <td mat-cell *matCellDef="let r">
                 <div class="cell-actions">
 
-                  <!-- ✅ CLIENT — icônes Edit + Delete -->
+                  <!-- ✅ CLIENT actions -->
                   @if (isClient) {
-                    @if (canEdit(r)) {
+
+                    <!-- PENDING → Edit + Delete -->
+                    @if (r.status === 'PENDING') {
                       <button mat-icon-button
                               class="action-icon action-icon--edit"
                               [disabled]="isActionLoading(r.id)"
@@ -190,8 +230,6 @@
                               matTooltip="Edit reservation">
                         <mat-icon>edit</mat-icon>
                       </button>
-                    }
-                    @if (canDelete(r)) {
                       <button mat-icon-button
                               class="action-icon action-icon--delete"
                               [disabled]="isActionLoading(r.id)"
@@ -204,12 +242,29 @@
                         }
                       </button>
                     }
-                    @if (!canEdit(r) && !canDelete(r)) {
+
+                    <!-- ✅ CONFIRMED → Delete seulement -->
+                    @if (r.status === 'CONFIRMED') {
+                      <button mat-icon-button
+                              class="action-icon action-icon--delete"
+                              [disabled]="isActionLoading(r.id)"
+                              (click)="confirmDelete(r)"
+                              matTooltip="Delete reservation">
+                        @if (isActionLoading(r.id)) {
+                          <mat-spinner diameter="18"></mat-spinner>
+                        } @else {
+                          <mat-icon>delete</mat-icon>
+                        }
+                      </button>
+                    }
+
+                    <!-- Autres statuts → rien -->
+                    @if (r.status !== 'PENDING' && r.status !== 'CONFIRMED') {
                       <span class="no-action">—</span>
                     }
                   }
 
-                  <!-- ✅ VENDOR — icônes Confirm / Cancel / Collect -->
+                  <!-- ✅ VENDOR actions -->
                   @if (isVendor) {
                     @if (r.status === 'PENDING') {
                       <button mat-icon-button
@@ -258,6 +313,20 @@
 
           </table>
         </div>
+
+        <!-- ✅ Paginator -->
+        <div class="paginator-wrap">
+          <mat-paginator
+            #paginator
+            [length]="totalElements"
+            [pageSize]="pageSize"
+            [pageSizeOptions]="[9, 18, 27]"
+            [pageIndex]="currentPage"
+            showFirstLastButtons
+            (page)="onPageChange($event)">
+          </mat-paginator>
+        </div>
+
       </div>
     }
 

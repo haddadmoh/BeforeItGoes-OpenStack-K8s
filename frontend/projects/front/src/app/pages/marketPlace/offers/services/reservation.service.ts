@@ -1,7 +1,11 @@
-import { Injectable }  from '@angular/core';
-import { HttpClient }  from '@angular/common/http';
-import { Observable }  from 'rxjs';
-import { ReservationRequestDTO, ReservationResponseDTO } from '../models/reservation.model';
+import { Injectable }             from '@angular/core';
+import { HttpClient, HttpParams }  from '@angular/common/http';
+import { Observable }              from 'rxjs';
+import {
+  ReservationRequestDTO,
+  ReservationResponseDTO,
+  ReservationPageResponseDTO,
+} from '../models/reservation.model';
 
 @Injectable({ providedIn: 'root' })
 export class ReservationService {
@@ -10,32 +14,59 @@ export class ReservationService {
 
   constructor(private http: HttpClient) {}
 
-  // ── Role-based read ──────────────────────────────────
-  getMyReservations(): Observable<ReservationResponseDTO[]> {
-    return this.http.get<ReservationResponseDTO[]>(`${this.baseUrl}/my-reservations`);
+  // ✅ CLIENT — ses réservations paginées + search + filter
+  getMyReservations(
+    page:    number = 0,
+    size:    number = 9,
+    search?: string,
+    status?: string
+  ): Observable<ReservationPageResponseDTO> {
+    let params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString());
+    if (search && search.trim()) params = params.set('search', search.trim());
+    if (status && status !== 'ALL') params = params.set('status', status);
+    return this.http.get<ReservationPageResponseDTO>(
+      `${this.baseUrl}/my-reservations`, { params }
+    );
   }
 
-  getVendorReservations(): Observable<ReservationResponseDTO[]> {
-    return this.http.get<ReservationResponseDTO[]>(`${this.baseUrl}/vendor-reservations`);
+  // ✅ VENDOR — réservations sur ses offres paginées + search + filter
+  getVendorReservations(
+    page:    number = 0,
+    size:    number = 9,
+    search?: string,
+    status?: string
+  ): Observable<ReservationPageResponseDTO> {
+    let params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString());
+    if (search && search.trim()) params = params.set('search', search.trim());
+    if (status && status !== 'ALL') params = params.set('status', status);
+    return this.http.get<ReservationPageResponseDTO>(
+      `${this.baseUrl}/vendor-reservations`, { params }
+    );
   }
+
+  // ── Autres méthodes ──────────────────────────────────
 
   getReservationById(id: number): Observable<ReservationResponseDTO> {
     return this.http.get<ReservationResponseDTO>(`${this.baseUrl}/${id}`);
   }
 
-  // ✅ CLIENT — update quantity + pickupTime
-  updateReservation(id: number, data: { quantity?: number; pickupTime?: string }): Observable<ReservationResponseDTO> {
+  createReservation(dto: ReservationRequestDTO): Observable<ReservationResponseDTO> {
+    return this.http.post<ReservationResponseDTO>(this.baseUrl, dto);
+  }
+
+  updateReservation(
+    id: number,
+    data: { quantity?: number; pickupTime?: string }
+  ): Observable<ReservationResponseDTO> {
     return this.http.put<ReservationResponseDTO>(`${this.baseUrl}/${id}`, data);
   }
 
-  // ✅ CLIENT — delete
   deleteReservation(id: number): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${id}`);
-  }
-
-  // ── Workflow actions ─────────────────────────────────
-  createReservation(dto: ReservationRequestDTO): Observable<ReservationResponseDTO> {
-    return this.http.post<ReservationResponseDTO>(this.baseUrl, dto);
   }
 
   confirmReservation(id: number): Observable<ReservationResponseDTO> {

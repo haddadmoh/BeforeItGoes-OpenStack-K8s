@@ -1,6 +1,8 @@
 package com.beforeitgoes.backend.Controllers.controllersMarketPlace;
 
+import com.beforeitgoes.backend.Entities.entitiesMarketPlace.ReservationStatus;
 import com.beforeitgoes.backend.Services.servicesMarketPlace.ReservationService;
+import com.beforeitgoes.backend.dto.dtoMarketPlace.ReservationPageResponseDTO;
 import com.beforeitgoes.backend.dto.dtoMarketPlace.ReservationRequestDTO;
 import com.beforeitgoes.backend.dto.dtoMarketPlace.ReservationResponseDTO;
 import com.beforeitgoes.backend.dto.dtoMarketPlace.ReservationUpdateDTO;
@@ -21,7 +23,7 @@ public class ReservationController {
 
     private final ReservationService reservationService;
 
-    // POST /reservations — CLIENT crée
+    // ── POST /reservations — CLIENT crée ──────────────────
     @PostMapping
     public ResponseEntity<ReservationResponseDTO> createReservation(
             @RequestBody @Valid ReservationRequestDTO dto,
@@ -31,37 +33,58 @@ public class ReservationController {
                 .body(reservationService.createReservation(dto, currentUser.getUsername()));
     }
 
-    // GET /reservations — Toutes
+    // ── GET /reservations — Toutes (admin) ────────────────
     @GetMapping
     public ResponseEntity<List<ReservationResponseDTO>> getAllReservations() {
         return ResponseEntity.ok(reservationService.getAllReservations());
     }
 
-    // GET /reservations/my-reservations — CLIENT
-    @GetMapping("/my-reservations")
-    public ResponseEntity<List<ReservationResponseDTO>> getMyReservations(
-            @AuthenticationPrincipal CustomUserDetails currentUser) {
-
-        return ResponseEntity.ok(
-                reservationService.getMyReservations(currentUser.getUsername()));
-    }
-
-    // GET /reservations/vendor-reservations — VENDOR
-    @GetMapping("/vendor-reservations")
-    public ResponseEntity<List<ReservationResponseDTO>> getReservationsForVendor(
-            @AuthenticationPrincipal CustomUserDetails currentUser) {
-
-        return ResponseEntity.ok(
-                reservationService.getReservationsForVendor(currentUser.getUsername()));
-    }
-
-    // GET /reservations/{id}
+    // ── GET /reservations/{id} ────────────────────────────
     @GetMapping("/{id}")
     public ResponseEntity<ReservationResponseDTO> getReservationById(@PathVariable Long id) {
         return ResponseEntity.ok(reservationService.getReservationById(id));
     }
 
-    // ✅ PUT /reservations/{id} — CLIENT propriétaire uniquement
+    // ── ✅ GET /reservations/my-reservations — CLIENT paginé
+    // Exemples :
+    //   GET /reservations/my-reservations
+    //   GET /reservations/my-reservations?page=0&size=9
+    //   GET /reservations/my-reservations?search=pain
+    //   GET /reservations/my-reservations?status=PENDING
+    //   GET /reservations/my-reservations?search=pain&status=CONFIRMED&page=0&size=9
+    @GetMapping("/my-reservations")
+    public ResponseEntity<ReservationPageResponseDTO> getMyReservations(
+            @AuthenticationPrincipal CustomUserDetails currentUser,
+            @RequestParam(required = false)              String            search,
+            @RequestParam(required = false)              ReservationStatus status,
+            @RequestParam(defaultValue = "0")            int               page,
+            @RequestParam(defaultValue = "9")            int               size) {
+
+        return ResponseEntity.ok(
+                reservationService.getMyReservations(
+                        currentUser.getUsername(), search, status, page, size));
+    }
+
+    // ── ✅ GET /reservations/vendor-reservations — VENDOR paginé
+    // Exemples :
+    //   GET /reservations/vendor-reservations
+    //   GET /reservations/vendor-reservations?search=john
+    //   GET /reservations/vendor-reservations?status=CONFIRMED
+    //   GET /reservations/vendor-reservations?search=bread&status=PENDING&page=1&size=9
+    @GetMapping("/vendor-reservations")
+    public ResponseEntity<ReservationPageResponseDTO> getReservationsForVendor(
+            @AuthenticationPrincipal CustomUserDetails currentUser,
+            @RequestParam(required = false)   String            search,
+            @RequestParam(required = false)   ReservationStatus status,
+            @RequestParam(defaultValue = "0") int               page,
+            @RequestParam(defaultValue = "9") int               size) {
+
+        return ResponseEntity.ok(
+                reservationService.getReservationsForVendor(
+                        currentUser.getUsername(), search, status, page, size));
+    }
+
+    // ── ✅ PUT /reservations/{id} — CLIENT propriétaire ───
     @PutMapping("/{id}")
     public ResponseEntity<ReservationResponseDTO> updateReservation(
             @PathVariable Long id,
@@ -72,7 +95,7 @@ public class ReservationController {
                 reservationService.updateReservation(id, dto, currentUser.getUsername()));
     }
 
-    // ✅ DELETE /reservations/{id} — CLIENT propriétaire uniquement
+    // ── ✅ DELETE /reservations/{id} — CLIENT propriétaire
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteReservation(
             @PathVariable Long id,
@@ -82,7 +105,7 @@ public class ReservationController {
         return ResponseEntity.noContent().build();
     }
 
-    // PUT /reservations/{id}/confirm — VENDOR
+    // ── PUT /reservations/{id}/confirm — VENDOR ───────────
     @PutMapping("/{id}/confirm")
     public ResponseEntity<ReservationResponseDTO> confirmReservation(
             @PathVariable Long id,
@@ -92,7 +115,7 @@ public class ReservationController {
                 reservationService.confirmReservation(id, currentUser.getUsername()));
     }
 
-    // PUT /reservations/{id}/cancel — CLIENT ou VENDOR
+    // ── PUT /reservations/{id}/cancel — CLIENT ou VENDOR ──
     @PutMapping("/{id}/cancel")
     public ResponseEntity<ReservationResponseDTO> cancelReservation(
             @PathVariable Long id,
@@ -102,7 +125,7 @@ public class ReservationController {
                 reservationService.cancelReservation(id, currentUser.getUsername()));
     }
 
-    // PUT /reservations/{id}/collect — VENDOR
+    // ── PUT /reservations/{id}/collect — VENDOR ───────────
     @PutMapping("/{id}/collect")
     public ResponseEntity<ReservationResponseDTO> collectReservation(
             @PathVariable Long id,

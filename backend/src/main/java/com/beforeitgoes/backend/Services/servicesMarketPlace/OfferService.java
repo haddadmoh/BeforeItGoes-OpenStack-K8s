@@ -8,10 +8,16 @@ import com.beforeitgoes.backend.Exceptions.exceptionsMarketPlace.ResourceNotFoun
 import com.beforeitgoes.backend.Exceptions.exceptionsMarketPlace.UnauthorizedRoleException;
 import com.beforeitgoes.backend.Repositories.UserRepository;
 import com.beforeitgoes.backend.Repositories.repositoriesMarketPlace.OfferRepository;
+import com.beforeitgoes.backend.dto.dtoMarketPlace.OfferPageResponseDTO;
 import com.beforeitgoes.backend.dto.dtoMarketPlace.OfferRequestDTO;
 import com.beforeitgoes.backend.dto.dtoMarketPlace.OfferResponseDTO;
 import com.beforeitgoes.backend.dto.dtoMarketPlace.OfferUpdateDTO;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -20,72 +26,114 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class OfferService {
 
-    private final OfferRepository    offerRepository;
-    private final UserRepository     userRepository;
-    private final CloudinaryService  cloudinaryService;
+    private final OfferRepository   offerRepository;
+    private final UserRepository    userRepository;
+    private final CloudinaryService cloudinaryService;
 
     // ──────────────────────────────────────────────
-    // CREATE — vendorEmail extrait du token JWT
+    // CREATE
     // ──────────────────────────────────────────────
 
     public OfferResponseDTO createOffer(String vendorEmail, OfferRequestDTO dto, MultipartFile image) {
 
-        // ✅ Récupérer le vendor depuis son email (extrait du token)
         User vendor = userRepository.findByEmailIgnoreCase(vendorEmail)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "User not found with email: " + vendorEmail));
 
-        // ✅ Vérifier le rôle VENDOR
-        if (vendor.getRole() != Role.VENDOR) {
+        if (vendor.getRole() != Role.VENDOR)
             throw new UnauthorizedRoleException(
                     "Only users with role VENDOR can create an offer. " +
                             "User " + vendorEmail + " has role: " + vendor.getRole());
-        }
 
-        // ✅ Validation 1 — pickupStartTime ne peut pas être dans le passé
-        if (dto.getPickupStartTime() != null) {
-            if (dto.getPickupStartTime().isBefore(LocalDateTime.now())) {
-                throw new IllegalArgumentException(
-                        "Pickup start time cannot be in the past. " +
-                                "Minimum allowed: " + LocalDateTime.now());
-            }
-        }
+        if (dto.getPickupStartTime() != null &&
+                dto.getPickupStartTime().isBefore(LocalDateTime.now()))
+            throw new IllegalArgumentException("Pickup start time cannot be in the past.");
 
-// ✅ Validation 2 — pickupEndTime doit être après pickupStartTime
-        if (dto.getPickupStartTime() != null && dto.getPickupEndTime() != null) {
-            if (!dto.getPickupEndTime().isAfter(dto.getPickupStartTime())) {
-                throw new IllegalArgumentException(
-                        "Pickup end time must be after pickup start time.");
-            }
-        }
+        if (dto.getPickupStartTime() != null && dto.getPickupEndTime() != null &&
+                !dto.getPickupEndTime().isAfter(dto.getPickupStartTime()))
+            throw new IllegalArgumentException("Pickup end time must be after pickup start time.");
 
         Offer offer = mapToEntity(dto);
         offer.setVendor(vendor);
         offer.setStatus(OfferStatus.ACTIVE);
 
-        if (image != null && !image.isEmpty()) {
-            String imageUrl = cloudinaryService.uploadImage(image);
-            offer.setImageUrl(imageUrl);
-        }
+        if (image != null && !image.isEmpty())
+            offer.setImageUrl(cloudinaryService.uploadImage(image));
 
         return mapToResponseDTO(offerRepository.save(offer));
     }
 
     // ──────────────────────────────────────────────
-    // READ ALL
+    // ✅ READ ALL — paginé + search + filter (CLIENT)
     // ──────────────────────────────────────────────
 
     @Transactional(readOnly = true)
-    public List<OfferResponseDTO> getAllOffers() {
-        return offerRepository.findAll()
-                .stream()
-                .map(this::mapToResponseDTO)
-                .collect(Collectors.toList());
+    public OfferPageResponseDTO getAllOffers(String search, OfferStatus status,
+                                             int page, int size) {
+
+        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        Page<Offer> offerPage;
+
+        boolean hasSearch = search != null && !search.isBlank();
+        boolean hasStatus = status != null;
+
+        if (hasSearch && hasStatus) {
+            offerPage = offerRepository.findByTitleContainingIgnoreCaseAndStatus(
+                    search.trim(), status, pageable);
+        } else if (hasSearch) {
+            offerPage = offerRepository.findByTitleContainingIgnoreCase(
+                    search.trim(), pageable);
+        } else if (hasStatus) {
+            offerPage = offerRepository.findByStatus(status, pageable);
+        } else {
+            offerPage = offerRepository.findAll(pageable);
+        }
+
+        return buildPageResponse(offerPage);
+    }
+
+    // ──────────────────────────────────────────────
+    // ✅ READ MY OFFERS — paginé + search + filter (VENDOR)
+    // ──────────────────────────────────────────────
+
+    @Transactional(readOnly = true)
+    public OfferPageResponseDTO getMyOffers(String vendorEmail, String search,
+                                            OfferStatus status, int page, int size) {
+
+        User vendor = userRepository.findByEmailIgnoreCase(vendorEmail)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "User not found with email: " + vendorEmail));
+
+        if (vendor.getRole() != Role.VENDOR)
+            throw new UnauthorizedRoleException(
+                    "Only users with role VENDOR can access their offers.");
+
+        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        Page<Offer> offerPage;
+
+        boolean hasSearch = search != null && !search.isBlank();
+        boolean hasStatus = status != null;
+
+        if (hasSearch && hasStatus) {
+            offerPage = offerRepository.findByVendorIdAndTitleContainingIgnoreCaseAndStatus(
+                    vendor.getId(), search.trim(), status, pageable);
+        } else if (hasSearch) {
+            offerPage = offerRepository.findByVendorIdAndTitleContainingIgnoreCase(
+                    vendor.getId(), search.trim(), pageable);
+        } else if (hasStatus) {
+            offerPage = offerRepository.findByVendorIdAndStatus(
+                    vendor.getId(), status, pageable);
+        } else {
+            offerPage = offerRepository.findByVendorId(vendor.getId(), pageable);
+        }
+
+        return buildPageResponse(offerPage);
     }
 
     // ──────────────────────────────────────────────
@@ -94,66 +142,89 @@ public class OfferService {
 
     @Transactional(readOnly = true)
     public OfferResponseDTO getOfferById(Long id) {
-        Offer offer = offerRepository.findById(id)
+        return mapToResponseDTO(offerRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
-                        "Offre introuvable avec l'id : " + id));
-        return mapToResponseDTO(offer);
+                        "Offre introuvable avec l'id : " + id)));
     }
 
     // ──────────────────────────────────────────────
-    // UPDATE — vérifie que le vendor connecté est bien le propriétaire
+    // UPDATE
     // ──────────────────────────────────────────────
 
-    public OfferResponseDTO updateOffer(Long id, String vendorEmail, OfferUpdateDTO dto, MultipartFile image) {
+    public OfferResponseDTO updateOffer(Long id, String vendorEmail,
+                                        OfferUpdateDTO dto, MultipartFile image) {
 
         Offer offer = offerRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Offre introuvable avec l'id : " + id));
 
-        // ✅ Vérifier que l'offre appartient au vendor connecté
         User vendor = userRepository.findByEmailIgnoreCase(vendorEmail)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "User not found with email: " + vendorEmail));
 
-        if (vendor.getRole() != Role.VENDOR) {
+        if (vendor.getRole() != Role.VENDOR)
             throw new UnauthorizedRoleException(
                     "Only users with role VENDOR can update an offer.");
-        }
 
-        if (!offer.getVendor().getId().equals(vendor.getId())) {
+        if (!offer.getVendor().getId().equals(vendor.getId()))
             throw new UnauthorizedRoleException(
                     "You are not allowed to update this offer. It belongs to another vendor.");
-        }
 
-        // ✅ Validation dates lors de la mise à jour
         LocalDateTime newStart = dto.getPickupStartTime() != null
                 ? dto.getPickupStartTime() : offer.getPickupStartTime();
         LocalDateTime newEnd   = dto.getPickupEndTime()   != null
                 ? dto.getPickupEndTime()   : offer.getPickupEndTime();
 
-        if (newStart != null && newStart.isBefore(LocalDateTime.now())) {
-            throw new IllegalArgumentException(
-                    "Pickup start time cannot be in the past.");
+        boolean datesChanged = dto.getPickupStartTime() != null || dto.getPickupEndTime() != null;
+
+        if (datesChanged) {
+            if (newStart != null && newStart.isBefore(LocalDateTime.now()))
+                throw new IllegalArgumentException("Pickup start time cannot be in the past.");
+            if (newStart != null && newEnd != null && !newEnd.isAfter(newStart))
+                throw new IllegalArgumentException("Pickup end time must be after pickup start time.");
         }
 
-        if (newStart != null && newEnd != null && !newEnd.isAfter(newStart)) {
-            throw new IllegalArgumentException(
-                    "Pickup end time must be after pickup start time.");
+        if (dto.getTitle() != null)           offer.setTitle(dto.getTitle());
+        if (dto.getDescription() != null)     offer.setDescription(dto.getDescription());
+        if (dto.getOriginalPrice() != null)   offer.setOriginalPrice(dto.getOriginalPrice());
+        if (dto.getDiscountedPrice() != null) offer.setDiscountedPrice(dto.getDiscountedPrice());
+        if (dto.getCategory() != null)        offer.setCategory(dto.getCategory());
+        if (dto.getPickupStartTime() != null) offer.setPickupStartTime(dto.getPickupStartTime());
+        if (dto.getPickupEndTime() != null)   offer.setPickupEndTime(dto.getPickupEndTime());
+
+        // ✅ Quantité : SOLD_OUT / ACTIVE
+        if (dto.getQuantityAvailable() != null) {
+            offer.setQuantityAvailable(dto.getQuantityAvailable());
+            if (dto.getQuantityAvailable() > 0 && offer.getStatus() == OfferStatus.SOLD_OUT) {
+                offer.setStatus(OfferStatus.ACTIVE);
+                log.info("Offer {} SOLD_OUT → ACTIVE (qty updated)", offer.getId());
+            }
+            if (dto.getQuantityAvailable() == 0 && offer.getStatus() == OfferStatus.ACTIVE) {
+                offer.setStatus(OfferStatus.SOLD_OUT);
+                log.info("Offer {} ACTIVE → SOLD_OUT (qty = 0)", offer.getId());
+            }
         }
 
-        if (dto.getTitle() != null)             offer.setTitle(dto.getTitle());
-        if (dto.getDescription() != null)       offer.setDescription(dto.getDescription());
-        if (dto.getOriginalPrice() != null)     offer.setOriginalPrice(dto.getOriginalPrice());
-        if (dto.getDiscountedPrice() != null)   offer.setDiscountedPrice(dto.getDiscountedPrice());
-        if (dto.getQuantityAvailable() != null) offer.setQuantityAvailable(dto.getQuantityAvailable());
-        if (dto.getPickupStartTime() != null)   offer.setPickupStartTime(dto.getPickupStartTime());
-        if (dto.getPickupEndTime() != null)     offer.setPickupEndTime(dto.getPickupEndTime());
-        if (dto.getCategory() != null)          offer.setCategory(dto.getCategory());
+        // ✅ Dates valides : EXPIRED → ACTIVE ou SOLD_OUT
+        if (datesChanged && offer.getStatus() == OfferStatus.EXPIRED) {
+            boolean startValid = newStart != null && newStart.isAfter(LocalDateTime.now());
+            boolean endValid   = newEnd   != null && newEnd.isAfter(LocalDateTime.now());
+            if (startValid && endValid) {
+                int currentQty = dto.getQuantityAvailable() != null
+                        ? dto.getQuantityAvailable() : offer.getQuantityAvailable();
+                if (currentQty > 0) {
+                    offer.setStatus(OfferStatus.ACTIVE);
+                    log.info("Offer {} EXPIRED → ACTIVE (dates updated)", offer.getId());
+                } else {
+                    offer.setStatus(OfferStatus.SOLD_OUT);
+                    log.info("Offer {} EXPIRED → SOLD_OUT (dates updated, stock = 0)", offer.getId());
+                }
+            }
+        }
 
         if (image != null && !image.isEmpty()) {
-            if (offer.getImageUrl() != null) {
+            if (offer.getImageUrl() != null)
                 cloudinaryService.deleteImage(offer.getImageUrl());
-            }
             offer.setImageUrl(cloudinaryService.uploadImage(image));
         }
 
@@ -161,7 +232,7 @@ public class OfferService {
     }
 
     // ──────────────────────────────────────────────
-    // DELETE — vérifie que le vendor connecté est bien le propriétaire
+    // DELETE
     // ──────────────────────────────────────────────
 
     public void deleteOffer(Long id, String vendorEmail) {
@@ -170,51 +241,41 @@ public class OfferService {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Offre introuvable avec l'id : " + id));
 
-        // ✅ Vérifier que l'offre appartient au vendor connecté
         User vendor = userRepository.findByEmailIgnoreCase(vendorEmail)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "User not found with email: " + vendorEmail));
 
-        if (vendor.getRole() != Role.VENDOR) {
+        if (vendor.getRole() != Role.VENDOR)
             throw new UnauthorizedRoleException(
                     "Only users with role VENDOR can delete an offer.");
-        }
 
-        if (!offer.getVendor().getId().equals(vendor.getId())) {
+        if (!offer.getVendor().getId().equals(vendor.getId()))
             throw new UnauthorizedRoleException(
                     "You are not allowed to delete this offer. It belongs to another vendor.");
-        }
 
-        if (offer.getImageUrl() != null) {
+        if (offer.getImageUrl() != null)
             cloudinaryService.deleteImage(offer.getImageUrl());
-        }
 
         offerRepository.delete(offer);
     }
 
-
     // ──────────────────────────────────────────────
-// READ BY VENDOR — offres du vendor connecté
-// ──────────────────────────────────────────────
+    // HELPER — Build paginated response
+    // ──────────────────────────────────────────────
 
-    @Transactional(readOnly = true)
-    public List<OfferResponseDTO> getMyOffers(String vendorEmail) {
-
-        User vendor = userRepository.findByEmailIgnoreCase(vendorEmail)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "User not found with email: " + vendorEmail));
-
-        if (vendor.getRole() != Role.VENDOR) {
-            throw new UnauthorizedRoleException(
-                    "Only users with role VENDOR can access their offers.");
-        }
-
-        return offerRepository.findByVendorId(vendor.getId())
-                .stream()
-                .map(this::mapToResponseDTO)
-                .collect(Collectors.toList());
+    private OfferPageResponseDTO buildPageResponse(Page<Offer> page) {
+        return OfferPageResponseDTO.builder()
+                .content(page.getContent().stream()
+                        .map(this::mapToResponseDTO)
+                        .collect(Collectors.toList()))
+                .currentPage(page.getNumber())
+                .pageSize(page.getSize())
+                .totalElements(page.getTotalElements())
+                .totalPages(page.getTotalPages())
+                .isFirst(page.isFirst())
+                .isLast(page.isLast())
+                .build();
     }
-
 
     // ──────────────────────────────────────────────
     // MAPPERS

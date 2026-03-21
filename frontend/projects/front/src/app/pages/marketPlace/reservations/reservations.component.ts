@@ -1,45 +1,88 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
-import { CommonModule }        from '@angular/common';
-import { RouterModule }        from '@angular/router';
-import { MatIconModule }       from '@angular/material/icon';
-import { MatButtonModule }     from '@angular/material/button';
-import { MatChipsModule }      from '@angular/material/chips';
-import { MatTableModule }      from '@angular/material/table';
+import {
+  Component, OnInit, OnDestroy, ChangeDetectorRef, ViewChild
+} from '@angular/core';
+import { CommonModule }             from '@angular/common';
+import { RouterModule }             from '@angular/router';
+import { ReactiveFormsModule, FormControl } from '@angular/forms';
+import { MatIconModule }            from '@angular/material/icon';
+import { MatButtonModule }          from '@angular/material/button';
+import { MatChipsModule }           from '@angular/material/chips';
+import { MatTableModule }           from '@angular/material/table';
+import { MatFormFieldModule }       from '@angular/material/form-field';
+import { MatInputModule }           from '@angular/material/input';
+import { MatSelectModule }          from '@angular/material/select';
+import { MatPaginatorModule, MatPaginator, PageEvent } from '@angular/material/paginator';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { MatTooltipModule }    from '@angular/material/tooltip';
-import { MatDividerModule }    from '@angular/material/divider';
+import { MatTooltipModule }         from '@angular/material/tooltip';
+import { MatDividerModule }         from '@angular/material/divider';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { MatNativeDateModule } from '@angular/material/core';
-import { ReservationService }  from '../offers/services/reservation.service';
-import { ReservationResponseDTO } from '../offers/models/reservation.model';
-import { AuthService }         from '../../../auth/services/auth.service';
+import { MatNativeDateModule }      from '@angular/material/core';
+import { Subscription }             from 'rxjs';
+import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
+import { ReservationService }       from '../offers/services/reservation.service';
+import {
+  ReservationResponseDTO,
+  ReservationPageResponseDTO,
+} from '../offers/models/reservation.model';
+import { AuthService }              from '../../../auth/services/auth.service';
 import { EditReservationDialogComponent } from './edit-reservation-dialog/edit-reservation-dialog.component';
-import { ConfirmDialogComponent }         from '../offers/confirm-dialog/confirm-dialog.component';
+import { ConfirmDialogComponent }   from '../offers/confirm-dialog/confirm-dialog.component';
 
 @Component({
   selector: 'app-reservations',
   standalone: true,
   imports: [
-    CommonModule, RouterModule,
+    CommonModule, RouterModule, ReactiveFormsModule,
     MatIconModule, MatButtonModule, MatChipsModule,
-    MatTableModule, MatProgressSpinnerModule,
+    MatTableModule, MatFormFieldModule, MatInputModule, MatSelectModule,
+    MatPaginatorModule, MatProgressSpinnerModule,
     MatSnackBarModule, MatTooltipModule, MatDividerModule,
     MatDialogModule, MatNativeDateModule,
   ],
   templateUrl: './reservations.component.html',
   styleUrls:   ['./reservations.component.scss'],
 })
-export class ReservationsComponent implements OnInit {
+export class ReservationsComponent implements OnInit, OnDestroy {
 
-  reservations: ReservationResponseDTO[] = [];
+  @ViewChild(MatPaginator) paginator!: MatPaginator;
+
+  // ── Data ────────────────────────────────────────────────
+  reservations:   ReservationResponseDTO[] = [];
   isLoading       = true;
   hasError        = false;
   actionLoadingId: number | null = null;
 
-  // Colonnes selon le rôle
-  clientColumns = ['offerTitle', 'quantity', 'totalPrice', 'pickupTime', 'reservationDate', 'status', 'actions'];
-  vendorColumns = ['offerTitle', 'clientName', 'quantity', 'totalPrice', 'pickupTime', 'reservationDate', 'status', 'actions'];
+  // ── Pagination ──────────────────────────────────────────
+  currentPage   = 0;
+  pageSize      = 9;
+  totalElements = 0;
+  totalPages    = 0;
+
+  // ── Search & Filter ─────────────────────────────────────
+  searchCtrl = new FormControl('');
+  statusCtrl = new FormControl('ALL');
+
+  readonly statusOptions = [
+    { value: 'ALL',       label: 'All Statuses' },
+    { value: 'PENDING',   label: 'Pending' },
+    { value: 'CONFIRMED', label: 'Confirmed' },
+    { value: 'CANCELLED', label: 'Cancelled' },
+    { value: 'COLLECTED', label: 'Collected' },
+    { value: 'EXPIRED',   label: 'Expired' },
+  ];
+
+  // ── Colonnes selon le rôle ──────────────────────────────
+  readonly clientColumns = [
+    'offerTitle', 'quantity', 'totalPrice',
+    'pickupTime', 'reservationDate', 'status', 'actions'
+  ];
+  readonly vendorColumns = [
+    'offerTitle', 'clientName', 'quantity', 'totalPrice',
+    'pickupTime', 'reservationDate', 'status', 'actions'
+  ];
+
+  private subs = new Subscription();
 
   constructor(
     private reservationService: ReservationService,
@@ -57,7 +100,7 @@ export class ReservationsComponent implements OnInit {
   }
 
   // ── Stats ───────────────────────────────────────────────
-  get totalCount()     { return this.reservations.length; }
+  get totalCount()     { return this.totalElements; }
   get pendingCount()   { return this.reservations.filter(r => r.status === 'PENDING').length; }
   get confirmedCount() { return this.reservations.filter(r => r.status === 'CONFIRMED').length; }
   get totalAmount(): number {
@@ -69,81 +112,117 @@ export class ReservationsComponent implements OnInit {
   }
 
   // ── Lifecycle ───────────────────────────────────────────
-  ngOnInit(): void { this.loadReservations(); }
+
+  ngOnInit(): void {
+    this.subs.add(
+      this.searchCtrl.valueChanges.pipe(
+        debounceTime(400),
+        distinctUntilChanged()
+      ).subscribe(() => this.resetAndLoad())
+    );
+
+    this.subs.add(
+      this.statusCtrl.valueChanges.subscribe(() => this.resetAndLoad())
+    );
+
+    this.loadReservations();
+  }
+
+  ngOnDestroy(): void {
+    this.subs.unsubscribe();
+  }
+
+  // ── Reset page + charger ────────────────────────────────
+
+  resetAndLoad(): void {
+    this.currentPage = 0;
+    if (this.paginator) this.paginator.firstPage();
+    this.loadReservations();
+  }
 
   // ── Load selon le rôle ──────────────────────────────────
+
   loadReservations(): void {
     this.isLoading = true;
     this.hasError  = false;
     this.cdr.detectChanges();
 
-    const request$ = this.isVendor
-      ? this.reservationService.getVendorReservations()
-      : this.reservationService.getMyReservations();
+    const search = this.searchCtrl.value ?? '';
+    const status = this.statusCtrl.value ?? 'ALL';
 
-    request$.subscribe({
-      next: data => {
-        this.reservations = data;
-        this.isLoading    = false;
-        this.cdr.detectChanges();
-      },
-      error: err => {
-        this.hasError  = true;
-        this.isLoading = false;
-        this.cdr.detectChanges();
-        console.error(err);
-      },
-    });
+    const request$ = this.isVendor
+      ? this.reservationService.getVendorReservations(
+          this.currentPage, this.pageSize, search, status)
+      : this.reservationService.getMyReservations(
+          this.currentPage, this.pageSize, search, status);
+
+    this.subs.add(
+      request$.subscribe({
+        next: (page: ReservationPageResponseDTO) => {
+          this.reservations  = page.content;
+          this.totalElements = page.totalElements;
+          this.totalPages    = page.totalPages;
+          this.isLoading     = false;
+          this.cdr.detectChanges();
+        },
+        error: err => {
+          this.hasError  = true;
+          this.isLoading = false;
+          this.cdr.detectChanges();
+          console.error(err);
+        },
+      })
+    );
   }
 
-  // ── ✅ EDIT (CLIENT) ────────────────────────────────────
+  // ── Pagination ──────────────────────────────────────────
+
+  onPageChange(event: PageEvent): void {
+    this.currentPage = event.pageIndex;
+    this.pageSize    = event.pageSize;
+    this.loadReservations();
+  }
+
+  // ── Edit (CLIENT — PENDING seulement) ───────────────────
+
   openEditDialog(res: ReservationResponseDTO): void {
     const ref = this.dialog.open(EditReservationDialogComponent, {
-      width:      '500px',
-      maxWidth:   '95vw',
-      maxHeight:  '90vh',
+      width: '500px', maxWidth: '95vw', maxHeight: '90vh',
       panelClass: 'edit-reservation-dialog-panel',
-      data:       res,
-      autoFocus:  false,
+      data: res, autoFocus: false,
     });
 
     ref.afterClosed().subscribe((result: ReservationResponseDTO | { error: string } | null) => {
       if (!result) return;
-
       if ('error' in result) {
-        // Erreur retournée par le dialog
         this.snackBar.open(`❌ ${result.error}`, 'Close', {
           duration: 5000, panelClass: ['snack-error'],
-          horizontalPosition: 'right', verticalPosition: 'top',
+          horizontalPosition: 'right', verticalPosition: 'bottom',
         });
         return;
       }
-
-      // ✅ Mise à jour locale
       this.reservations = this.reservations.map(r =>
         r.id === result.id ? { ...result } : r
       );
       this.cdr.detectChanges();
-
       this.snackBar.open('✅ Reservation updated successfully!', 'Close', {
         duration: 4000, panelClass: ['snack-success'],
-        horizontalPosition: 'right', verticalPosition: 'top',
+        horizontalPosition: 'right', verticalPosition: 'bottom',
       });
     });
   }
 
-  // ── ✅ DELETE (CLIENT) ──────────────────────────────────
+  // ── Delete (CLIENT) ─────────────────────────────────────
+
   confirmDelete(res: ReservationResponseDTO): void {
     const ref = this.dialog.open(ConfirmDialogComponent, {
       width: '420px',
       data: {
-        title:        'Delete Reservation',
-        message:      `Are you sure you want to delete your reservation for <strong>${res.offerTitle}</strong>? This action cannot be undone.`,
-        confirmLabel: 'Delete',
-        cancelLabel:  'Cancel',
+        title: 'Delete Reservation',
+        message: `Are you sure you want to delete your reservation for <strong>${res.offerTitle}</strong>? This action cannot be undone.`,
+        confirmLabel: 'Delete', cancelLabel: 'Cancel',
       }
     });
-
     ref.afterClosed().subscribe(confirmed => {
       if (confirmed) this.deleteReservation(res);
     });
@@ -157,10 +236,11 @@ export class ReservationsComponent implements OnInit {
       next: () => {
         this.actionLoadingId = null;
         this.reservations = this.reservations.filter(r => r.id !== res.id);
+        this.totalElements = Math.max(0, this.totalElements - 1);
         this.cdr.detectChanges();
         this.snackBar.open('✅ Reservation deleted.', 'Close', {
           duration: 4000, panelClass: ['snack-success'],
-          horizontalPosition: 'right', verticalPosition: 'top',
+          horizontalPosition: 'right', verticalPosition: 'bottom',
         });
       },
       error: err => {
@@ -168,7 +248,7 @@ export class ReservationsComponent implements OnInit {
         const msg = err?.error?.message ?? '❌ Error deleting reservation.';
         this.snackBar.open(msg, 'Close', {
           duration: 5000, panelClass: ['snack-error'],
-          horizontalPosition: 'right', verticalPosition: 'top',
+          horizontalPosition: 'right', verticalPosition: 'bottom',
         });
         this.cdr.detectChanges();
       }
@@ -176,23 +256,25 @@ export class ReservationsComponent implements OnInit {
   }
 
   // ── Workflow VENDOR ─────────────────────────────────────
+
   confirm(res: ReservationResponseDTO): void {
     this.actionLoadingId = res.id;
     this.reservationService.confirmReservation(res.id).subscribe({
       next: updated => {
         this.actionLoadingId = null;
-        this.reservations = this.reservations.map(r => r.id === updated.id ? { ...updated } : r);
+        this.reservations = this.reservations.map(r =>
+          r.id === updated.id ? { ...updated } : r);
         this.cdr.detectChanges();
         this.snackBar.open('✅ Reservation confirmed!', 'Close', {
           duration: 3000, panelClass: ['snack-success'],
-          horizontalPosition: 'right', verticalPosition: 'top',
+          horizontalPosition: 'right', verticalPosition: 'bottom',
         });
       },
       error: err => {
         this.actionLoadingId = null;
         this.snackBar.open(err?.error?.message ?? '❌ Error.', 'Close', {
           duration: 4000, panelClass: ['snack-error'],
-          horizontalPosition: 'right', verticalPosition: 'top',
+          horizontalPosition: 'right', verticalPosition: 'bottom',
         });
         this.cdr.detectChanges();
       }
@@ -204,18 +286,19 @@ export class ReservationsComponent implements OnInit {
     this.reservationService.cancelReservation(res.id).subscribe({
       next: updated => {
         this.actionLoadingId = null;
-        this.reservations = this.reservations.map(r => r.id === updated.id ? { ...updated } : r);
+        this.reservations = this.reservations.map(r =>
+          r.id === updated.id ? { ...updated } : r);
         this.cdr.detectChanges();
         this.snackBar.open('✅ Reservation cancelled.', 'Close', {
           duration: 3000, panelClass: ['snack-success'],
-          horizontalPosition: 'right', verticalPosition: 'top',
+          horizontalPosition: 'right', verticalPosition: 'bottom',
         });
       },
       error: err => {
         this.actionLoadingId = null;
         this.snackBar.open(err?.error?.message ?? '❌ Error.', 'Close', {
           duration: 4000, panelClass: ['snack-error'],
-          horizontalPosition: 'right', verticalPosition: 'top',
+          horizontalPosition: 'right', verticalPosition: 'bottom',
         });
         this.cdr.detectChanges();
       }
@@ -227,18 +310,19 @@ export class ReservationsComponent implements OnInit {
     this.reservationService.collectReservation(res.id).subscribe({
       next: updated => {
         this.actionLoadingId = null;
-        this.reservations = this.reservations.map(r => r.id === updated.id ? { ...updated } : r);
+        this.reservations = this.reservations.map(r =>
+          r.id === updated.id ? { ...updated } : r);
         this.cdr.detectChanges();
         this.snackBar.open('✅ Marked as collected!', 'Close', {
           duration: 3000, panelClass: ['snack-success'],
-          horizontalPosition: 'right', verticalPosition: 'top',
+          horizontalPosition: 'right', verticalPosition: 'bottom',
         });
       },
       error: err => {
         this.actionLoadingId = null;
         this.snackBar.open(err?.error?.message ?? '❌ Error.', 'Close', {
           duration: 4000, panelClass: ['snack-error'],
-          horizontalPosition: 'right', verticalPosition: 'top',
+          horizontalPosition: 'right', verticalPosition: 'bottom',
         });
         this.cdr.detectChanges();
       }
@@ -246,14 +330,15 @@ export class ReservationsComponent implements OnInit {
   }
 
   // ── Helpers ─────────────────────────────────────────────
+
+  // ✅ Edit — PENDING seulement
   canEdit(res: ReservationResponseDTO): boolean {
-    return this.isClient &&
-           (res.status === 'PENDING' || res.status === 'CONFIRMED');
+    return this.isClient && res.status === 'PENDING';
   }
 
+  // ✅ Delete — PENDING + CONFIRMED (pas COLLECTED)
   canDelete(res: ReservationResponseDTO): boolean {
-    return this.isClient &&
-           res.status !== 'COLLECTED';
+    return this.isClient && res.status !== 'COLLECTED';
   }
 
   getStatusLabel(status: string): string {
