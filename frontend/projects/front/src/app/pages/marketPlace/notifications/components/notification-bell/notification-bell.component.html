@@ -1,0 +1,81 @@
+<div class="notif-bell-wrap">
+
+  <!-- ── Bell button ─────────────────────────────── -->
+  <button class="bell-btn"
+          (click)="toggleDropdown()"
+          matRipple
+          [class.bell-btn--active]="isOpen"
+          aria-label="Notifications">
+
+    <mat-icon class="bell-icon">notifications</mat-icon>
+
+    <!-- Badge unread count -->
+    @if (unreadCount > 0) {
+      <span class="bell-badge">
+        {{ unreadCount > 99 ? '99+' : unreadCount }}
+      </span>
+    }
+
+  </button>
+
+  <!-- ── Dropdown ─────────────────────────────────── -->
+  @if (isOpen) {
+    <div class="notif-dropdown" (click)="$event.stopPropagation()">
+
+      <!-- Header -->
+      <div class="notif-dropdown__header">
+        <span class="notif-dropdown__title">Notifications</span>
+        @if (unreadCount > 0) {
+          <button class="notif-dropdown__mark-all"
+                  (click)="onMarkAllRead($event)">
+            Mark all as read
+          </button>
+        }
+      </div>
+
+      <!-- List -->
+      <div class="notif-dropdown__list">
+
+        @if (notifications.length === 0) {
+          <div class="notif-empty">
+            <mat-icon>notifications_none</mat-icon>
+            <p>No notifications yet</p>
+          </div>
+        }
+
+        @for (notif of notifications; track notif.id) {
+          <div class="notif-item"
+               [class.notif-item--unread]="!notif.isRead"
+               (click)="onMarkRead($event, notif)">
+
+            <div class="notif-item__icon"
+                 [class]="'notif-item__icon--' + notif.type.toLowerCase()">
+              <mat-icon>{{ icons[notif.type] }}</mat-icon>
+            </div>
+
+            <div class="notif-item__content">
+              <p class="notif-item__message">{{ notif.message }}</p>
+              <span class="notif-item__time">{{ formatTime(notif.createdAt) }}</span>
+            </div>
+
+            @if (!notif.isRead) {
+              <span class="notif-item__dot"></span>
+            }
+
+          </div>
+        }
+
+      </div>
+
+      <!-- Footer -->
+      <div class="notif-dropdown__footer">
+        <a routerLink="/notifications" (click)="isOpen = false">
+          View all notifications
+          <mat-icon>arrow_forward</mat-icon>
+        </a>
+      </div>
+
+    </div>
+  }
+
+</div>

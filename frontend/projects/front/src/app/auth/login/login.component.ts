@@ -1,14 +1,15 @@
-import { Component }           from '@angular/core';
-import { CommonModule }         from '@angular/common';
-import { RouterModule }         from '@angular/router';
+import { Component, ChangeDetectorRef, AfterViewInit } from '@angular/core';
+import { CommonModule }                   from '@angular/common';
+import { RouterModule }                   from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { MatFormFieldModule }   from '@angular/material/form-field';
-import { MatInputModule }       from '@angular/material/input';
-import { MatButtonModule }      from '@angular/material/button';
-import { MatIconModule }        from '@angular/material/icon';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatFormFieldModule }             from '@angular/material/form-field';
+import { MatInputModule }                 from '@angular/material/input';
+import { MatButtonModule }                from '@angular/material/button';
+import { MatIconModule }                  from '@angular/material/icon';
+import { MatProgressSpinnerModule }       from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { AuthService }          from '../services/auth.service';
+import { AuthService }                    from '../services/auth.service';
+import { NotificationService }            from '../../pages/marketPlace/notifications/services/notification.service';
 
 @Component({
   selector: 'app-login',
@@ -25,18 +26,20 @@ import { AuthService }          from '../services/auth.service';
     MatSnackBarModule,
   ],
   templateUrl: './login.component.html',
-  styleUrls:  ['./login.component.scss']
+  styleUrls:   ['./login.component.scss'],
 })
-export class LoginComponent {
+export class LoginComponent implements AfterViewInit {
 
-  loginForm: FormGroup;
-  isLoading    = false;
-  hidePassword = true;
+  loginForm:    FormGroup;
+  isLoading     = false;
+  hidePassword  = true;
 
   constructor(
-    private fb:          FormBuilder,
-    private authService: AuthService,
-    private snackBar:    MatSnackBar
+    private fb:                  FormBuilder,
+    private authService:         AuthService,
+    private notificationService: NotificationService,
+    private snackBar:            MatSnackBar,
+    private cdr:                 ChangeDetectorRef,
   ) {
     this.loginForm = this.fb.group({
       email:    ['', [Validators.required, Validators.email]],
@@ -46,6 +49,11 @@ export class LoginComponent {
 
   get emailCtrl()    { return this.loginForm.get('email')!; }
   get passwordCtrl() { return this.loginForm.get('password')!; }
+
+  // ✅ Fix NG0100
+  ngAfterViewInit(): void {
+    this.cdr.detectChanges();
+  }
 
   onSubmit(): void {
     if (this.loginForm.invalid) {
@@ -58,20 +66,34 @@ export class LoginComponent {
     this.authService.signIn(this.loginForm.value).subscribe({
       next: () => {
         this.isLoading = false;
+
         this.snackBar.open('✅ Welcome back!', 'Close', {
-          duration: 3000, panelClass: ['snack-success'],
-          horizontalPosition: 'right', verticalPosition: 'bottom',
+          duration: 3000,
+          panelClass: ['snack-success'],
+          horizontalPosition: 'right',
+          verticalPosition: 'bottom',
         });
-        this.authService.redirectAfterLogin(); // VENDOR → /offers, CLIENT → /home
+
+        // ✅ Connecter le WebSocket AVANT la redirection
+        this.notificationService.connect();
+
+        // ✅ Attendre 800ms que le WebSocket soit établi
+        // puis rediriger — évite que la notification arrive
+        // avant que l'abonnement soit actif
+        setTimeout(() => {
+          this.authService.redirectAfterLogin();
+        }, 800);
       },
       error: err => {
         this.isLoading = false;
         const msg = err?.error?.message ?? '❌ Invalid email or password.';
         this.snackBar.open(msg, 'Close', {
-          duration: 5000, panelClass: ['snack-error'],
-          horizontalPosition: 'right', verticalPosition: 'bottom',
+          duration: 5000,
+          panelClass: ['snack-error'],
+          horizontalPosition: 'right',
+          verticalPosition: 'bottom',
         });
-      }
+      },
     });
   }
 }

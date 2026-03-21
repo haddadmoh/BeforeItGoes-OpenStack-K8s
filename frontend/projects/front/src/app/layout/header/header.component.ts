@@ -1,70 +1,60 @@
 import {
-  AfterViewInit,
-  Component,
-  DestroyRef,
-  ElementRef,
-  HostBinding,
-  NgZone,
-  computed,
-  inject,
+  AfterViewInit, Component, DestroyRef,
+  ElementRef, HostBinding, NgZone,
+  computed, inject,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { auditTime, fromEvent } from 'rxjs';
+import { takeUntilDestroyed }        from '@angular/core/rxjs-interop';
+import { auditTime, fromEvent }      from 'rxjs';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-
-import { FrontLayoutService } from '../../core/services/front-layout.service';
+import { FrontLayoutService }        from '../../core/services/front-layout.service';
+import { AuthService }               from '../../auth/services/auth.service';
+import { NotificationBellComponent } from '../../pages/marketPlace/notifications/components/notification-bell/notification-bell.component';
 
 const STICKY_THRESHOLD = 445;
 
 @Component({
   selector: 'app-header',
-  imports: [RouterLink, RouterLinkActive],
+  standalone: true,
+  imports: [
+    RouterLink,
+    RouterLinkActive,
+    NotificationBellComponent,
+  ],
   templateUrl: './header.component.html',
-  styleUrl: './header.component.scss',
+  styleUrl:    './header.component.scss',
 })
 export class HeaderComponent implements AfterViewInit {
-  private readonly host = inject(ElementRef<HTMLElement>);
-  private readonly ngZone = inject(NgZone);
+
+  private readonly host       = inject(ElementRef<HTMLElement>);
+  private readonly ngZone     = inject(NgZone);
   private readonly destroyRef = inject(DestroyRef);
-  readonly layoutService = inject(FrontLayoutService);
+  readonly layoutService      = inject(FrontLayoutService);
+  readonly authService        = inject(AuthService);
+
   readonly mobileMenuOpen = computed(() => this.layoutService.mobileMenuOpen());
   @HostBinding('class.is-sticky') isSticky = false;
 
+  get isLoggedIn(): boolean { return this.authService.isLoggedIn(); }
+
   ngAfterViewInit(): void {
     const headerElement = this.host.nativeElement.querySelector('header');
-
-    if (!headerElement || typeof window === 'undefined') {
-      return;
-    }
-
+    if (!headerElement || typeof window === 'undefined') return;
     this.updateHeaderHeight(headerElement);
     this.bindHeaderResize(headerElement);
     this.bindStickyScroll(headerElement);
     this.updateStickyState(headerElement);
   }
 
-  toggleMobileMenu(): void {
-    this.layoutService.toggleMobileMenu();
-  }
-
-  closeMobileMenu(): void {
-    this.layoutService.closeMobileMenu();
-  }
+  toggleMobileMenu(): void { this.layoutService.toggleMobileMenu(); }
+  closeMobileMenu(): void  { this.layoutService.closeMobileMenu(); }
 
   private bindHeaderResize(headerElement: HTMLElement): void {
-    if (typeof ResizeObserver === 'undefined') {
-      return;
-    }
-
+    if (typeof ResizeObserver === 'undefined') return;
     this.ngZone.runOutsideAngular(() => {
       const resizeObserver = new ResizeObserver(() => {
-        if (!this.isSticky) {
-          this.ngZone.run(() => this.updateHeaderHeight(headerElement));
-        }
-
+        if (!this.isSticky) this.ngZone.run(() => this.updateHeaderHeight(headerElement));
         this.ngZone.run(() => this.updateStickyState(headerElement));
       });
-
       resizeObserver.observe(headerElement);
       this.destroyRef.onDestroy(() => resizeObserver.disconnect());
     });
@@ -84,15 +74,8 @@ export class HeaderComponent implements AfterViewInit {
 
   private updateStickyState(headerElement: HTMLElement): void {
     const shouldStick = window.scrollY > STICKY_THRESHOLD;
-
-    if (shouldStick === this.isSticky) {
-      return;
-    }
-
+    if (shouldStick === this.isSticky) return;
     this.isSticky = shouldStick;
-
-    if (!shouldStick) {
-      this.updateHeaderHeight(headerElement);
-    }
+    if (!shouldStick) this.updateHeaderHeight(headerElement);
   }
 }

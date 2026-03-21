@@ -11,6 +11,8 @@ import com.beforeitgoes.backend.Exceptions.exceptionsMarketPlace.UnauthorizedRol
 import com.beforeitgoes.backend.Repositories.UserRepository;
 import com.beforeitgoes.backend.Repositories.repositoriesMarketPlace.OfferRepository;
 import com.beforeitgoes.backend.Repositories.repositoriesMarketPlace.ReservationRepository;
+import com.beforeitgoes.backend.Services.servicesMarketPlace.NotificationService;
+import com.beforeitgoes.backend.Services.servicesMarketPlace.SmsService;
 import com.beforeitgoes.backend.Services.servicesMarketPlace.ReservationService;
 import com.beforeitgoes.backend.dto.dtoMarketPlace.ReservationPageResponseDTO;
 import com.beforeitgoes.backend.dto.dtoMarketPlace.ReservationRequestDTO;
@@ -26,6 +28,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -38,6 +41,11 @@ public class ReservationServiceImpl implements ReservationService {
     private final ReservationRepository reservationRepository;
     private final UserRepository        userRepository;
     private final OfferRepository       offerRepository;
+    private final SmsService            smsService;
+    private final NotificationService   notificationService; // ✅ WebSocket
+
+    private static final DateTimeFormatter SMS_DATE_FMT =
+            DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     // ──────────────────────────────────────────────
     // CREATE
@@ -74,6 +82,7 @@ public class ReservationServiceImpl implements ReservationService {
 
         double totalPrice = offer.getDiscountedPrice() * dto.getQuantity();
 
+        // ── Réduire le stock ──────────────────────
         offer.setQuantityAvailable(offer.getQuantityAvailable() - dto.getQuantity());
         if (offer.getQuantityAvailable() == 0) {
             offer.setStatus(OfferStatus.SOLD_OUT);
@@ -81,6 +90,7 @@ public class ReservationServiceImpl implements ReservationService {
         }
         offerRepository.save(offer);
 
+        // ── Créer la réservation ──────────────────
         Reservation reservation = Reservation.builder()
                 .user(user).offer(offer)
                 .quantity(dto.getQuantity())
@@ -92,7 +102,97 @@ public class ReservationServiceImpl implements ReservationService {
                 .updatedAt(LocalDateTime.now())
                 .build();
 
-        return mapToResponseDTO(reservationRepository.save(reservation));
+        Reservation saved = reservationRepository.save(reservation);
+
+        // ✅ SMS asynchrone au VENDOR
+        sendReservationSmsToVendor(saved);
+
+        // ✅ Notification WebSocket temps réel au VENDOR
+        notificationService.notifyVendorNewReservation(saved);
+
+        return mapToResponseDTO(saved);
+    }
+
+    // ──────────────────────────────────────────────
+    // ✅ SMS VENDOR — création réservation
+    // ──────────────────────────────────────────────
+
+    private void sendReservationSmsToVendor(Reservation reservation) {
+        try {
+            User vendor = reservation.getOffer().getVendor();
+
+            if (vendor.getPhone() == null || vendor.getPhone().isBlank()) {
+                log.warn("Vendor {} has no phone number — SMS skipped.", vendor.getEmail());
+                return;
+            }
+
+            String pickupTimeFormatted = reservation.getPickupTime() != null
+                    ? reservation.getPickupTime().format(SMS_DATE_FMT)
+                    : "Not specified";
+
+            String message = String.format(
+                    "🛒 New Reservation #%d!\n" +
+                            "Offer: %s\n" +
+                            "Client: %s\n" +
+                            "Qty: %d | Total: €%.2f\n" +
+                            "Pickup: %s\n" +
+                            "Check your dashboard for details.",
+                    reservation.getId(),
+                    reservation.getOffer().getTitle(),
+                    reservation.getUser().getFullName(),
+                    reservation.getQuantity(),
+                    reservation.getTotalPrice(),
+                    pickupTimeFormatted
+            );
+
+            smsService.sendSms(vendor.getPhone(), message);
+
+        } catch (Exception e) {
+            log.error("Failed to trigger SMS for reservation {}: {}",
+                    reservation.getId(), e.getMessage());
+        }
+    }
+
+    // ──────────────────────────────────────────────
+    // ✅ WHATSAPP CLIENT — confirmation réservation
+    // ──────────────────────────────────────────────
+
+    private void sendConfirmationWhatsAppToClient(Reservation reservation) {
+        try {
+            User client = reservation.getUser();
+
+            if (client.getPhone() == null || client.getPhone().isBlank()) {
+                log.warn("Client {} has no phone number — WhatsApp skipped.", client.getEmail());
+                return;
+            }
+
+            String pickupTimeFormatted = reservation.getPickupTime() != null
+                    ? reservation.getPickupTime().format(SMS_DATE_FMT)
+                    : "Not specified";
+
+            String message = String.format(
+                    "✅ Your reservation is CONFIRMED!\n\n" +
+                            "📋 Reservation #%d\n" +
+                            "🛍️ Offer: %s\n" +
+                            "🏪 Vendor: %s\n" +
+                            "📦 Quantity: %d\n" +
+                            "💰 Total: €%.2f\n" +
+                            "⏰ Pickup: %s\n\n" +
+                            "Please arrive on time. Enjoy your meal! 🌱",
+                    reservation.getId(),
+                    reservation.getOffer().getTitle(),
+                    reservation.getOffer().getVendor().getFullName(),
+                    reservation.getQuantity(),
+                    reservation.getTotalPrice(),
+                    pickupTimeFormatted
+            );
+
+            smsService.sendWhatsApp(client.getPhone(), message);
+
+        } catch (Exception e) {
+            log.error("Failed to trigger WhatsApp for reservation {}: {}",
+                    reservation.getId(), e.getMessage());
+        }
     }
 
     // ──────────────────────────────────────────────
@@ -117,7 +217,7 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     // ──────────────────────────────────────────────
-    // ✅ GET MY RESERVATIONS — CLIENT paginé
+    // GET MY RESERVATIONS — CLIENT paginé
     // ──────────────────────────────────────────────
 
     @Override
@@ -136,24 +236,23 @@ public class ReservationServiceImpl implements ReservationService {
         boolean hasSearch = search != null && !search.isBlank();
         boolean hasStatus = status != null;
 
-        if (hasSearch && hasStatus) {
+        if (hasSearch && hasStatus)
             resPage = reservationRepository.findByUserIdAndStatusAndSearch(
                     user.getId(), status, search.trim(), pageable);
-        } else if (hasSearch) {
+        else if (hasSearch)
             resPage = reservationRepository.findByUserIdAndSearch(
                     user.getId(), search.trim(), pageable);
-        } else if (hasStatus) {
+        else if (hasStatus)
             resPage = reservationRepository.findByUserIdAndStatus(
                     user.getId(), status, pageable);
-        } else {
+        else
             resPage = reservationRepository.findByUserId(user.getId(), pageable);
-        }
 
         return buildPageResponse(resPage);
     }
 
     // ──────────────────────────────────────────────
-    // ✅ GET VENDOR RESERVATIONS — VENDOR paginé
+    // GET VENDOR RESERVATIONS — VENDOR paginé
     // ──────────────────────────────────────────────
 
     @Override
@@ -172,23 +271,22 @@ public class ReservationServiceImpl implements ReservationService {
         boolean hasSearch = search != null && !search.isBlank();
         boolean hasStatus = status != null;
 
-        if (hasSearch && hasStatus) {
+        if (hasSearch && hasStatus)
             resPage = reservationRepository.findByOfferVendorIdAndStatusAndSearch(
                     vendor.getId(), status, search.trim(), pageable);
-        } else if (hasSearch) {
+        else if (hasSearch)
             resPage = reservationRepository.findByOfferVendorIdAndSearch(
                     vendor.getId(), search.trim(), pageable);
-        } else if (hasStatus) {
+        else if (hasStatus)
             resPage = reservationRepository.findByOfferVendorIdAndStatus(
                     vendor.getId(), status, pageable);
-        } else {
+        else
             resPage = reservationRepository.findByOfferVendorId(vendor.getId(), pageable);
-        }
 
         return buildPageResponse(resPage);
     }
 
-    // ── Legacy non paginé (conservés pour compatibilité) ──
+    // ── Legacy non paginé ────────────────────────
 
     @Override
     @Transactional(readOnly = true)
@@ -283,7 +381,7 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     // ──────────────────────────────────────────────
-    // CONFIRM — VENDOR
+    // ✅ CONFIRM — VENDOR + WhatsApp + Notif WebSocket
     // ──────────────────────────────────────────────
 
     @Override
@@ -302,12 +400,21 @@ public class ReservationServiceImpl implements ReservationService {
 
         reservation.setStatus(ReservationStatus.CONFIRMED);
         reservation.setUpdatedAt(LocalDateTime.now());
+        Reservation saved = reservationRepository.save(reservation);
+
         log.info("Reservation {} confirmed by vendor {}", reservationId, vendorEmail);
-        return mapToResponseDTO(reservationRepository.save(reservation));
+
+        // ✅ WhatsApp au CLIENT
+        sendConfirmationWhatsAppToClient(saved);
+
+        // ✅ Notification WebSocket temps réel au CLIENT
+        notificationService.notifyClientReservationConfirmed(saved);
+
+        return mapToResponseDTO(saved);
     }
 
     // ──────────────────────────────────────────────
-    // CANCEL — CLIENT ou VENDOR
+    // ✅ CANCEL — CLIENT ou VENDOR + Notif WebSocket
     // ──────────────────────────────────────────────
 
     @Override
@@ -339,12 +446,20 @@ public class ReservationServiceImpl implements ReservationService {
         restoreStock(reservation);
         reservation.setStatus(ReservationStatus.CANCELLED);
         reservation.setUpdatedAt(LocalDateTime.now());
+        Reservation saved = reservationRepository.save(reservation);
+
         log.info("Reservation {} cancelled by {}", reservationId, userEmail);
-        return mapToResponseDTO(reservationRepository.save(reservation));
+
+        // ✅ Notification WebSocket au CLIENT uniquement si c'est le VENDOR qui annule
+        if (user.getRole() == Role.VENDOR) {
+            notificationService.notifyClientReservationCancelled(saved);
+        }
+
+        return mapToResponseDTO(saved);
     }
 
     // ──────────────────────────────────────────────
-    // COLLECT — VENDOR
+    // ✅ COLLECT — VENDOR + Notif WebSocket CLIENT
     // ──────────────────────────────────────────────
 
     @Override
@@ -363,8 +478,14 @@ public class ReservationServiceImpl implements ReservationService {
 
         reservation.setStatus(ReservationStatus.COLLECTED);
         reservation.setUpdatedAt(LocalDateTime.now());
+        Reservation saved = reservationRepository.save(reservation);
+
         log.info("Reservation {} marked as COLLECTED by vendor {}", reservationId, vendorEmail);
-        return mapToResponseDTO(reservationRepository.save(reservation));
+
+        // ✅ Notification WebSocket temps réel au CLIENT
+        notificationService.notifyClientReservationCollected(saved);
+
+        return mapToResponseDTO(saved);
     }
 
     // ──────────────────────────────────────────────
@@ -427,11 +548,10 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     private void updateOfferStatusAfterStockChange(Offer offer) {
-        if (offer.getQuantityAvailable() == 0 && offer.getStatus() == OfferStatus.ACTIVE) {
+        if (offer.getQuantityAvailable() == 0 && offer.getStatus() == OfferStatus.ACTIVE)
             offer.setStatus(OfferStatus.SOLD_OUT);
-        } else if (offer.getQuantityAvailable() > 0 && offer.getStatus() == OfferStatus.SOLD_OUT) {
+        else if (offer.getQuantityAvailable() > 0 && offer.getStatus() == OfferStatus.SOLD_OUT)
             offer.setStatus(OfferStatus.ACTIVE);
-        }
     }
 
     private ReservationPageResponseDTO buildPageResponse(Page<Reservation> page) {

@@ -78,6 +78,14 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'notifications',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/marketPlace/notifications/components/notifications-page/notifications-page.component').then(
+            (m) => m.NotificationsPageComponent,
+          ),
+      },
+      {
         path: '**',
         redirectTo: 'home',
       },
