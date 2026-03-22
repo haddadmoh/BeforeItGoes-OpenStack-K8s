@@ -32,7 +32,13 @@ public class RestAuthenticationEntryPoint implements AuthenticationEntryPoint, A
             AuthenticationException authException
     ) throws IOException {
         writeResponse(response, HttpStatus.UNAUTHORIZED, "Unauthorized", authException.getMessage());
+
+        // 👇 Ajoute cette ligne temporaire
+        System.out.println("🔴 BLOCKED URL: " + request.getRequestURI() + " | Method: " + request.getMethod());
+        writeResponse(response, HttpStatus.UNAUTHORIZED, "Unauthorized", authException.getMessage());
+
     }
+
 
     @Override
     public void handle(
@@ -60,4 +66,6 @@ public class RestAuthenticationEntryPoint implements AuthenticationEntryPoint, A
 
         objectMapper.writeValue(response.getOutputStream(), body);
     }
+
+
 }

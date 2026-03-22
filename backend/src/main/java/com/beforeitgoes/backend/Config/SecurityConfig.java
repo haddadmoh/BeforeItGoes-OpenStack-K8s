@@ -78,6 +78,16 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/signin").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/confirm-email", "/api/auth/recaptcha-config", "/api/auth/external/**", "/oauth2/**", "/login/oauth2/**").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/donations/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/donations/**").permitAll()
+                        .requestMatchers(HttpMethod.PUT, "/api/donations/**").permitAll()
+                        .requestMatchers(HttpMethod.DELETE, "/api/donations/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/reclamations/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/reclamations/**").permitAll()
+                        .requestMatchers(HttpMethod.PUT, "/api/reclamations/**").permitAll()
+                        .requestMatchers(HttpMethod.DELETE, "/api/reclamations/**").permitAll()
+
+
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/users/me/**").authenticated()
                         .anyRequest().authenticated()

@@ -1,0 +1,55 @@
+package com.beforeitgoes.backend.Services.Dons_Reclamations;
+import com.beforeitgoes.backend.Entities.Dons_Reclamations.Donation;
+import com.beforeitgoes.backend.Entities.Role;
+import com.beforeitgoes.backend.Entities.User;
+import com.beforeitgoes.backend.Repositories.Dons_Reclamations.DonationRepository;
+import com.beforeitgoes.backend.Repositories.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class DonationServiceImpl implements DonationService {
+
+    private final DonationRepository repo;
+    private final UserRepository userRepository;
+
+    @Override
+    public Donation create(Donation donation, Long vendorId) {
+        User vendor = userRepository.findById(vendorId)
+                .orElseThrow(() -> new RuntimeException("User not found: " + vendorId));
+
+        if (vendor.getRole() != Role.VENDOR) {
+            throw new RuntimeException("User is not a VENDOR");
+        }
+
+        donation.setVendor(vendor);
+        return repo.save(donation);
+    }
+
+    @Override
+    public List<Donation> getAll() {
+        return repo.findAll();
+    }
+
+    @Override
+    public Donation getById(Long id) {
+        return repo.findById(id)
+                .orElseThrow(() -> new RuntimeException("Donation not found: " + id));
+    }
+
+    @Override
+    public Donation update(Long id, Donation donation) {
+        Donation existing = getById(id);
+        existing.setQuantity(donation.getQuantity());
+        existing.setAssociationName(donation.getAssociationName());
+        existing.setStatus(donation.getStatus());
+        return repo.save(existing);
+    }
+
+    @Override
+    public void delete(Long id) {
+        repo.deleteById(id);
+    }
+}

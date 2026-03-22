@@ -33,6 +33,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         this.authenticationEntryPoint = authenticationEntryPoint;
     }
 
+    // ✅ Skip le filtre pour ces endpoints
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String path = request.getServletPath();
+        return path.startsWith("/api/donations") ||
+                path.startsWith("/api/reclamations");
+    }
+
     @Override
     protected void doFilterInternal(
             HttpServletRequest request,
@@ -64,8 +72,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                 if (userDetails.getUser().getLastLogoutAt() != null
                         && jwtService.extractIssuedAt(token).isBefore(
-                                userDetails.getUser().getLastLogoutAt().atZone(ZoneId.systemDefault()).toInstant()
-                        )) {
+                        userDetails.getUser().getLastLogoutAt().atZone(ZoneId.systemDefault()).toInstant()
+                )) {
                     authenticationEntryPoint.writeUnauthorized(
                             response,
                             "The authentication token is no longer valid. Please sign in again."
