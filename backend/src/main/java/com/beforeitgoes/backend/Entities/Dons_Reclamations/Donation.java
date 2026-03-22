@@ -1,6 +1,7 @@
 package com.beforeitgoes.backend.Entities.Dons_Reclamations;
 
 import com.beforeitgoes.backend.Entities.User;
+import com.beforeitgoes.backend.Entities.entitiesMarketPlace.Offer;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDateTime;
@@ -22,10 +23,13 @@ public class Donation {
 
     private LocalDateTime createdAt;
 
-    // ✅ Relation avec User (VENDOR qui fait le don)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "vendor_id", nullable = false)
     private User vendor;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "offer_id", nullable = false)
+    private Offer offer;
 
     @PrePersist
     public void prePersist() {

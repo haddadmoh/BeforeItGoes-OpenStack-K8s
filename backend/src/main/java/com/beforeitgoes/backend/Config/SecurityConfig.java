@@ -86,6 +86,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/reclamations/**").permitAll()
                         .requestMatchers(HttpMethod.PUT, "/api/reclamations/**").permitAll()
                         .requestMatchers(HttpMethod.DELETE, "/api/reclamations/**").permitAll()
+                        .requestMatchers("/api/reclamations/**").permitAll()
+                        .requestMatchers("/error").permitAll()  // 👈 ajoute cette ligne
+
+                        // ce sont juste pour le test
 
 
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")

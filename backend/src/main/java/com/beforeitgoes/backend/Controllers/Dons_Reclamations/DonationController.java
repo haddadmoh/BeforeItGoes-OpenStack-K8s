@@ -17,8 +17,9 @@ public class DonationController {
     @PostMapping
     public ResponseEntity<Donation> create(
             @RequestBody Donation donation,
-            @RequestParam Long vendorId) {
-        return ResponseEntity.ok(service.create(donation, vendorId));
+            @RequestParam Long vendorId,
+            @RequestParam Long offerId) {  // 👈 ajout offerId
+        return ResponseEntity.ok(service.create(donation, vendorId, offerId));
     }
 
     @GetMapping
@@ -32,8 +33,9 @@ public class DonationController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Donation> update(@PathVariable Long id,
-                                           @RequestBody Donation donation) {
+    public ResponseEntity<Donation> update(
+            @PathVariable Long id,
+            @RequestBody Donation donation) {
         return ResponseEntity.ok(service.update(id, donation));
     }
 

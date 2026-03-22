@@ -1,6 +1,7 @@
 package com.beforeitgoes.backend.Entities.Dons_Reclamations;
 
 import com.beforeitgoes.backend.Entities.User;
+import com.beforeitgoes.backend.Entities.entitiesMarketPlace.Offer;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDateTime;
@@ -27,14 +28,16 @@ public class Reclamation {
 
     private LocalDateTime createdAt;
 
-    // ✅ Relation avec User (CLIENT qui soumet la réclamation)
+    @Column(columnDefinition = "TEXT")
+    private String adminResponse;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "client_id", nullable = false)
     private User client;
 
-    // ✅ Réponse de l'ADMIN (pas de relation, juste un champ texte)
-    @Column(columnDefinition = "TEXT")
-    private String adminResponse;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "offer_id", nullable = false)
+    private Offer offer;
 
     @PrePersist
     public void prePersist() {

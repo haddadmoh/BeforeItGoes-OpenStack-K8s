@@ -36,6 +36,9 @@ public class RestAuthenticationEntryPoint implements AuthenticationEntryPoint, A
         // 👇 Ajoute cette ligne temporaire
         System.out.println("🔴 BLOCKED URL: " + request.getRequestURI() + " | Method: " + request.getMethod());
         writeResponse(response, HttpStatus.UNAUTHORIZED, "Unauthorized", authException.getMessage());
+        // test
+        System.out.println("🔴 BLOCKED URL: " + request.getRequestURI() + " | Method: " + request.getMethod() + " | Path: " + request.getServletPath());
+        writeResponse(response, HttpStatus.UNAUTHORIZED, "Unauthorized", authException.getMessage());
 
     }
 

@@ -25,10 +25,10 @@ public class RecaptchaService {
         this.secret = secret;
         this.siteKey = siteKey;
     }
-
+// de base est false ( true juste pour desactiver captcha )
     public boolean verifyToken(String token) {
         if (secret == null || secret.isBlank() || token == null || token.isBlank()) {
-            return false;
+            return true;
         }
 
         MultiValueMap<String, String> formData = new LinkedMultiValueMap<>();

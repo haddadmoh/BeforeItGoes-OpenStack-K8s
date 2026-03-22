@@ -1,9 +1,12 @@
 package com.beforeitgoes.backend.Services.Dons_Reclamations;
+
 import com.beforeitgoes.backend.Entities.Dons_Reclamations.Donation;
 import com.beforeitgoes.backend.Entities.Role;
 import com.beforeitgoes.backend.Entities.User;
+import com.beforeitgoes.backend.Entities.entitiesMarketPlace.Offer;
 import com.beforeitgoes.backend.Repositories.Dons_Reclamations.DonationRepository;
 import com.beforeitgoes.backend.Repositories.UserRepository;
+import com.beforeitgoes.backend.Repositories.repositoriesMarketPlace.OfferRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import java.util.List;
@@ -14,9 +17,10 @@ public class DonationServiceImpl implements DonationService {
 
     private final DonationRepository repo;
     private final UserRepository userRepository;
+    private final OfferRepository offerRepository;
 
     @Override
-    public Donation create(Donation donation, Long vendorId) {
+    public Donation create(Donation donation, Long vendorId, Long offerId) {
         User vendor = userRepository.findById(vendorId)
                 .orElseThrow(() -> new RuntimeException("User not found: " + vendorId));
 
@@ -24,7 +28,11 @@ public class DonationServiceImpl implements DonationService {
             throw new RuntimeException("User is not a VENDOR");
         }
 
+        Offer offer = offerRepository.findById(offerId)
+                .orElseThrow(() -> new RuntimeException("Offer not found: " + offerId));
+
         donation.setVendor(vendor);
+        donation.setOffer(offer);
         return repo.save(donation);
     }
 
