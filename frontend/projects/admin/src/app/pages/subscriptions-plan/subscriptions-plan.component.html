@@ -1,0 +1,63 @@
+<div class="container-xxl flex-grow-1 container-p-y">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Plans d'Abonnement</h2>
+    <a class="btn btn-primary" [routerLink]="['/admin/subscriptions/add']">Ajouter un Plan</a>
+  </div>
+
+  <!-- Formulaire de filtre -->
+  <form [formGroup]="filterForm" class="row g-3 mb-3">
+    <div class="col-md-6">
+      <input type="text" class="form-control" placeholder="Rechercher par nom" formControlName="query">
+    </div>
+    <div class="col-md-4">
+      <select class="form-select" formControlName="status">
+        <option value="">Tous les statuts</option>
+        <option value="ACTIVE">ACTIVE</option>
+        <option value="INACTIVE">INACTIVE</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <button type="button" class="btn btn-secondary w-100" (click)="clearFilters()">Réinitialiser</button>
+    </div>
+  </form>
+
+  <div *ngIf="isLoading" class="text-muted">Chargement en cours...</div>
+  <div *ngIf="errorMessage" class="alert alert-danger">{{ errorMessage }}</div>
+
+  <div *ngIf="!isLoading && filteredPlans.length === 0" class="text-center text-muted py-4">
+    Aucun plan trouvé.
+  </div>
+
+  <div *ngIf="filteredPlans.length > 0" class="table-responsive">
+    <table class="table table-striped">
+      <thead>
+        <tr>
+
+          <th>Nom</th>
+          <th>Description</th>
+          <th>Prix</th>
+          <th>Durée (jours)</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let plan of filteredPlans">
+          
+          <td>{{ plan.name }}</td>
+          <td>{{ plan.description }}</td>
+          <td>{{ plan.price | number:'1.2-2' }}</td>
+          <td>{{ plan.durationInDays }}</td>
+          <td>
+            <span class="badge" [class.bg-success]="plan.status==='ACTIVE'" [class.bg-secondary]="plan.status==='INACTIVE'">
+              {{ plan.status }}
+            </span>
+          </td>
+          <td>
+            <a class="btn btn-sm btn-outline-primary" [routerLink]="['/admin/subscriptions', plan.idSubscriptionPlan]">Voir Détails</a>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
