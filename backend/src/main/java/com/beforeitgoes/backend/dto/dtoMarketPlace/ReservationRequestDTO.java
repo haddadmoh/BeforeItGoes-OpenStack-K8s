@@ -24,4 +24,6 @@ public class ReservationRequestDTO {
     @NotNull(message = "Offer ID is required")
     private Long offerId;
 
+    private String        paymentMethod;
+
 }

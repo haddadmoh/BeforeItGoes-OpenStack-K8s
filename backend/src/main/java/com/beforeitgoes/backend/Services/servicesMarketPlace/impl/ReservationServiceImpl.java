@@ -2,18 +2,17 @@ package com.beforeitgoes.backend.Services.servicesMarketPlace.impl;
 
 import com.beforeitgoes.backend.Entities.Role;
 import com.beforeitgoes.backend.Entities.User;
-import com.beforeitgoes.backend.Entities.entitiesMarketPlace.Offer;
-import com.beforeitgoes.backend.Entities.entitiesMarketPlace.OfferStatus;
-import com.beforeitgoes.backend.Entities.entitiesMarketPlace.Reservation;
-import com.beforeitgoes.backend.Entities.entitiesMarketPlace.ReservationStatus;
+import com.beforeitgoes.backend.Entities.entitiesMarketPlace.*;
 import com.beforeitgoes.backend.Exceptions.exceptionsMarketPlace.ResourceNotFoundException;
 import com.beforeitgoes.backend.Exceptions.exceptionsMarketPlace.UnauthorizedRoleException;
 import com.beforeitgoes.backend.Repositories.UserRepository;
 import com.beforeitgoes.backend.Repositories.repositoriesMarketPlace.OfferRepository;
+import com.beforeitgoes.backend.Repositories.repositoriesMarketPlace.PaymentRepository;
 import com.beforeitgoes.backend.Repositories.repositoriesMarketPlace.ReservationRepository;
 import com.beforeitgoes.backend.Services.servicesMarketPlace.NotificationService;
-import com.beforeitgoes.backend.Services.servicesMarketPlace.SmsService;
+import com.beforeitgoes.backend.Services.servicesMarketPlace.PaymentService;
 import com.beforeitgoes.backend.Services.servicesMarketPlace.ReservationService;
+import com.beforeitgoes.backend.Services.servicesMarketPlace.SmsService;
 import com.beforeitgoes.backend.dto.dtoMarketPlace.ReservationPageResponseDTO;
 import com.beforeitgoes.backend.dto.dtoMarketPlace.ReservationRequestDTO;
 import com.beforeitgoes.backend.dto.dtoMarketPlace.ReservationResponseDTO;
@@ -41,14 +40,18 @@ public class ReservationServiceImpl implements ReservationService {
     private final ReservationRepository reservationRepository;
     private final UserRepository        userRepository;
     private final OfferRepository       offerRepository;
+    private final PaymentRepository     paymentRepository;
+    private final PaymentService        paymentService;
     private final SmsService            smsService;
-    private final NotificationService   notificationService; // ✅ WebSocket
+    private final NotificationService   notificationService;
 
     private static final DateTimeFormatter SMS_DATE_FMT =
             DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     // ──────────────────────────────────────────────
-    // CREATE
+    // ✅ CREATE — statut selon type de paiement
+    // CASH  → PENDING
+    // CARD  → CONFIRMED (paiement déjà effectué)
     // ──────────────────────────────────────────────
 
     @Override
@@ -90,13 +93,26 @@ public class ReservationServiceImpl implements ReservationService {
         }
         offerRepository.save(offer);
 
+        // ✅ Statut selon le type de paiement fourni dans le DTO
+        // CARD → CONFIRMED (paiement Stripe déjà effectué avant la création)
+        // CASH → PENDING   (paiement à la collecte)
+        // null → PENDING   (comportement par défaut)
+        ReservationStatus initialStatus = ReservationStatus.PENDING;
+        if (dto.getPaymentMethod() != null &&
+                dto.getPaymentMethod().equalsIgnoreCase("CARD")) {
+            initialStatus = ReservationStatus.CONFIRMED;
+            log.info("💳 CARD payment — reservation created with CONFIRMED status");
+        } else {
+            log.info("💵 CASH payment — reservation created with PENDING status");
+        }
+
         // ── Créer la réservation ──────────────────
         Reservation reservation = Reservation.builder()
                 .user(user).offer(offer)
                 .quantity(dto.getQuantity())
                 .totalPrice(totalPrice)
                 .pickupTime(dto.getPickupTime())
-                .status(ReservationStatus.PENDING)
+                .status(initialStatus)   // ✅ statut dynamique
                 .reservationDate(LocalDateTime.now())
                 .createdAt(LocalDateTime.now())
                 .updatedAt(LocalDateTime.now())
@@ -381,7 +397,7 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     // ──────────────────────────────────────────────
-    // ✅ CONFIRM — VENDOR + WhatsApp + Notif WebSocket
+    // CONFIRM — VENDOR + WhatsApp + Notif WebSocket
     // ──────────────────────────────────────────────
 
     @Override
@@ -404,17 +420,14 @@ public class ReservationServiceImpl implements ReservationService {
 
         log.info("Reservation {} confirmed by vendor {}", reservationId, vendorEmail);
 
-        // ✅ WhatsApp au CLIENT
         sendConfirmationWhatsAppToClient(saved);
-
-        // ✅ Notification WebSocket temps réel au CLIENT
         notificationService.notifyClientReservationConfirmed(saved);
 
         return mapToResponseDTO(saved);
     }
 
     // ──────────────────────────────────────────────
-    // ✅ CANCEL — CLIENT ou VENDOR + Notif WebSocket
+    // CANCEL — CLIENT ou VENDOR + Notif WebSocket
     // ──────────────────────────────────────────────
 
     @Override
@@ -450,7 +463,6 @@ public class ReservationServiceImpl implements ReservationService {
 
         log.info("Reservation {} cancelled by {}", reservationId, userEmail);
 
-        // ✅ Notification WebSocket au CLIENT uniquement si c'est le VENDOR qui annule
         if (user.getRole() == Role.VENDOR) {
             notificationService.notifyClientReservationCancelled(saved);
         }
@@ -459,7 +471,7 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     // ──────────────────────────────────────────────
-    // ✅ COLLECT — VENDOR + Notif WebSocket CLIENT
+    // COLLECT — VENDOR + vérification paiement CARD
     // ──────────────────────────────────────────────
 
     @Override
@@ -476,13 +488,31 @@ public class ReservationServiceImpl implements ReservationService {
             throw new IllegalStateException(
                     "Only CONFIRMED reservations can be collected. Current: " + reservation.getStatus());
 
+        // ✅ Vérification paiement avant collecte
+        paymentRepository.findByReservationId(reservationId).ifPresent(payment -> {
+
+            // CARD → doit être PAID avant collecte
+            if (payment.getPaymentMethod() == PaymentMethod.CARD
+                    && payment.getPaymentStatus() != PaymentStatus.PAID) {
+                throw new IllegalStateException(
+                        "Cannot collect reservation #" + reservationId +
+                                ": card payment is not PAID yet. Current status: " + payment.getPaymentStatus());
+            }
+
+            // CASH → marquer automatiquement comme PAID à la collecte
+            if (payment.getPaymentMethod() == PaymentMethod.CASH
+                    && payment.getPaymentStatus() == PaymentStatus.PENDING) {
+                paymentService.markCashPaymentAsPaid(reservationId);
+                log.info("💵 Cash payment auto-marked as PAID for reservation #{}", reservationId);
+            }
+        });
+
         reservation.setStatus(ReservationStatus.COLLECTED);
         reservation.setUpdatedAt(LocalDateTime.now());
         Reservation saved = reservationRepository.save(reservation);
 
         log.info("Reservation {} marked as COLLECTED by vendor {}", reservationId, vendorEmail);
 
-        // ✅ Notification WebSocket temps réel au CLIENT
         notificationService.notifyClientReservationCollected(saved);
 
         return mapToResponseDTO(saved);
@@ -568,11 +598,18 @@ public class ReservationServiceImpl implements ReservationService {
                 .build();
     }
 
-    // ──────────────────────────────────────────────
-    // MAPPER
-    // ──────────────────────────────────────────────
-
     private ReservationResponseDTO mapToResponseDTO(Reservation r) {
+
+        String paymentStatus = null;
+        String paymentMethod = null;
+
+        var paymentOpt = paymentRepository.findByReservationId(r.getId());
+        if (paymentOpt.isPresent()) {
+            var payment = paymentOpt.get();
+            paymentStatus = payment.getPaymentStatus().name();  // PENDING | PAID | FAILED
+            paymentMethod = payment.getPaymentMethod().name();  // CASH | CARD
+        }
+
         return ReservationResponseDTO.builder()
                 .id(r.getId())
                 .quantity(r.getQuantity())
@@ -587,6 +624,8 @@ public class ReservationServiceImpl implements ReservationService {
                 .offerDiscountedPrice(r.getOffer().getDiscountedPrice())
                 .offerPickupStartTime(r.getOffer().getPickupStartTime())
                 .offerPickupEndTime(r.getOffer().getPickupEndTime())
+                .paymentStatus(paymentStatus)  // ✅
+                .paymentMethod(paymentMethod)
                 .createdAt(r.getCreatedAt())
                 .updatedAt(r.getUpdatedAt())
                 .build();

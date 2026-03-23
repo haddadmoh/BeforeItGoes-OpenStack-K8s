@@ -89,6 +89,7 @@ public class SecurityConfig {
                         // ── ✅ WebSocket endpoint — autoriser sans auth HTTP ──
                         // L'authentification se fait via le STOMP CONNECT frame
                         .requestMatchers("/ws/**").permitAll()
+                        .requestMatchers("/api/payments/webhook").permitAll()
 
                         // ── Autres règles ───────────────────────────────
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")

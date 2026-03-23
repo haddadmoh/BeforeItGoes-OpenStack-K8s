@@ -4,6 +4,7 @@ import {
   ReactiveFormsModule, FormBuilder, FormGroup,
   Validators, AbstractControl, ValidationErrors
 } from '@angular/forms';
+import { Router }                   from '@angular/router';
 import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule }       from '@angular/material/form-field';
 import { MatInputModule }           from '@angular/material/input';
@@ -14,8 +15,8 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDatepickerModule }      from '@angular/material/datepicker';
 import { MatNativeDateModule }      from '@angular/material/core';
 import { MatSelectModule }          from '@angular/material/select';
-import { ReservationService }       from '../services/reservation.service';
 import { OfferResponseDTO }         from '../models/offer.model';
+import { ReservationTempService }   from '../../payments/services/reservation-temp.service';
 
 @Component({
   selector: 'app-reservation-dialog',
@@ -43,25 +44,22 @@ export class ReservationDialogComponent implements OnInit {
   timeSlots: string[] = [];
   isLoading = false;
 
-  // ✅ minDate et maxDate basés sur les dates de l'offre
   minDate: Date = new Date();
   maxDate: Date = new Date();
 
   constructor(
-    private fb:                 FormBuilder,
-    private reservationService: ReservationService,
-    private snackBar:           MatSnackBar,
-    private cdr:                ChangeDetectorRef,
-    public  dialogRef:          MatDialogRef<ReservationDialogComponent>,
+    private fb:                   FormBuilder,
+    private snackBar:             MatSnackBar,
+    private cdr:                  ChangeDetectorRef,
+    private router:               Router,
+    private reservationTempService: ReservationTempService,  // ✅
+    public  dialogRef:            MatDialogRef<ReservationDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public offer: OfferResponseDTO
   ) {}
-
-  // ── Lifecycle ───────────────────────────────────────────
 
   ngOnInit(): void {
     this.generateTimeSlots();
 
-    // ✅ minDate = début de l'offre, maxDate = fin de l'offre
     this.minDate = new Date(this.offer.pickupStartTime);
     this.maxDate = new Date(this.offer.pickupEndTime);
 
@@ -73,13 +71,10 @@ export class ReservationDialogComponent implements OnInit {
       ]],
       pickupDate: [null, Validators.required],
       pickupTime: [null, Validators.required],
-    }, { validators: () => this.pickupInRangeValidator() }); // ← validator groupe
+    }, { validators: () => this.pickupInRangeValidator() });
 
-    // Recalcul dynamique à chaque changement
     this.reservationForm.valueChanges.subscribe(() => this.cdr.detectChanges());
   }
-
-  // ── Time slots 00:00 → 23:30 ────────────────────────────
 
   private generateTimeSlots(): void {
     for (let h = 0; h < 24; h++) {
@@ -90,8 +85,6 @@ export class ReservationDialogComponent implements OnInit {
       }
     }
   }
-
-  // ── Validator — pickup dans le créneau de l'offre ───────
 
   private pickupInRangeValidator(): ValidationErrors | null {
     const form = this.reservationForm;
@@ -115,16 +108,12 @@ export class ReservationDialogComponent implements OnInit {
     return null;
   }
 
-  // ── Getters ─────────────────────────────────────────────
-
   get quantityCtrl(): AbstractControl { return this.reservationForm.get('quantity')!; }
 
   get totalPrice(): number {
     const qty = +this.quantityCtrl.value || 0;
     return Math.round(qty * this.offer.discountedPrice * 100) / 100;
   }
-
-  // ── Helpers affichage créneau ───────────────────────────
 
   formatSlot(dt: string): string {
     if (!dt) return '—';
@@ -135,15 +124,13 @@ export class ReservationDialogComponent implements OnInit {
     });
   }
 
-  // ── Timezone fix ────────────────────────────────────────
-
   private formatLocalDateTime(date: Date): string {
     const pad = (n: number) => n.toString().padStart(2, '0');
     return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}` +
            `T${pad(date.getHours())}:${pad(date.getMinutes())}:00`;
   }
 
-  // ── Submit ──────────────────────────────────────────────
+  // ── Submit — stocke les données et redirige vers payment ─
 
   onSubmit(): void {
     if (this.reservationForm.invalid) {
@@ -151,37 +138,24 @@ export class ReservationDialogComponent implements OnInit {
       return;
     }
 
-    this.isLoading = true;
-    this.cdr.detectChanges();
-
     const { quantity, pickupDate, pickupTime } = this.reservationForm.value;
     const [h, m] = (pickupTime as string).split(':').map(Number);
     const dt = new Date(pickupDate);
     dt.setHours(h, m, 0, 0);
 
-    this.reservationService.createReservation({
+    // ✅ Stocker les données temporairement — NE PAS créer la réservation
+    this.reservationTempService.set({
       offerId:    this.offer.id,
       quantity:   +quantity,
       pickupTime: this.formatLocalDateTime(dt),
-    }).subscribe({
-      next: () => {
-        this.isLoading = false;
-        this.snackBar.open('✅ Reservation created successfully!', 'Close', {
-          duration: 4000, panelClass: ['snack-success'],
-          horizontalPosition: 'right', verticalPosition: 'top',
-        });
-        this.dialogRef.close(true);
-      },
-      error: err => {
-        this.isLoading = false;
-        const msg = err?.error?.message ?? '❌ Error creating reservation. Please try again.';
-        this.snackBar.open(msg, 'Close', {
-          duration: 5000, panelClass: ['snack-error'],
-          horizontalPosition: 'right', verticalPosition: 'top',
-        });
-        this.cdr.detectChanges();
-      }
+      offerTitle: this.offer.title,
+      totalPrice: this.totalPrice,
+      imageUrl:   this.offer.imageUrl,
     });
+
+    // ✅ Fermer le dialog et naviguer vers payment
+    this.dialogRef.close(true);
+    this.router.navigate(['/payment']);
   }
 
   onCancel(): void {

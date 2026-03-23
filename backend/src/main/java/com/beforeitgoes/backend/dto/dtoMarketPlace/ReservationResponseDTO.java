@@ -43,4 +43,8 @@ public class ReservationResponseDTO {
     private LocalDateTime offerPickupStartTime;
 
     private LocalDateTime offerPickupEndTime;
+
+    private String paymentStatus;
+
+    private String paymentMethod;
 }

@@ -2,7 +2,7 @@ import {
   Component, OnInit, OnDestroy, ChangeDetectorRef, ViewChild
 } from '@angular/core';
 import { CommonModule }             from '@angular/common';
-import { RouterModule }             from '@angular/router';
+import { RouterModule, Router }     from '@angular/router';
 import { ReactiveFormsModule, FormControl } from '@angular/forms';
 import { MatIconModule }            from '@angular/material/icon';
 import { MatButtonModule }          from '@angular/material/button';
@@ -47,19 +47,16 @@ export class ReservationsComponent implements OnInit, OnDestroy {
 
   @ViewChild(MatPaginator) paginator!: MatPaginator;
 
-  // ── Data ────────────────────────────────────────────────
-  reservations:   ReservationResponseDTO[] = [];
-  isLoading       = true;
-  hasError        = false;
+  reservations:    ReservationResponseDTO[] = [];
+  isLoading        = true;
+  hasError         = false;
   actionLoadingId: number | null = null;
 
-  // ── Pagination ──────────────────────────────────────────
   currentPage   = 0;
   pageSize      = 9;
   totalElements = 0;
   totalPages    = 0;
 
-  // ── Search & Filter ─────────────────────────────────────
   searchCtrl = new FormControl('');
   statusCtrl = new FormControl('ALL');
 
@@ -72,14 +69,14 @@ export class ReservationsComponent implements OnInit, OnDestroy {
     { value: 'EXPIRED',   label: 'Expired' },
   ];
 
-  // ── Colonnes selon le rôle ──────────────────────────────
+  // ✅ Colonne payment ajoutée
   readonly clientColumns = [
     'offerTitle', 'quantity', 'totalPrice',
-    'pickupTime', 'reservationDate', 'status', 'actions'
+    'pickupTime', 'reservationDate', 'status', 'payment', 'actions'
   ];
   readonly vendorColumns = [
     'offerTitle', 'clientName', 'quantity', 'totalPrice',
-    'pickupTime', 'reservationDate', 'status', 'actions'
+    'pickupTime', 'reservationDate', 'status', 'payment', 'actions'
   ];
 
   private subs = new Subscription();
@@ -89,17 +86,16 @@ export class ReservationsComponent implements OnInit, OnDestroy {
     private authService:        AuthService,
     private snackBar:           MatSnackBar,
     private dialog:             MatDialog,
+    private router:             Router,
     private cdr:                ChangeDetectorRef,
   ) {}
 
-  // ── Role helpers ────────────────────────────────────────
   get isVendor(): boolean { return this.authService.isVendor(); }
   get isClient(): boolean { return this.authService.isClient(); }
   get displayedColumns(): string[] {
     return this.isVendor ? this.vendorColumns : this.clientColumns;
   }
 
-  // ── Stats ───────────────────────────────────────────────
   get totalCount()     { return this.totalElements; }
   get pendingCount()   { return this.reservations.filter(r => r.status === 'PENDING').length; }
   get confirmedCount() { return this.reservations.filter(r => r.status === 'CONFIRMED').length; }
@@ -111,36 +107,25 @@ export class ReservationsComponent implements OnInit, OnDestroy {
     ) / 100;
   }
 
-  // ── Lifecycle ───────────────────────────────────────────
-
   ngOnInit(): void {
     this.subs.add(
       this.searchCtrl.valueChanges.pipe(
-        debounceTime(400),
-        distinctUntilChanged()
+        debounceTime(400), distinctUntilChanged()
       ).subscribe(() => this.resetAndLoad())
     );
-
     this.subs.add(
       this.statusCtrl.valueChanges.subscribe(() => this.resetAndLoad())
     );
-
     this.loadReservations();
   }
 
-  ngOnDestroy(): void {
-    this.subs.unsubscribe();
-  }
-
-  // ── Reset page + charger ────────────────────────────────
+  ngOnDestroy(): void { this.subs.unsubscribe(); }
 
   resetAndLoad(): void {
     this.currentPage = 0;
     if (this.paginator) this.paginator.firstPage();
     this.loadReservations();
   }
-
-  // ── Load selon le rôle ──────────────────────────────────
 
   loadReservations(): void {
     this.isLoading = true;
@@ -175,15 +160,51 @@ export class ReservationsComponent implements OnInit, OnDestroy {
     );
   }
 
-  // ── Pagination ──────────────────────────────────────────
-
   onPageChange(event: PageEvent): void {
     this.currentPage = event.pageIndex;
     this.pageSize    = event.pageSize;
     this.loadReservations();
   }
 
-  // ── Edit (CLIENT — PENDING seulement) ───────────────────
+  goToPayment(res: ReservationResponseDTO): void {
+    this.router.navigate(['/payment', res.id]);
+  }
+
+  canPay(res: ReservationResponseDTO): boolean {
+    return this.isClient &&
+      (res.status === 'PENDING' || res.status === 'CONFIRMED') &&
+      res.paymentStatus !== 'PAID';  // ✅ cacher si déjà payé
+  }
+
+  // ── ✅ Helpers paiement ──────────────────────────────────
+
+  getPaymentStatusLabel(r: ReservationResponseDTO): string {
+    if (!r.paymentStatus) return '—';
+    const map: Record<string, string> = {
+      PAID:    'Paid',
+      PENDING: 'Unpaid',
+      FAILED:  'Failed',
+    };
+    return map[r.paymentStatus] ?? r.paymentStatus;
+  }
+
+  getPaymentStatusIcon(r: ReservationResponseDTO): string {
+    if (!r.paymentStatus) return 'help_outline';
+    const map: Record<string, string> = {
+      PAID:    'check_circle',
+      PENDING: 'schedule',
+      FAILED:  'cancel',
+    };
+    return map[r.paymentStatus] ?? 'help_outline';
+  }
+
+  getPaymentMethodIcon(r: ReservationResponseDTO): string {
+    if (r.paymentMethod === 'CARD') return 'credit_card';
+    if (r.paymentMethod === 'CASH') return 'payments';
+    return 'help_outline';
+  }
+
+  // ── Edit ────────────────────────────────────────────────
 
   openEditDialog(res: ReservationResponseDTO): void {
     const ref = this.dialog.open(EditReservationDialogComponent, {
@@ -212,14 +233,14 @@ export class ReservationsComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Delete (CLIENT) ─────────────────────────────────────
+  // ── Delete ───────────────────────────────────────────────
 
   confirmDelete(res: ReservationResponseDTO): void {
     const ref = this.dialog.open(ConfirmDialogComponent, {
       width: '420px',
       data: {
         title: 'Delete Reservation',
-        message: `Are you sure you want to delete your reservation for <strong>${res.offerTitle}</strong>? This action cannot be undone.`,
+        message: `Are you sure you want to delete your reservation for <strong>${res.offerTitle}</strong>?`,
         confirmLabel: 'Delete', cancelLabel: 'Cancel',
       }
     });
@@ -231,7 +252,6 @@ export class ReservationsComponent implements OnInit, OnDestroy {
   private deleteReservation(res: ReservationResponseDTO): void {
     this.actionLoadingId = res.id;
     this.cdr.detectChanges();
-
     this.reservationService.deleteReservation(res.id).subscribe({
       next: () => {
         this.actionLoadingId = null;
@@ -255,7 +275,7 @@ export class ReservationsComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ── Workflow VENDOR ─────────────────────────────────────
+  // ── VENDOR workflow ─────────────────────────────────────
 
   confirm(res: ReservationResponseDTO): void {
     this.actionLoadingId = res.id;
@@ -331,12 +351,10 @@ export class ReservationsComponent implements OnInit, OnDestroy {
 
   // ── Helpers ─────────────────────────────────────────────
 
-  // ✅ Edit — PENDING seulement
   canEdit(res: ReservationResponseDTO): boolean {
     return this.isClient && res.status === 'PENDING';
   }
 
-  // ✅ Delete — PENDING + CONFIRMED (pas COLLECTED)
   canDelete(res: ReservationResponseDTO): boolean {
     return this.isClient && res.status !== 'COLLECTED';
   }

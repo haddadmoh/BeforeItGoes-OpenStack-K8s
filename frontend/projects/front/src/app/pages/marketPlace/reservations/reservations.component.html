@@ -66,9 +66,8 @@
       </button>
     </div>
 
-    <!-- ✅ Search + Filter bar ──────────────────── -->
+    <!-- ── Search + Filter bar ──────────────────── -->
     <div class="search-bar">
-
       <mat-form-field appearance="outline" class="search-field">
         <mat-label>
           @if (isVendor) { Search by offer or client name… }
@@ -95,7 +94,6 @@
           Reset
         </button>
       }
-
     </div>
 
     <!-- ── Loading ──────────────────────────────── -->
@@ -138,7 +136,7 @@
       </div>
     }
 
-    <!-- ── Table + Paginator ─────────────────────── -->
+    <!-- ── Table ────────────────────────────────── -->
     @else {
       <div class="table-card">
         <div class="table-wrap">
@@ -212,16 +210,53 @@
               </td>
             </ng-container>
 
+            <!-- ✅ Payment — nouvelle colonne -->
+            <ng-container matColumnDef="payment">
+              <th mat-header-cell *matHeaderCellDef>Payment</th>
+              <td mat-cell *matCellDef="let r">
+                @if (r.paymentStatus) {
+                  <div class="cell-payment">
+                    <!-- Badge statut paiement -->
+                    <span class="payment-chip"
+                          [class]="'payment-chip--' + r.paymentStatus.toLowerCase()">
+                      <mat-icon>{{ getPaymentStatusIcon(r) }}</mat-icon>
+                      {{ getPaymentStatusLabel(r) }}
+                    </span>
+                    <!-- Méthode CARD ou CASH -->
+                    @if (r.paymentMethod) {
+                      <span class="payment-method"
+                            [class]="'payment-method--' + r.paymentMethod.toLowerCase()"
+                            [matTooltip]="r.paymentMethod === 'CARD' ? 'Card payment' : 'Cash payment'">
+                        <mat-icon>{{ getPaymentMethodIcon(r) }}</mat-icon>
+                      </span>
+                    }
+                  </div>
+                } @else {
+                  <span class="no-action">—</span>
+                }
+              </td>
+            </ng-container>
+
             <!-- Actions -->
             <ng-container matColumnDef="actions">
               <th mat-header-cell *matHeaderCellDef>Actions</th>
               <td mat-cell *matCellDef="let r">
                 <div class="cell-actions">
 
-                  <!-- ✅ CLIENT actions -->
+                  <!-- CLIENT actions -->
                   @if (isClient) {
 
-                    <!-- PENDING → Edit + Delete -->
+                    <!-- Bouton PAY — seulement si pas encore payé 
+                    @if (canPay(r)) {
+                      <button mat-icon-button
+                              class="action-icon action-icon--pay"
+                              [disabled]="isActionLoading(r.id)"
+                              (click)="goToPayment(r)"
+                              matTooltip="Pay now">
+                        <mat-icon>payment</mat-icon>
+                      </button>
+                    }-->
+
                     @if (r.status === 'PENDING') {
                       <button mat-icon-button
                               class="action-icon action-icon--edit"
@@ -243,7 +278,6 @@
                       </button>
                     }
 
-                    <!-- ✅ CONFIRMED → Delete seulement -->
                     @if (r.status === 'CONFIRMED') {
                       <button mat-icon-button
                               class="action-icon action-icon--delete"
@@ -258,13 +292,12 @@
                       </button>
                     }
 
-                    <!-- Autres statuts → rien -->
                     @if (r.status !== 'PENDING' && r.status !== 'CONFIRMED') {
                       <span class="no-action">—</span>
                     }
                   }
 
-                  <!-- ✅ VENDOR actions -->
+                  <!-- VENDOR actions -->
                   @if (isVendor) {
                     @if (r.status === 'PENDING') {
                       <button mat-icon-button
@@ -314,7 +347,6 @@
           </table>
         </div>
 
-        <!-- ✅ Paginator -->
         <div class="paginator-wrap">
           <mat-paginator
             #paginator

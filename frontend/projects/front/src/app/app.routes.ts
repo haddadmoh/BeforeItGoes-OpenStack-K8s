@@ -1,5 +1,4 @@
 import { Routes } from '@angular/router';
-import { AddOfferComponent } from './pages/marketPlace/offers/add-offer/add-offer.component';
 import { authGuard, guestGuard, vendorGuard } from './auth/guards/auth.guard';
 
 export const routes: Routes = [
@@ -10,35 +9,31 @@ export const routes: Routes = [
         (module) => module.FrontLayoutComponent,
       ),
     children: [
-      {
-        path: '',
-        pathMatch: 'full',
-        redirectTo: 'home',
-      },
+      { path: '', pathMatch: 'full', redirectTo: 'home' },
       {
         path: 'home',
         loadComponent: () =>
-          import('./pages/home/home.component').then((module) => module.HomeComponent),
+          import('./pages/home/home.component').then((m) => m.HomeComponent),
       },
       {
         path: 'about',
         loadComponent: () =>
-          import('./pages/about/about.component').then((module) => module.AboutComponent),
+          import('./pages/about/about.component').then((m) => m.AboutComponent),
       },
       {
         path: 'shop',
         loadComponent: () =>
-          import('./pages/shop/shop.component').then((module) => module.ShopComponent),
+          import('./pages/shop/shop.component').then((m) => m.ShopComponent),
       },
       {
         path: 'contact',
         loadComponent: () =>
-          import('./pages/contact/contact.component').then((module) => module.ContactComponent),
+          import('./pages/contact/contact.component').then((m) => m.ContactComponent),
       },
       {
         path: 'users',
         loadComponent: () =>
-          import('./pages/users/users.component').then((module) => module.UsersComponent),
+          import('./pages/users/users.component').then((m) => m.UsersComponent),
       },
       {
         path: 'offers',
@@ -63,11 +58,11 @@ export const routes: Routes = [
             (m) => m.OfferDetailsComponent,
           ),
       },
-      // ── Auth pages (pas de layout) ───────────────────────
       {
         path: 'login',
-        canActivate: [guestGuard], // redirige si déjà connecté
-        loadComponent: () => import('./auth/login/login.component').then((m) => m.LoginComponent),
+        canActivate: [guestGuard],
+        loadComponent: () =>
+          import('./auth/login/login.component').then((m) => m.LoginComponent),
       },
       {
         path: 'reservations',
@@ -85,10 +80,25 @@ export const routes: Routes = [
             (m) => m.NotificationsPageComponent,
           ),
       },
+      // ✅ /payment — nouvelle réservation (données temporaires du dialog)
       {
-        path: '**',
-        redirectTo: 'home',
+        path: 'payment',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/marketPlace/payments/components/payment/payment.component').then(
+            (m) => m.PaymentComponent,
+          ),
       },
+      // ✅ /payment/:id — paiement d'une réservation existante
+      {
+        path: 'payment/:id',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/marketPlace/payments/components/payment/payment.component').then(
+            (m) => m.PaymentComponent,
+          ),
+      },
+      { path: '**', redirectTo: 'home' },
     ],
   },
 ];
