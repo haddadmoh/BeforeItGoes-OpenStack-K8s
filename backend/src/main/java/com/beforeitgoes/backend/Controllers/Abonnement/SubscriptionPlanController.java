@@ -34,14 +34,14 @@ public class SubscriptionPlanController {
         return subscriptionPlanServices.afficherSubscriptionPlanSelonID(idSubscriptionPlan);
     }
 
-    // 4️⃣ Mettre à jour un plan
+    // Mettre à jour un plan
     @PutMapping("/{idP}")
     SubscriptionPlan updatePlan(@PathVariable Long idP, @RequestBody SubscriptionPlan subscriptionPlan){
         subscriptionPlan.setIdSubscriptionPlan(idP); // passer l’ID du path
         return subscriptionPlanServices.modifierSubscriptionPlan(subscriptionPlan);
     }
 
-    // 5️Supprimer / Désactiver un plan
+    // Supprimer / Désactiver un plan
     @DeleteMapping("/{idP}")
     void deleteSubscriptionPlan(@PathVariable("idP") long idSubscriptionPlan){
         subscriptionPlanServices.supprimerSubscriptionPlan(idSubscriptionPlan);

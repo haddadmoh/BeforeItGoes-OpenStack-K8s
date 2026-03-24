@@ -10,4 +10,6 @@ public interface ISubscriptionServices {
     Subscription afficherSubscriptionSelonID(Long idSubscription);
     Subscription modifierSubscription(Subscription subscription);
     void supprimerSubscription(Long idSubscription);
+    boolean canSubscribe(Long userId, Long planId);
 }
+

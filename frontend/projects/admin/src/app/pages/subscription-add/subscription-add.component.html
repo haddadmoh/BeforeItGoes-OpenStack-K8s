@@ -17,17 +17,18 @@
         </div>
       </div>
 
-      <!-- DESCRIPTION -->
-      <div class="form-group col-md-3">
-        <label>Description</label>
-        <input type="text" class="form-control"
-               formControlName="description"
-               [class.is-invalid]="submitted && f['description'].invalid" />
+ <!-- DESCRIPTION -->
+<div class="form-group col-md-3">
+  <label>Description</label>
+  <input type="text" class="form-control"
+         formControlName="description"
+         [class.is-invalid]="submitted && f['description'].invalid" />
 
-        <div class="text-danger" *ngIf="submitted && f['description'].errors">
-          <small>Description trop longue (max 100 caractères)</small>
-        </div>
-      </div>
+  <div class="text-danger" *ngIf="submitted && f['description'].errors">
+    <small *ngIf="f['description'].errors['required']">Description obligatoire</small><br>
+    <small *ngIf="f['description'].errors['maxlength']">Max 100 caractères</small>
+  </div>
+</div>
 
       <!-- PRIX -->
       <div class="form-group col-md-2">
@@ -39,7 +40,7 @@
         <div class="text-danger" *ngIf="submitted && f['price'].errors">
           <small *ngIf="f['price'].errors['required']">Prix obligatoire</small><br>
           <small *ngIf="f['price'].errors['min']">Prix incorret</small>
-          
+
         </div>
       </div>
 

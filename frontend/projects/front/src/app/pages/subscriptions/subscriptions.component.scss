@@ -1,0 +1,114 @@
+/* Container général */
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 15px;
+}
+
+/* Breadcrumb / Header */
+.ltn__breadcrumb-area {
+  padding: 100px 0 60px;
+  position: relative;
+  background-size: cover;
+  background-position: center;
+  color: #fff;
+}
+
+.ltn__breadcrumb-inner h1.page-title {
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: #095825;
+  margin: 0;
+}
+
+@media (max-width: 768px) {
+  .ltn__breadcrumb-inner h1.page-title {
+    font-size: 2rem;
+    text-align: center;
+  }
+}
+
+/* Section abonnements / cartes */
+.ltn__product-item {
+  border-radius: 15px;
+  overflow: hidden;
+  background: #fff;
+  border: none;
+  transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.ltn__product-item:hover {
+  transform: translateY(-10px);
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+}
+
+.ltn__product-item .product-info {
+  padding: 2rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+}
+
+.ltn__product-item h2.product-title {
+  font-size: 1.7rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+  color: #333;
+}
+
+.ltn__product-item p {
+  color: #666;
+  font-size: 0.95rem;
+}
+
+.ltn__product-item h3 {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #2f7948;
+  margin: 1rem 0;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #37a340, #1d8931);
+  border: none;
+  border-radius: 50px;
+  padding: 0.7rem 1rem;
+  font-size: 1rem;
+  font-weight: 600;
+  transition: all 0.3s;
+}
+
+.btn-primary:hover {
+  background: linear-gradient(135deg, #1d6526, #115025);
+  transform: scale(1.05);
+}
+
+.text-center {
+  text-align: center;
+}
+//* Icône à côté du nom du plan */
+.product-title {
+  display: flex;
+  align-items: center;
+  justify-content: center; /* centre le texte et l’icône horizontalement */
+  gap: 8px; /* espace entre l’icône et le nom */
+}
+
+.plan-icon {
+  font-size: 1.8rem;
+  color: #37a340; /* couleur verte */
+}
+@media (max-width: 768px) {
+  .ltn__product-item .product-info {
+    padding: 1.5rem 1rem;
+  }
+
+  .ltn__product-item h2.product-title {
+    font-size: 1.3rem;
+  }
+
+  .ltn__product-item h3 {
+    font-size: 1.5rem;
+  }
+}

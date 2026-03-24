@@ -128,6 +128,9 @@ public class SubscriptionPlan {
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
     }
-
+    public long getPriceInCents() {
+        if (price == null) return 0;
+        return price.multiply(new BigDecimal(100)).longValue();
+    }
 }
 

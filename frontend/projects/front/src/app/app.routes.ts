@@ -32,6 +32,11 @@ export const routes: Routes = [
           import('./pages/shop/shop.component').then((module) => module.ShopComponent),
       },
       {
+          path: 'subscriptions',
+          loadComponent: () =>
+            import('./pages/subscriptions/subscriptions.component').then(module => module.SubscriptionsComponent),
+      },
+      {
         path: 'contact',
         loadComponent: () =>
           import('./pages/contact/contact.component').then((module) => module.ContactComponent),

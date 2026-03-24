@@ -1,8 +1,122 @@
-.error {
-  border: 1px solid red;
+/* Centrer toute la page */
+:host {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh; /* prend toute la hauteur écran */
+  background: #f0f2f5;
 }
 
-.error-text {
-  color: red;
+/* Container style */
+.container {
+  width: 100%;
+  max-width: 900px; /* largeur du formulaire */
+  margin: 0 auto;
+  padding: 30px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #f5f7fa, #e4ecf7);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+  animation: fadeIn 0.6s ease-in-out;
+}
+/* Title */
+h2 {
+  text-align: center;
+  margin-bottom: 25px;
+  font-weight: 600;
+  color: #333;
+}
+form {
+  text-align: center;
+}
+
+.form-row {
+  display: flex;
+  flex-direction: column; /* 🔥 vertical */
+  align-items: center;    /* 🔥 centre horizontalement */
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+   width: 600px; /* largeur propre */
+  text-align: left;
+}
+
+/* Inputs */
+.form-control {
+  border-radius: 10px;
+  border: 1px solid #ccc;
+  padding: 10px 12px;
+  transition: all 0.3s ease;
+  background-color: #fff;
+  width: 100%;
+}
+
+/* Focus animation */
+.form-control:focus {
+  border-color: #4a90e2;
+  box-shadow: 0 0 8px rgba(74, 144, 226, 0.4);
+  transform: scale(1.02);
+}
+
+/* Error style */
+.is-invalid {
+  border-color: #e74c3c !important;
+  background-color: #fff5f5;
+}
+
+/* Error text */
+.text-danger small {
   font-size: 12px;
+  animation: shake 0.3s;
+}
+
+/* Buttons */
+.btn-primary {
+  background: linear-gradient(135deg, #4a90e2, #ff00d4);
+  border: none;
+  border-radius: 10px;
+  padding: 10px 18px;
+  transition: all 0.3s ease;
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 15px rgba(30, 65, 102, 0.3);
+}
+
+/* Secondary button */
+.btn-secondary {
+  border-radius: 10px;
+  padding: 10px 18px;
+  transition: all 0.3s ease;
+}
+
+.btn-secondary:hover {
+  transform: translateY(-2px);
+}
+
+/* Select */
+select.form-control {
+  cursor: pointer;
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shake {
+  0% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  50% { transform: translateX(4px); }
+  75% { transform: translateX(-4px); }
+  100% { transform: translateX(0); }
 }

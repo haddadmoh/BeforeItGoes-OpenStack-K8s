@@ -9,6 +9,7 @@ import { SubscriptionPlan, SubscriptionPlanService } from '../../core/services/s
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
   templateUrl: './subscription-add.component.html',
+  styleUrls: ['./subscription-add.component.scss'],
 })
 export class SubscriptionAddComponent implements OnInit {
   private readonly router = inject(Router);
@@ -23,8 +24,7 @@ export class SubscriptionAddComponent implements OnInit {
     this.planForm = this.formBuilder.group({
        idSubscriptionPlan: [null],
         name: ['', [Validators.required, Validators.minLength(3)]],
-        description: ['', [Validators.maxLength(100)]],
-        price: [0, [Validators.required, Validators.min(0)]],
+description: ['', [Validators.required, Validators.maxLength(100)]],        price: [0, [Validators.required, Validators.min(0)]],
         durationInDays: [0, [Validators.required, Validators.min(1)]],
         status: ['ACTIVE', Validators.required],
     });

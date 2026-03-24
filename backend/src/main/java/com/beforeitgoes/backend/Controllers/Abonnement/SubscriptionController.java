@@ -1,7 +1,6 @@
 package com.beforeitgoes.backend.Controllers.Abonnement;
 
 import com.beforeitgoes.backend.Entities.Abonnement.Subscription;
-import com.beforeitgoes.backend.Entities.User;
 import com.beforeitgoes.backend.Services.Abonnement.ISubscriptionServices;
 import lombok.AllArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,54 +10,80 @@ import java.util.List;
 
 @RestController
 @AllArgsConstructor
-@RequestMapping("/subscriptions") // URL RESTful
+@RequestMapping("/subscriptions")
 public class SubscriptionController {
+
     @Autowired
     private ISubscriptionServices subscriptionServices;
 
-    // User statique avec ID 1
-    private static final User STATIC_USER = new User();
+    // 🔹 CRUD standard
 
-    // Bloc d'initialisation statique
-    static {
-        STATIC_USER.setId(1L);
-        // Vous pouvez ajouter d'autres propriétés si nécessaire
-        // STATIC_USER.setFullName("Utilisateur par défaut");
-        // STATIC_USER.setEmail("user@example.com");
-    }
-
-    //  Créer un abonnement
     @PostMapping
-    Subscription addSubscription(@RequestBody Subscription subscription){
-        // Assigner automatiquement le user statique
-        subscription.setUser(STATIC_USER);
+    public Subscription addSubscription(@RequestBody Subscription subscription){
+        if(subscription.getUser() == null) {
+            throw new IllegalArgumentException("L'utilisateur doit être défini !");
+        }
         return subscriptionServices.ajouterSubscription(subscription);
     }
 
-    // Lister tous les abonnements
     @GetMapping
-    List<Subscription> getSubscriptions(){
+    public List<Subscription> getSubscriptions(){
         return subscriptionServices.afficherSubscriptions();
     }
 
-    //  Récupérer un abonnement par ID
     @GetMapping("/{id}")
-    Subscription getSubscriptionById(@PathVariable("id") long idSubscription){
+    public Subscription getSubscriptionById(@PathVariable("id") long idSubscription){
         return subscriptionServices.afficherSubscriptionSelonID(idSubscription);
     }
 
-    //  Mettre à jour un abonnement
     @PutMapping("/{id}")
-    Subscription updateSubscription(@PathVariable Long id,@RequestBody Subscription subscription){
-        // Optionnel : forcer aussi le user statique dans la mise à jour
-        subscription.setUser(STATIC_USER);
+    public Subscription updateSubscription(@PathVariable Long id, @RequestBody Subscription subscription){
+        if(subscription.getUser() == null) {
+            throw new IllegalArgumentException("L'utilisateur doit être défini !");
+        }
         subscription.setIdSubscription(id);
         return subscriptionServices.modifierSubscription(subscription);
     }
 
-    //  Supprimer / Annuler un abonnement
     @DeleteMapping("/{id}")
-    void deleteSubscription(@PathVariable("id") long idSubscription){
+    public void deleteSubscription(@PathVariable("id") long idSubscription){
         subscriptionServices.supprimerSubscription(idSubscription);
+    }
+
+    // 🔹 Validation pour Angular via POST avec JWT
+    @PostMapping("/validate")
+    public ValidationResponse validateSubscription(@RequestBody ValidationRequest request) {
+        boolean canSubscribe = subscriptionServices.canSubscribe(request.getUserId(), request.getPlanId());
+        if (canSubscribe) {
+            return new ValidationResponse(true, "Abonnement valide");
+        } else {
+            return new ValidationResponse(false, "Vous avez déjà un abonnement actif !");
+        }
+    }
+
+    // 🔹 Classe pour récupérer le body du POST
+    public static class ValidationRequest {
+        private Long userId;
+        private Long planId;
+
+        public Long getUserId() { return userId; }
+        public void setUserId(Long userId) { this.userId = userId; }
+
+        public Long getPlanId() { return planId; }
+        public void setPlanId(Long planId) { this.planId = planId; }
+    }
+
+    // 🔹 Réponse de validation
+    public static class ValidationResponse {
+        private boolean valid;
+        private String message;
+
+        public ValidationResponse(boolean valid, String message) {
+            this.valid = valid;
+            this.message = message;
+        }
+
+        public boolean isValid() { return valid; }
+        public String getMessage() { return message; }
     }
 }
