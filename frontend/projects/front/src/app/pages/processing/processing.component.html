@@ -1,0 +1,102 @@
+<div class="processing-page">
+  <div class="processing-card">
+    <div class="processing-header">
+      <h1>Traitement des déchets</h1>
+      <p>
+        Gérez ici les lots collectés, indiquez le type de traitement appliqué
+        et la quantité produite après valorisation.
+      </p>
+    </div>
+
+    <div class="top-actions">
+      <a routerLink="/recyclage/dechets-assignes" class="action-btn secondary">
+        Déchets assignés
+      </a>
+      <a routerLink="/recyclage/collectes" class="action-btn primary">
+        Voir les collectes
+      </a>
+    </div>
+
+    <div *ngIf="loading" class="info-box">
+      Chargement des lots à traiter...
+    </div>
+
+    <div *ngIf="successMessage && !loading" class="message success">
+      {{ successMessage }}
+    </div>
+
+    <div *ngIf="errorMessage && !loading" class="message error">
+      {{ errorMessage }}
+    </div>
+
+    <div *ngIf="!loading && !errorMessage && processingLots.length === 0" class="empty-state">
+      <h3>Aucun lot à traiter</h3>
+      <p>Aucun déchet collecté n’est actuellement disponible pour le traitement.</p>
+    </div>
+
+    <div *ngIf="!loading && processingLots.length > 0" class="processing-list">
+      <div class="processing-item" *ngFor="let lot of processingLots">
+        <div class="processing-item-top">
+          <div>
+            <h3>Lot #{{ lot.id }}</h3>
+            <p class="lot-meta">
+              {{ lot.wasteType }} · {{ lot.quantity }} unité(s)
+            </p>
+          </div>
+
+          <span [class]="getStatusClass(lot.status)">
+            {{ lot.status }}
+          </span>
+        </div>
+
+        <div class="processing-details">
+          <div class="detail-box">
+            <span class="detail-label">Description</span>
+            <p>{{ lot.description || '-' }}</p>
+          </div>
+
+          <div class="detail-box">
+            <span class="detail-label">Raison du rejet</span>
+            <p>{{ lot.rejectionReason || '-' }}</p>
+          </div>
+
+          <div class="detail-box">
+            <span class="detail-label">Date de création</span>
+            <p>{{ lot.createdAt ? (lot.createdAt | date:'short') : '-' }}</p>
+          </div>
+
+          <div class="detail-box">
+            <span class="detail-label">Quantité actuelle</span>
+            <p>{{ lot.quantity }}</p>
+          </div>
+        </div>
+
+        <div class="processing-form">
+          <div class="form-group">
+            <label>Quantité produite</label>
+            <input
+              type="number"
+              [(ngModel)]="formData[lot.id!].outputQuantity"
+              placeholder="Ex: 12"
+            />
+          </div>
+
+          <div class="form-group">
+            <label>Type de traitement</label>
+            <input
+              type="text"
+              [(ngModel)]="formData[lot.id!].processType"
+              placeholder="Ex: COMPOST"
+            />
+          </div>
+
+          <div class="form-group action-group">
+            <button type="button" class="process-btn" (click)="submitProcessing(lot)">
+              Traiter ce lot
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

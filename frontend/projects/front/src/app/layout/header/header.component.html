@@ -43,6 +43,7 @@
                 <li><a routerLink="/home" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: true }">Home</a></li>
                 <li><a routerLink="/about" routerLinkActive="active-link">About</a></li>
                 <li><a routerLink="/shop" routerLinkActive="active-link">Shop</a></li>
+                <li><a routerLink="/recyclage" routerLinkActive="active-link">Recyclage</a></li>
                 <li><a routerLink="/contact" routerLinkActive="active-link">Contact</a></li>
                 <li *ngIf="!isAuthenticated()"><a routerLink="/sign-in" routerLinkActive="active-link">Sign In</a></li>
                 <li *ngIf="!isAuthenticated()"><a routerLink="/sign-up" routerLinkActive="active-link">Sign Up</a></li>
@@ -75,6 +76,7 @@
       <a routerLink="/home" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMobileMenu()">Home</a>
       <a routerLink="/about" routerLinkActive="active-link" (click)="closeMobileMenu()">About</a>
       <a routerLink="/shop" routerLinkActive="active-link" (click)="closeMobileMenu()">Shop</a>
+      <a routerLink="/recyclage" routerLinkActive="active-link" (click)="closeMobileMenu()">Recyclage</a>
       <a routerLink="/contact" routerLinkActive="active-link" (click)="closeMobileMenu()">Contact</a>
       <a *ngIf="!isAuthenticated()" routerLink="/sign-in" routerLinkActive="active-link" (click)="closeMobileMenu()">Sign In</a>
       <a *ngIf="!isAuthenticated()" routerLink="/sign-up" routerLinkActive="active-link" (click)="closeMobileMenu()">Sign Up</a>

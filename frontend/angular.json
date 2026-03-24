@@ -28,6 +28,11 @@
               {
                 "glob": "**/*",
                 "input": "projects/front/public"
+              },
+              {
+                "glob": "**/*",
+                "input": "projects/front/src/assets",
+                "output": "/assets/"
               }
             ],
             "styles": [

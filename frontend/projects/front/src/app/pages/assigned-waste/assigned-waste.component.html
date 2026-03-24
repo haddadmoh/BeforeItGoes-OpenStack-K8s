@@ -1,0 +1,90 @@
+<div class="assigned-page">
+  <div class="assigned-card">
+    <div class="assigned-header">
+      <h1>Déchets assignés</h1>
+      <p>
+        Consultez ici les lots affectés au partenaire de recyclage, avec leur état
+        actuel et les actions à entreprendre.
+      </p>
+    </div>
+
+    <div class="top-actions">
+      <a routerLink="/recyclage/collectes" class="action-btn primary">
+        Gérer les collectes
+      </a>
+      <a routerLink="/recyclage/traitement" class="action-btn secondary">
+        Voir le traitement
+      </a>
+    </div>
+
+    <div *ngIf="loading" class="info-box">
+      Chargement des déchets assignés...
+    </div>
+
+    <div *ngIf="errorMessage && !loading" class="message error">
+      {{ errorMessage }}
+    </div>
+
+    <div *ngIf="!loading && !errorMessage && filteredWasteLots.length === 0" class="empty-state">
+      <h3>Aucun déchet assigné</h3>
+      <p>Aucun lot n’est actuellement affecté à ce partenaire.</p>
+    </div>
+
+    <div *ngIf="!loading && !errorMessage && filteredWasteLots.length > 0" class="assigned-list">
+      <div class="assigned-item" *ngFor="let lot of filteredWasteLots">
+        <div class="assigned-item-top">
+          <div>
+            <h3>Lot #{{ lot.id }}</h3>
+            <p class="lot-meta">
+              {{ lot.wasteType }} · {{ lot.quantity }} unité(s)
+            </p>
+          </div>
+
+          <span [class]="getStatusClass(lot.status)">
+            {{ lot.status }}
+          </span>
+        </div>
+
+        <div class="assigned-details">
+          <div class="detail-box">
+            <span class="detail-label">Description</span>
+            <p>{{ lot.description || '-' }}</p>
+          </div>
+
+          <div class="detail-box">
+            <span class="detail-label">Raison du rejet</span>
+            <p>{{ lot.rejectionReason || '-' }}</p>
+          </div>
+
+          <div class="detail-box">
+            <span class="detail-label">Date de création</span>
+            <p>{{ lot.createdAt ? (lot.createdAt | date:'short') : '-' }}</p>
+          </div>
+
+          <div class="detail-box">
+            <span class="detail-label">Vendeur</span>
+            <p>{{ lot.vendor?.fullName || lot.vendor?.email || 'Vendor' }}</p>
+          </div>
+        </div>
+
+        <div class="item-actions">
+          <a
+            *ngIf="canCreateCollection(lot.status)"
+            routerLink="/recyclage/collectes"
+            class="action-btn primary small"
+          >
+            Créer / gérer collecte
+          </a>
+
+          <a
+            *ngIf="lot.status === 'COLLECTED' || lot.status === 'PROCESSING'"
+            routerLink="/recyclage/traitement"
+            class="action-btn secondary small"
+          >
+            Aller au traitement
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

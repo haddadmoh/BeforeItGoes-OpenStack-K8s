@@ -1,0 +1,67 @@
+<div class="waste-page">
+  <div class="waste-card">
+    <div class="waste-header">
+      <h1>Mes déchets</h1>
+      <p>
+        Retrouvez ici tous les lots que vous avez déclarés pour le recyclage
+        et suivez leur état d’avancement.
+      </p>
+    </div>
+
+    <div class="top-actions">
+      <a routerLink="/recyclage/declarer" class="action-btn primary">
+        Déclarer un nouveau déchet
+      </a>
+      <a routerLink="/recyclage/suivi" class="action-btn secondary">
+        Voir le suivi
+      </a>
+    </div>
+
+    <div *ngIf="loading" class="info-box">
+      Chargement des déchets...
+    </div>
+
+    <div *ngIf="errorMessage && !loading" class="message error">
+      {{ errorMessage }}
+    </div>
+
+    <div *ngIf="!loading && !errorMessage && wasteLots.length === 0" class="empty-state">
+      <h3>Aucun déchet déclaré</h3>
+      <p>Vous n’avez encore déclaré aucun lot à recycler.</p>
+      <a routerLink="/recyclage/declarer" class="action-btn primary">
+        Déclarer mon premier déchet
+      </a>
+    </div>
+
+    <div *ngIf="!loading && !errorMessage && wasteLots.length > 0" class="table-wrapper">
+      <table class="waste-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Type</th>
+            <th>Quantité</th>
+            <th>Description</th>
+            <th>Raison</th>
+            <th>Statut</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let lot of wasteLots">
+            <td>#{{ lot.id }}</td>
+            <td>{{ lot.wasteType }}</td>
+            <td>{{ lot.quantity }}</td>
+            <td>{{ lot.description || '-' }}</td>
+            <td>{{ lot.rejectionReason || '-' }}</td>
+            <td>
+              <span [class]="getStatusClass(lot.status)">
+                {{ lot.status }}
+              </span>
+            </td>
+            <td>{{ lot.createdAt ? (lot.createdAt | date:'short') : '-' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

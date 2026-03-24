@@ -1,0 +1,74 @@
+/* IMAGE */
+.centered-img {
+  display: block;
+  margin: 0 auto;
+}
+
+.recyclage-hero-img {
+  max-width: 420px;
+  width: 100%;
+}
+
+/* TITRES */
+.section-title {
+  font-size: 42px !important;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+
+/* STATS */
+.recyclage-stat-value {
+  font-size: 36px;
+  font-weight: 800;
+  color: var(--ltn__secondary-color);
+}
+
+/* CARDS */
+.ltn__product-item,
+.ltn__feature-item {
+  padding: 30px;
+  border: 1px solid #eee;
+  transition: 0.3s;
+  background: #fff;
+}
+
+.ltn__product-item:hover,
+.ltn__feature-item:hover {
+  box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+}
+
+/* BOUTONS FIX */
+.theme-btn-1,
+.theme-btn-1:focus,
+.theme-btn-1:active {
+  background: var(--ltn__secondary-color);
+  color: #fff !important;
+  border: none;
+}
+
+.theme-btn-1:hover {
+  background: #5da314;
+  color: #fff !important;
+}
+
+.btn-transparent {
+  border: 1px solid #ddd;
+}
+
+.btn-transparent:hover {
+  background: var(--ltn__secondary-color);
+  color: #fff !important;
+}
+
+/* SPACING */
+.mt-3 {
+  margin-top: 15px;
+}
+
+.mt-4 {
+  margin-top: 20px;
+}
+
+.mt-5 {
+  margin-top: 40px;
+}

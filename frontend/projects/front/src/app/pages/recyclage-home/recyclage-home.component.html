@@ -1,0 +1,125 @@
+<section class="ltn__slider-area ltn__slider-3 section-bg-1">
+  <div class="ltn__slide-item">
+    <div class="ltn__slide-item-inner text-center">
+      <div class="container">
+        <div class="row justify-content-center">
+
+          <!-- TEXTE -->
+          <div class="col-lg-8">
+            <div class="slide-item-info-inner">
+              <h6 class="slide-sub-title ltn__secondary-color">Recyclage Marketplace</h6>
+
+              <h1 class="slide-title">
+                Move products before they go to waste.
+              </h1>
+
+              <p>
+                BeforeItGoes permet de déclarer des produits non consommables,
+                d’organiser leur collecte et de suivre leur valorisation dans
+                une logique durable.
+              </p>
+
+              <div class="btn-wrapper mt-4">
+                <a routerLink="/recyclage/declarer" class="theme-btn-1 btn btn-effect-1 me-3">
+                  Déclarer un déchet
+                </a>
+
+                <a routerLink="/recyclage/mes-dechets" class="btn btn-transparent btn-effect-3">
+                  Voir mes déchets
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- IMAGE CENTREE -->
+          <div class="col-lg-12 mt-5 text-center">
+            <img src="assets/images/welcome.jpg" class="recyclage-hero-img centered-img" alt="Recyclage">
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 1 -->
+<section class="pt-115 pb-90">
+  <div class="container text-center">
+    <h1 class="section-title">A cleaner flow for surplus products</h1>
+    <p class="mt-3">
+      Une gestion intelligente des produits non consommables.
+    </p>
+  </div>
+</section>
+
+<!-- SECTION 2 -->
+<section class="pt-30 pb-70">
+  <div class="container text-center">
+    <h1 class="section-title">Impact du recyclage</h1>
+
+    <div class="row mt-5 justify-content-center">
+      <div class="col-lg-3 col-md-6" *ngFor="let stat of stats">
+        <div class="ltn__product-item text-center">
+          <h2 class="recyclage-stat-value">{{ stat.value }}</h2>
+          <p>{{ stat.label }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 3 -->
+<section class="pt-30 pb-70">
+  <div class="container text-center">
+    <h1 class="section-title">Pourquoi recycler</h1>
+
+    <div class="row mt-5">
+      <div class="col-lg-4 col-md-6" *ngFor="let item of benefits">
+        <div class="ltn__feature-item text-center">
+          <h3>{{ item.title }}</h3>
+          <p>{{ item.text }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 4 -->
+<section class="pt-30 pb-70">
+  <div class="container text-center">
+    <h1 class="section-title">Actions vendeur</h1>
+
+    <div class="row mt-5">
+      <div class="col-lg-4 col-md-6" *ngFor="let action of vendorActions">
+        <div class="ltn__product-item text-center">
+          <h3>{{ action.title }}</h3>
+          <p>{{ action.text }}</p>
+
+          <a [routerLink]="action.link" class="theme-btn-1 btn mt-3">
+            {{ action.button }}
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 5 -->
+<section class="pt-30 pb-115">
+  <div class="container text-center">
+    <h1 class="section-title">Espace partenaire</h1>
+
+    <div class="row mt-5">
+      <div class="col-lg-4 col-md-6" *ngFor="let action of partnerActions">
+        <div class="ltn__product-item text-center">
+          <h3>{{ action.title }}</h3>
+          <p>{{ action.text }}</p>
+
+          <a [routerLink]="action.link" class="theme-btn-1 btn mt-3">
+            {{ action.button }}
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

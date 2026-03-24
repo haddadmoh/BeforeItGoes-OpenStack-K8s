@@ -37,6 +37,51 @@ export const routes: Routes = [
           import('./pages/contact/contact.component').then((module) => module.ContactComponent),
       },
       {
+        path: 'recyclage',
+        loadComponent: () =>
+          import('./pages/recyclage-home/recyclage-home.component').then((module) => module.RecyclageHomeComponent,),
+      },
+      {
+  path: 'recyclage/declarer',
+  loadComponent: () =>
+    import('./pages/declare-waste/declare-waste.component').then((module) => module.DeclareWasteComponent,),
+},
+{
+  path: 'recyclage/mes-dechets',
+  loadComponent: () =>
+    import('./pages/my-waste-lots/my-waste-lots.component').then(
+      (module) => module.MyWasteLotsComponent,
+    ),
+},
+{
+  path: 'recyclage/suivi',
+  loadComponent: () =>
+    import('./pages/waste-tracking/waste-tracking.component').then(
+      (module) => module.WasteTrackingComponent,
+    ),
+},
+{
+  path: 'recyclage/dechets-assignes',
+  loadComponent: () =>
+    import('./pages/assigned-waste/assigned-waste.component').then(
+      (module) => module.AssignedWasteComponent,
+    ),
+},
+{
+  path: 'recyclage/collectes',
+  loadComponent: () =>
+    import('./pages/collections/collections.component').then(
+      (module) => module.CollectionsComponent,
+    ),
+},
+{
+  path: 'recyclage/traitement',
+  loadComponent: () =>
+    import('./pages/processing/processing.component').then(
+      (module) => module.ProcessingComponent,
+    ),
+},
+      {
         path: 'sign-in',
         canActivate: [guestGuard],
         loadComponent: () =>

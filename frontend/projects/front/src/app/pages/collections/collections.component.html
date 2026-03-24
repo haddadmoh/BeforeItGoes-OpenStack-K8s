@@ -1,0 +1,72 @@
+<div class="collections-page">
+  <div class="collections-card">
+    <div class="collections-header">
+      <h1>Collectes</h1>
+      <p>
+        Consultez ici les collectes liées aux déchets recyclables et suivez
+        leur état d’avancement.
+      </p>
+    </div>
+
+    <div class="top-actions">
+      <a routerLink="/recyclage/dechets-assignes" class="action-btn secondary">
+        Voir les déchets assignés
+      </a>
+      <a routerLink="/recyclage/traitement" class="action-btn primary">
+        Accéder au traitement
+      </a>
+    </div>
+
+    <div *ngIf="loading" class="info-box">
+      Chargement des collectes...
+    </div>
+
+    <div *ngIf="errorMessage && !loading" class="message error">
+      {{ errorMessage }}
+    </div>
+
+    <div *ngIf="!loading && !errorMessage && collections.length === 0" class="empty-state">
+      <h3>Aucune collecte disponible</h3>
+      <p>Aucune collecte n’a encore été enregistrée.</p>
+    </div>
+
+    <div *ngIf="!loading && !errorMessage && collections.length > 0" class="table-wrapper">
+      <table class="collections-table">
+        <thead>
+          <tr>
+            <th>ID collecte</th>
+            <th>Lot lié</th>
+            <th>Partenaire</th>
+            <th>Statut</th>
+            <th>Date collecte</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of collections">
+            <td>#{{ item.id }}</td>
+            <td>#{{ item.wasteLot?.id || '-' }}</td>
+            <td>
+              {{ item.recyclePartner?.fullName || item.recyclePartner?.email || 'Partenaire' }}
+            </td>
+            <td>
+              <span [class]="getStatusClass(item.status)">
+                {{ getStatusLabel(item.status) }}
+              </span>
+            </td>
+            <td>
+              {{ item.collectedAt ? (item.collectedAt | date:'short') : '-' }}
+            </td>
+            <td>
+              <div class="table-actions">
+                <a routerLink="/recyclage/traitement" class="mini-btn">
+                  Traitement
+                </a>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

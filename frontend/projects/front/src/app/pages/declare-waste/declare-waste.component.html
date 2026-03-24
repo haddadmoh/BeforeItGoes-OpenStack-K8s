@@ -1,0 +1,67 @@
+<div class="declare-page">
+  <div class="declare-card">
+    <div class="declare-header">
+      <h1>Déclarer un déchet</h1>
+      <p>
+        Enregistrez un lot non consommable afin qu’il soit pris en charge
+        dans le processus de recyclage de BeforeItGoes.
+      </p>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="declare-form">
+      <div class="form-grid two-columns">
+        <div class="form-group full-width">
+          <label>Type de déchet</label>
+          <select formControlName="wasteType">
+            <option value="ORGANIC_FOOD">Organic Food</option>
+            <option value="NON_ORGANIC">Non Organic</option>
+            <option value="OTHER">Other</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Quantité</label>
+          <input type="number" formControlName="quantity" placeholder="Entrez la quantité" />
+          <small *ngIf="quantity?.touched && quantity?.invalid">
+            La quantité est obligatoire et doit être supérieure à 0.
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label>Raison du rejet</label>
+          <input
+            type="text"
+            formControlName="rejectionReason"
+            placeholder="Produit abîmé, invendu..."
+          />
+        </div>
+
+        <div class="form-group full-width">
+          <label>Description</label>
+          <textarea
+            rows="5"
+            formControlName="description"
+            placeholder="Décrivez le lot à recycler"
+          ></textarea>
+          <small *ngIf="description?.touched && description?.invalid">
+            La description est obligatoire.
+          </small>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" [disabled]="loading">
+          {{ loading ? 'Envoi...' : 'Déclarer le déchet' }}
+        </button>
+      </div>
+
+      <div *ngIf="successMessage" class="message success">
+        {{ successMessage }}
+      </div>
+
+      <div *ngIf="errorMessage" class="message error">
+        {{ errorMessage }}
+      </div>
+    </form>
+  </div>
+</div>

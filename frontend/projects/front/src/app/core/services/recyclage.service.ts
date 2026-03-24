@@ -1,0 +1,67 @@
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { WasteLot } from '../models/waste-lot.model';
+import { CollectionModel } from '../models/collection.model';
+import { RecyclingRecord } from '../models/recycling-record.model';
+
+@Injectable({
+  providedIn: 'root',
+})
+export class RecyclageService {
+  private apiUrl = 'http://localhost:8089/backend/api';
+
+  constructor(private http: HttpClient) {}
+
+  createWasteLot(payload: WasteLot, vendorId: number): Observable<WasteLot> {
+    return this.http.post<WasteLot>(`${this.apiUrl}/waste-lots?vendorId=${vendorId}`, payload);
+  }
+
+  getAllWasteLots(): Observable<WasteLot[]> {
+    return this.http.get<WasteLot[]>(`${this.apiUrl}/waste-lots`);
+  }
+
+  getWasteLotById(id: number): Observable<WasteLot> {
+    return this.http.get<WasteLot>(`${this.apiUrl}/waste-lots/${id}`);
+  }
+
+  getWasteLotsByVendor(vendorId: number): Observable<WasteLot[]> {
+    return this.http.get<WasteLot[]>(`${this.apiUrl}/waste-lots/vendor/${vendorId}`);
+  }
+
+  assignPartner(wasteLotId: number, partnerId: number): Observable<WasteLot> {
+    return this.http.put<WasteLot>(
+      `${this.apiUrl}/waste-lots/${wasteLotId}/assign-partner/${partnerId}`,
+      {}
+    );
+  }
+
+  createCollection(wasteLotId: number, recyclePartnerId: number): Observable<CollectionModel> {
+    return this.http.post<CollectionModel>(
+      `${this.apiUrl}/collections?wasteLotId=${wasteLotId}&recyclePartnerId=${recyclePartnerId}`,
+      {}
+    );
+  }
+
+  getAllCollections(): Observable<CollectionModel[]> {
+    return this.http.get<CollectionModel[]>(`${this.apiUrl}/collections`);
+  }
+
+  updateCollectionStatus(collectionId: number, status: string): Observable<CollectionModel> {
+    return this.http.put<CollectionModel>(
+      `${this.apiUrl}/collections/${collectionId}/status?status=${status}`,
+      {}
+    );
+  }
+
+  processWaste(wasteLotId: number, outputQuantity: number, processType: string): Observable<RecyclingRecord> {
+    return this.http.post<RecyclingRecord>(
+      `${this.apiUrl}/recycling/process?wasteLotId=${wasteLotId}&outputQuantity=${outputQuantity}&processType=${processType}`,
+      {}
+    );
+  }
+
+  getRecyclingRecordByWasteLotId(wasteLotId: number): Observable<RecyclingRecord> {
+    return this.http.get<RecyclingRecord>(`${this.apiUrl}/recycling/waste-lot/${wasteLotId}`);
+  }
+}
