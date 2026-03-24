@@ -6,6 +6,8 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { UserDetailsResponseDto } from '../../core/models/user.model';
 import { UserApiService } from '../../core/services/user-api.service';
 
+type DetailField = { label: string; value: string | number | null | undefined };
+
 @Component({
   selector: 'app-user-details',
   imports: [CommonModule, RouterLink],
@@ -24,6 +26,101 @@ export class UserDetailsComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadUser();
+  }
+
+  get isClient(): boolean {
+    return this.user?.role === 'CLIENT';
+  }
+
+  get isVendor(): boolean {
+    return this.user?.role === 'VENDOR';
+  }
+
+  get isRecyclePartner(): boolean {
+    return this.user?.role === 'RECYCLE_PARTNER';
+  }
+
+  get heroTitle(): string {
+    if (this.isVendor) {
+      return 'Store Profile';
+    }
+
+    if (this.isRecyclePartner) {
+      return 'Recycle Partner Profile';
+    }
+
+    return 'Client Profile';
+  }
+
+  get profileInitial(): string {
+    const source = this.user?.fullName?.trim();
+    return source ? source.charAt(0).toUpperCase() : 'B';
+  }
+
+  get locationLabel(): string {
+    return [this.user?.address, this.user?.city, this.user?.postalCode].filter(Boolean).join(', ');
+  }
+
+  get generalFields(): DetailField[] {
+    if (!this.user) {
+      return [];
+    }
+
+    return [
+      { label: 'Full Name', value: this.user.fullName },
+      { label: 'Email', value: this.user.email },
+      { label: 'Role', value: this.user.role.replace('_', ' ') },
+      { label: 'Status', value: this.user.status },
+    ];
+  }
+
+  get contactFields(): DetailField[] {
+    if (!this.user) {
+      return [];
+    }
+
+    return [
+      { label: 'Phone', value: this.user.phone },
+      { label: 'Address', value: this.locationLabel },
+    ];
+  }
+
+  get roleFields(): DetailField[] {
+    if (!this.user) {
+      return [];
+    }
+
+    if (this.isVendor) {
+      return [
+        { label: 'Opening Time', value: this.user.openingTime },
+        { label: 'Closing Time', value: this.user.closingTime },
+        { label: 'Description', value: this.user.description },
+      ];
+    }
+
+    if (this.isRecyclePartner) {
+      return [
+        { label: 'Opening Time', value: this.user.openingTime },
+        { label: 'Closing Time', value: this.user.closingTime },
+        { label: 'Description', value: this.user.description },
+      ];
+    }
+
+    return [];
+  }
+
+  get metadataFields(): DetailField[] {
+    if (!this.user) {
+      return [];
+    }
+
+    return [
+      { label: 'Created At', value: this.formatDate(this.user.createdAt) },
+      { label: 'Updated At', value: this.formatDate(this.user.updatedAt) },
+      { label: 'Blocked At', value: this.formatDate(this.user.blockedAt) },
+      { label: 'Last Login', value: this.formatDate(this.user.lastLoginAt) },
+      { label: 'Failed Login Attempts', value: this.user.failedLoginAttempts },
+    ];
   }
 
   blockUser(): void {
@@ -64,6 +161,23 @@ export class UserDetailsComponent implements OnInit {
     });
   }
 
+  displayValue(value: string | number | null | undefined, fallback = 'Not available'): string {
+    if (typeof value === 'number') {
+      return String(value);
+    }
+
+    const normalized = value?.trim();
+    return normalized ? normalized : fallback;
+  }
+
+  get formattedSchedule(): string | null {
+    if (!this.user?.openingTime || !this.user?.closingTime) {
+      return null;
+    }
+
+    return `${this.user.openingTime} - ${this.user.closingTime}`;
+  }
+
   private loadUser(): void {
     const userId = Number(this.route.snapshot.paramMap.get('id'));
     this.isLoading = true;
@@ -79,6 +193,15 @@ export class UserDetailsComponent implements OnInit {
         this.isLoading = false;
       },
     });
+  }
+
+  private formatDate(value: string | null): string | null {
+    if (!value) {
+      return null;
+    }
+
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? null : date.toLocaleString();
   }
 
   private extractErrorMessage(error: unknown, fallback: string): string {

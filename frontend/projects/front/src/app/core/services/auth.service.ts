@@ -54,6 +54,10 @@ export class AuthService {
     return this.http.post<SignUpResponseDto>(`${this.authUrl}/signup`, payload);
   }
 
+  signUpWithFile(payload: SignUpRequestDto, photo: File | null): Observable<SignUpResponseDto> {
+    return this.http.post<SignUpResponseDto>(`${this.authUrl}/signup`, this.buildSignUpFormData(payload, photo));
+  }
+
   getRecaptchaConfig(): Observable<RecaptchaConfigResponseDto> {
     return this.http.get<RecaptchaConfigResponseDto>(`${this.authUrl}/recaptcha-config`);
   }
@@ -103,6 +107,12 @@ export class AuthService {
 
   updateProfile(payload: UserProfileUpdateRequestDto): Observable<UserProfileResponseDto> {
     return this.http.put<UserProfileResponseDto>(this.profileUrl, payload).pipe(
+      tap((profile) => this.mergeProfile(profile)),
+    );
+  }
+
+  updateProfileWithFile(payload: UserProfileUpdateRequestDto, photo: File | null): Observable<UserProfileResponseDto> {
+    return this.http.put<UserProfileResponseDto>(this.profileUrl, this.buildProfileFormData(payload, photo)).pipe(
       tap((profile) => this.mergeProfile(profile)),
     );
   }
@@ -254,5 +264,48 @@ export class AuthService {
     } catch {
       return null;
     }
+  }
+
+  private buildSignUpFormData(payload: SignUpRequestDto, photo: File | null): FormData {
+    const formData = new FormData();
+    formData.set('fullName', payload.fullName);
+    formData.set('email', payload.email);
+    formData.set('phone', payload.phone ?? '');
+    formData.set('address', payload.address ?? '');
+    formData.set('city', payload.city ?? '');
+    formData.set('postalCode', payload.postalCode ?? '');
+    formData.set('openingTime', payload.openingTime ?? '');
+    formData.set('closingTime', payload.closingTime ?? '');
+    formData.set('description', payload.description ?? '');
+    formData.set('recaptchaToken', payload.recaptchaToken);
+    formData.set('role', payload.role);
+    formData.set('password', payload.password);
+    formData.set('confirmPassword', payload.confirmPassword);
+
+    if (photo) {
+      formData.set('photo', photo);
+    }
+
+    return formData;
+  }
+
+  private buildProfileFormData(payload: UserProfileUpdateRequestDto, photo: File | null): FormData {
+    const formData = new FormData();
+    formData.set('fullName', payload.fullName);
+    formData.set('email', payload.email);
+    formData.set('phone', payload.phone ?? '');
+    formData.set('address', payload.address ?? '');
+    formData.set('city', payload.city ?? '');
+    formData.set('postalCode', payload.postalCode ?? '');
+    formData.set('openingTime', payload.openingTime ?? '');
+    formData.set('closingTime', payload.closingTime ?? '');
+    formData.set('description', payload.description ?? '');
+    formData.set('photoUrl', payload.photoUrl ?? '');
+
+    if (photo) {
+      formData.set('photo', photo);
+    }
+
+    return formData;
   }
 }

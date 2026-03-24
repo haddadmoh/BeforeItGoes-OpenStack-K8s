@@ -36,6 +36,10 @@ export interface UserDetailsResponseDto {
   address: string | null;
   city: string | null;
   postalCode: string | null;
+  openingTime: string | null;
+  closingTime: string | null;
+  description: string | null;
+  photoUrl: string | null;
   role: UserRole;
   status: UserStatus;
   failedLoginAttempts: number;

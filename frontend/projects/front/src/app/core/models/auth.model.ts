@@ -26,6 +26,9 @@ export interface SignUpRequestDto {
   address?: string | null;
   city?: string | null;
   postalCode?: string | null;
+  openingTime?: string | null;
+  closingTime?: string | null;
+  description?: string | null;
   recaptchaToken: string;
   role: AccountType;
   password: string;
@@ -53,6 +56,10 @@ export interface UserProfileResponseDto {
   address: string | null;
   city: string | null;
   postalCode: string | null;
+  openingTime: string | null;
+  closingTime: string | null;
+  description: string | null;
+  photoUrl: string | null;
   role: UserRole;
   status: UserStatus;
   hasLocalPassword: boolean;
@@ -83,6 +90,10 @@ export interface UserProfileUpdateRequestDto {
   address?: string | null;
   city?: string | null;
   postalCode?: string | null;
+  openingTime?: string | null;
+  closingTime?: string | null;
+  description?: string | null;
+  photoUrl?: string | null;
 }
 
 export interface ChangePasswordRequestDto {

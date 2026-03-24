@@ -102,6 +102,11 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, "External authentication failed", exception.getMessage(), null, null);
     }
 
+    @ExceptionHandler(FileStorageException.class)
+    public ResponseEntity<ApiErrorResponse> handleFileStorage(FileStorageException exception) {
+        return build(HttpStatus.BAD_REQUEST, "File upload failed", exception.getMessage(), null, null);
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ApiErrorResponse> handleIllegalArgument(IllegalArgumentException exception) {
         return build(HttpStatus.BAD_REQUEST, "Bad request", exception.getMessage(), null, null);

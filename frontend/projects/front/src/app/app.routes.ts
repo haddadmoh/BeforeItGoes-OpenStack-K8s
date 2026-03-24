@@ -32,6 +32,13 @@ export const routes: Routes = [
           import('./pages/shop/shop.component').then((module) => module.ShopComponent),
       },
       {
+        path: 'recycle-partners',
+        loadComponent: () =>
+          import('./pages/recycle-partners/recycle-partners.component').then(
+            (module) => module.RecyclePartnersComponent,
+          ),
+      },
+      {
         path: 'contact',
         loadComponent: () =>
           import('./pages/contact/contact.component').then((module) => module.ContactComponent),

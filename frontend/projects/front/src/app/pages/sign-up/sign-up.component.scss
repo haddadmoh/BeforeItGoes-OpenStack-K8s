@@ -4,9 +4,9 @@
 
 .auth-card {
   background: #fff;
-  border-radius: 24px;
+  border-radius: 28px;
   box-shadow: 0 24px 60px rgb(7 28 31 / 10%);
-  padding: 40px 32px;
+  padding: 42px 34px;
 }
 
 .auth-grid {
@@ -20,20 +20,55 @@
   gap: 8px;
 }
 
+.auth-field label {
+  color: #163432;
+  font-weight: 700;
+}
+
 .auth-field--full,
 .auth-actions {
   grid-column: 1 / -1;
 }
 
-.auth-field input:not([type='radio']) {
+.auth-field input:not([type='radio']),
+.auth-field textarea {
   border: 1px solid #d8e2dc;
   border-radius: 14px;
   min-height: 52px;
   padding: 0 16px;
 }
 
+.auth-field textarea {
+  min-height: 148px;
+  padding: 14px 16px;
+  resize: vertical;
+}
+
 .auth-field small {
   color: #c0392b;
+}
+
+.auth-role-banner {
+  background: linear-gradient(135deg, #f7fbf8 0%, #eef8f3 100%);
+  border: 1px solid #d6e9dd;
+  border-radius: 22px;
+  display: grid;
+  gap: 8px;
+  padding: 20px 22px;
+}
+
+.auth-role-banner--business {
+  background: linear-gradient(135deg, #fefbf3 0%, #eef8f3 100%);
+}
+
+.auth-role-banner h3,
+.auth-role-banner p {
+  margin: 0;
+}
+
+.auth-role-banner p {
+  color: #5f7472;
+  line-height: 1.7;
 }
 
 .account-type-grid {
@@ -45,11 +80,11 @@
 .account-type-card {
   background: #f8fbf8;
   border: 1px solid #d8e2dc;
-  border-radius: 18px;
+  border-radius: 20px;
   cursor: pointer;
   display: grid;
   gap: 6px;
-  min-height: 132px;
+  min-height: 140px;
   padding: 18px;
   transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
@@ -99,10 +134,7 @@
     padding: 28px 20px;
   }
 
-  .auth-grid {
-    grid-template-columns: 1fr;
-  }
-
+  .auth-grid,
   .account-type-grid {
     grid-template-columns: 1fr;
   }

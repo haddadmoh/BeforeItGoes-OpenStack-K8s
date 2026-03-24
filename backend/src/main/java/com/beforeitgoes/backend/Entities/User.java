@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 @Entity
 @Table(name = "users")
@@ -42,6 +43,21 @@ public class User {
 
     @Column
     private String postalCode;
+
+    @Column(length = 255)
+    private String openingHours;
+
+    @Column
+    private LocalTime openingTime;
+
+    @Column
+    private LocalTime closingTime;
+
+    @Column(length = 1500)
+    private String description;
+
+    @Column(length = 500)
+    private String photoUrl;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

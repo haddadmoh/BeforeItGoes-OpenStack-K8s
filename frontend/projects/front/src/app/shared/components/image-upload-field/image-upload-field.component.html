@@ -1,0 +1,51 @@
+<div class="image-upload-field">
+  <div class="image-upload-field__head">
+    <label>{{ label }}</label>
+    <span>{{ hint }}</span>
+  </div>
+
+  <input
+    #fileInput
+    class="image-upload-field__input"
+    type="file"
+    accept="image/png,image/jpeg,image/webp"
+    (change)="handleFileInput($event)"
+  />
+
+  <button
+    class="image-upload-field__dropzone"
+    type="button"
+    [class.is-dragging]="isDragging"
+    [disabled]="isBusy"
+    (click)="openFilePicker()"
+    (dragover)="handleDragOver($event)"
+    (dragleave)="handleDragLeave($event)"
+    (drop)="handleDrop($event)"
+  >
+    <ng-container *ngIf="previewUrl; else emptyState">
+      <img [src]="previewUrl" [alt]="previewAlt" class="image-upload-field__preview" />
+    </ng-container>
+
+    <ng-template #emptyState>
+      <div class="image-upload-field__placeholder">
+        <strong>{{ emptyTitle }}</strong>
+        <span>{{ emptyDescription }}</span>
+      </div>
+    </ng-template>
+  </button>
+
+  <div class="image-upload-field__actions">
+    <button class="image-upload-field__action image-upload-field__action--primary" type="button" [disabled]="isBusy" (click)="openFilePicker()">
+      {{ buttonLabel }}
+    </button>
+    <button
+      *ngIf="previewUrl"
+      class="image-upload-field__action image-upload-field__action--ghost"
+      type="button"
+      [disabled]="isBusy"
+      (click)="clearSelection()"
+    >
+      Remove selection
+    </button>
+  </div>
+</div>
