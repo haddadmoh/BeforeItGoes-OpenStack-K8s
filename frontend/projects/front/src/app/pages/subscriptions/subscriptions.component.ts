@@ -22,15 +22,14 @@ export class SubscriptionsComponent implements OnInit {
 
   plans: SubscriptionPlan[] = [];
   isLoading = true;
+  buttonLoading = false;
 
   currentUserId: number | null = null;
   userHasActiveSubscription = false;
 
   private stripePromise: Promise<Stripe | null>;
   private card: StripeCardElement | null = null;
-
   cardReady = false;
-  buttonLoading = false;
 
   @ViewChild('cardElementContainer', { static: true })
   cardElementContainer!: ElementRef;
@@ -60,7 +59,6 @@ export class SubscriptionsComponent implements OnInit {
     if (!stripe) return;
 
     const elements = stripe.elements();
-
     this.card = elements.create('card');
 
     this.card.on('ready', () => {
@@ -78,60 +76,44 @@ export class SubscriptionsComponent implements OnInit {
       return;
     }
 
-    if (!this.card || !this.cardReady) {
-      alert("Le formulaire n'est pas prêt !");
-      return;
-    }
+    
 
     try {
       this.buttonLoading = true;
 
-      // 1. validation backend
-      const validation = await this.subscriptionService
-        .validateSubscription(this.currentUserId, plan.idSubscriptionPlan!)
-        .toPromise();
+      // 🔹 1️⃣ Validation backend (userId déjà récupéré via JWT)
+      this.subscriptionService.validateSubscription(plan.idSubscriptionPlan!)
+        .subscribe({
+          next: async (validation) => {
+            if (!validation?.valid) {
+              alert(validation?.message || "Vous avez déjà un abonnement actif !");
+              this.buttonLoading = false;
+              return;
+            }
 
-      if (!validation.valid) {
-        alert(validation.message);
-        return;
-      }
+            // 🔹 2️⃣ Stripe Checkout Session
+            const paymentIntent = await this.paymentService.createPaymentIntent(plan.idSubscriptionPlan!).toPromise();
+            const stripe = await this.stripePromise;
+            if (!stripe) throw new Error("Stripe non chargé");
 
-      // 2. PaymentIntent
-      const paymentIntent = await this.paymentService
-        .createPaymentIntent(plan.idSubscriptionPlan!)
-        .toPromise();
-
-      const stripe = await this.stripePromise;
-      if (!stripe) throw new Error("Stripe non chargé");
-
-      // 3. Paiement
-      const result = await stripe.confirmCardPayment(paymentIntent.clientSecret, {
-        payment_method: {
-          card: this.card,
-          billing_details: {
-            name: this.authService.session()?.fullName || 'Client'
+            // 🔹 3️⃣ Redirection vers Stripe Checkout
+            if (paymentIntent?.url) {
+              window.location.href = paymentIntent.url;
+            } else {
+              alert("Erreur lors de la création du paiement");
+              this.buttonLoading = false;
+            }
+          },
+          error: (err) => {
+            console.error(err);
+            alert("Erreur de validation d'abonnement");
+            this.buttonLoading = false;
           }
-        }
-      });
-
-      if (result.error) {
-        alert("Erreur paiement: " + result.error.message);
-        return;
-      }
-
-      // 4. Création abonnement
-      await this.subscriptionService
-        .create(this.currentUserId, plan.idSubscriptionPlan!)
-        .toPromise();
-
-      this.userHasActiveSubscription = true;
-
-      alert("✅ Abonnement réussi : " + plan.name);
+        });
 
     } catch (err: any) {
       console.error(err);
       alert("Erreur : " + err.message);
-    } finally {
       this.buttonLoading = false;
     }
   }

@@ -16,24 +16,13 @@
     Chargement...
   </div>
 
-  <!-- 🔥 CardElement GLOBAL (UNE SEULE FOIS) -->
-  <div class="row justify-content-center mb-4">
-    <div class="col-md-6">
-      <div #cardElementContainer
-           style="padding: 12px; border: 1px solid #ccc; border-radius: 8px;">
-      </div>
-    </div>
-  </div>
-
   <!-- Plans -->
   <div class="row">
     <div class="col-xl-4 col-lg-4 col-sm-6 mb-4" *ngFor="let plan of plans">
       <div class="ltn__product-item text-center h-100 shadow">
         <div class="product-info p-3">
 
-          <h2>
-            💎 {{ plan.name }}
-          </h2>
+          <h2>💎 {{ plan.name }}</h2>
 
           <p>{{ plan.description }}</p>
           <h3>{{ plan.price }} TND</h3>
@@ -41,7 +30,7 @@
 
           <button
             (click)="subscribe(plan)"
-            [disabled]="!cardReady || buttonLoading"
+            [disabled]="buttonLoading"
             class="btn btn-primary w-100"
           >
             <span *ngIf="!buttonLoading">S’abonner</span>

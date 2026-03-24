@@ -13,8 +13,8 @@ export class PaymentService {
   private readonly http = inject(HttpClient);
   private readonly authService = inject(AuthService);
 
-  // URL du backend pour les paiements
-  private readonly apiUrl = `${environment.apiBaseUrl}/payments`;
+  // 🔹 URL du backend pour Stripe Checkout Session
+  private readonly apiUrl = `${environment.apiBaseUrl}/subscriptions`;
 
   /**
    * 🔹 Génère les headers avec JWT si l'utilisateur est connecté
@@ -23,7 +23,6 @@ export class PaymentService {
     const token = this.authService.session()?.token;
 
     if (!token) {
-      // Si pas de token, on lève une erreur pour forcer la connexion
       throw new Error("Vous devez être connecté pour effectuer un paiement !");
     }
 
@@ -36,14 +35,14 @@ export class PaymentService {
   }
 
   /**
-   * 🔹 Crée un PaymentIntent côté backend (Stripe)
+   * 🔹 Crée une session Stripe Checkout côté backend
+   * Le backend renvoie { url: string } correspondant à l'URL de la session Stripe
    */
- createPaymentIntent(planId: number): Observable<any> {
-   console.log('JWT envoyé au backend :', this.authService.session()?.token);
-  return this.http.post<any>(
-    `${this.apiUrl}/create-payment-intent`,
-    { planId }, // JSON body
-    this.getAuthHeaders() // JWT header
-  );
-}
+  createPaymentIntent(planId: number): Observable<{ url: string }> {
+    return this.http.post<{ url: string }>(
+      `${this.apiUrl}/confirm-checkout`,
+      { planId },
+      this.getAuthHeaders()
+    );
+  }
 }
