@@ -1,6 +1,7 @@
 package com.beforeitgoes.backend.Controllers.Abonnement;
 
 import com.beforeitgoes.backend.Entities.Abonnement.Subscription;
+import com.beforeitgoes.backend.Entities.Role;
 import com.beforeitgoes.backend.Entities.User;
 import com.beforeitgoes.backend.Repositories.UserRepository;
 import com.beforeitgoes.backend.Services.Abonnement.ISubscriptionServices;
@@ -47,7 +48,7 @@ public class SubscriptionController {
         subscriptionServices.supprimerSubscription(idSubscription);
     }
 
-    // 🔹 Validation (JWT)
+    // 🔹 Validation d’abonnement pour un utilisateur connecté (JWT)
     @PostMapping("/validate")
     public ValidationResponse validateSubscription(@RequestBody ValidationRequest request) {
         User currentUser = getCurrentUser();
@@ -57,7 +58,7 @@ public class SubscriptionController {
                 : new ValidationResponse(false, "Vous avez déjà un abonnement actif !");
     }
 
-    // 🔹 Stripe Checkout
+    // 🔹 Stripe Checkout : création de la session
     @PostMapping("/confirm-checkout")
     public Map<String, String> confirmCheckout(@RequestBody CheckoutRequest request) {
         User currentUser = getCurrentUser();
@@ -65,7 +66,26 @@ public class SubscriptionController {
         return Map.of("url", checkoutUrl);
     }
 
-    // 🔹 Helper pour récupérer le user connecté via JWT
+    // 🔹 Création d’un abonnement après paiement réussi Stripe
+    @PostMapping("/create-after-checkout")
+    public Subscription createAfterCheckout(@RequestBody CheckoutCompleteRequest request) {
+        User currentUser = getCurrentUser();
+        return subscriptionServices.createSubscriptionAfterCheckout(currentUser, request.getPlanId());
+    }
+    @GetMapping("/user/{userId}")
+    public List<Subscription> getSubscriptionsByUser(@PathVariable Long userId) {
+        // Récupère l'utilisateur connecté via JWT
+        User currentUser = getCurrentUser();
+
+        // Vérifie si l'utilisateur connecté est le même que userId OU est admin
+        if (!currentUser.getId().equals(userId) && currentUser.getRole() != Role.ADMIN) {
+            throw new RuntimeException("Accès interdit");
+        }
+
+        // Retourne la liste des abonnements pour l'utilisateur demandé
+        return subscriptionServices.afficherSubscriptionsParUser(userId);
+    }
+    // 🔹 Helper pour récupérer l’utilisateur connecté via JWT
     private User getCurrentUser() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         String email = auth.getName();
@@ -74,6 +94,7 @@ public class SubscriptionController {
     }
 
     // 🔹 Classes request/response
+
     public static class ValidationRequest {
         private Long planId;
         public Long getPlanId() { return planId; }
@@ -83,12 +104,21 @@ public class SubscriptionController {
     public static class ValidationResponse {
         private boolean valid;
         private String message;
-        public ValidationResponse(boolean valid, String message) { this.valid = valid; this.message = message; }
+        public ValidationResponse(boolean valid, String message) {
+            this.valid = valid;
+            this.message = message;
+        }
         public boolean isValid() { return valid; }
         public String getMessage() { return message; }
     }
 
     public static class CheckoutRequest {
+        private Long planId;
+        public Long getPlanId() { return planId; }
+        public void setPlanId(Long planId) { this.planId = planId; }
+    }
+
+    public static class CheckoutCompleteRequest {
         private Long planId;
         public Long getPlanId() { return planId; }
         public void setPlanId(Long planId) { this.planId = planId; }

@@ -7,7 +7,11 @@
     <h1 class="page-title">Les Plans d'abonnement disponibles</h1>
   </div>
 </section>
-
+ <div class="text-center mb-4">
+    <button class="btn btn-primary w-50" [routerLink]="['/my-subscription']">
+      Voir mon abonnement actif
+    </button>
+  </div>
 <div class="container mt-4">
   <h2 class="text-center mb-4">Choisissez votre abonnement</h2>
 
@@ -15,6 +19,8 @@
   <div *ngIf="isLoading" class="text-center mb-4">
     Chargement...
   </div>
+
+
 
   <!-- Plans -->
   <div class="row">

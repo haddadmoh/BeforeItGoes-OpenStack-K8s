@@ -72,7 +72,10 @@ public class SubscriptionServiceImp implements ISubscriptionServices {
         return subscriptionRepository.findById(idSubscription)
                 .orElseThrow(() -> new RuntimeException("Subscription non trouvée avec l'ID: " + idSubscription));
     }
-
+    @Override
+    public List<Subscription> afficherSubscriptionsParUser(Long userId) {
+        return subscriptionRepository.findByUser_Id(userId);
+    }
     @Override
     public Subscription modifierSubscription(Subscription subscription) {
         Subscription existing = subscriptionRepository.findById(subscription.getIdSubscription())

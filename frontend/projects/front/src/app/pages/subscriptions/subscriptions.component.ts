@@ -1,120 +1,92 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject, ElementRef, ViewChild } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { SubscriptionPlan, SubscriptionPlanService } from '../../core/services/subscription-plan.service';
-import { SubscriptionService } from '../../core/services/subscription.service';
-import { PaymentService } from '../../core/services/payment.service';
+import { SubscriptionService, Subscription } from '../../core/services/subscription.service';
 import { AuthService } from '../../core/services/auth.service';
-import { loadStripe, Stripe, StripeCardElement } from '@stripe/stripe-js';
+import { Router, RouterModule } from '@angular/router';
 
 @Component({
   selector: 'app-subscriptions',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterModule],
   templateUrl: './subscriptions.component.html',
-  styleUrls: ['./subscriptions.component.scss'],
+  styleUrls: ['./subscriptions.component.scss'], // corrigé
 })
 export class SubscriptionsComponent implements OnInit {
 
   private planService = inject(SubscriptionPlanService);
   private subscriptionService = inject(SubscriptionService);
-  private paymentService = inject(PaymentService);
   private authService = inject(AuthService);
+  private router = inject(Router);
 
   plans: SubscriptionPlan[] = [];
   isLoading = true;
   buttonLoading = false;
-
-  currentUserId: number | null = null;
-  userHasActiveSubscription = false;
-
-  private stripePromise: Promise<Stripe | null>;
-  private card: StripeCardElement | null = null;
-  cardReady = false;
-
-  @ViewChild('cardElementContainer', { static: true })
-  cardElementContainer!: ElementRef;
-
-  constructor() {
-    this.stripePromise = loadStripe('pk_test_51QyZf8GC5kHdZarF98pnk5wvi0Mnde4kvLjwLvk526pSpu2CI2RselI8Dxy0UbaPWJJmtaMJjK4T6AOevVosC8C900VJHKXZ6K');
-  }
+  activeSubscription: Subscription | null = null; // abonnement actif du user
 
   ngOnInit(): void {
-    this.currentUserId = this.authService.session()?.userId ?? null;
+    // 🔹 1️⃣ Récupération de l’abonnement actif
+    this.subscriptionService.getActiveSubscription().subscribe({
+      next: (sub) => this.activeSubscription = sub,
+      error: (err) => console.error("Erreur récupération abonnement actif:", err)
+    });
 
+    // 🔹 2️⃣ Récupération des plans
     this.planService.getAll().subscribe({
-      next: async (data) => {
+      next: (data) => {
         this.plans = data.filter(p => p.status === 'ACTIVE');
-        await this.initStripeCard();
         this.isLoading = false;
       },
       error: () => {
-        this.isLoading = false;
         alert("Erreur chargement plans");
+        this.isLoading = false;
       }
     });
   }
 
-  private async initStripeCard() {
-    const stripe = await this.stripePromise;
-    if (!stripe) return;
-
-    const elements = stripe.elements();
-    this.card = elements.create('card');
-
-    this.card.on('ready', () => {
-      console.log('✅ Card prêt');
-      this.cardReady = true;
-    });
-
-    this.card.mount(this.cardElementContainer.nativeElement);
-  }
-
-  async subscribe(plan: SubscriptionPlan) {
-
-    if (!this.currentUserId || !this.authService.session()?.token) {
+  subscribe(plan: SubscriptionPlan) {
+    if (!this.authService.session()?.token) {
       alert("Connecte-toi !");
       return;
     }
 
-    
-
-    try {
-      this.buttonLoading = true;
-
-      // 🔹 1️⃣ Validation backend (userId déjà récupéré via JWT)
-      this.subscriptionService.validateSubscription(plan.idSubscriptionPlan!)
-        .subscribe({
-          next: async (validation) => {
-            if (!validation?.valid) {
-              alert(validation?.message || "Vous avez déjà un abonnement actif !");
-              this.buttonLoading = false;
-              return;
-            }
-
-            // 🔹 2️⃣ Stripe Checkout Session
-            const paymentIntent = await this.paymentService.createPaymentIntent(plan.idSubscriptionPlan!).toPromise();
-            const stripe = await this.stripePromise;
-            if (!stripe) throw new Error("Stripe non chargé");
-
-            // 🔹 3️⃣ Redirection vers Stripe Checkout
-            if (paymentIntent?.url) {
-              window.location.href = paymentIntent.url;
-            } else {
-              alert("Erreur lors de la création du paiement");
-              this.buttonLoading = false;
-            }
-          },
-          error: (err) => {
-            console.error(err);
-            alert("Erreur de validation d'abonnement");
-            this.buttonLoading = false;
-          }
-        });
-
-    } catch (err: any) {
-      console.error(err);
-      alert("Erreur : " + err.message);
-      this.buttonLoading = false;
+    // 🔹 Si un abonnement actif existe
+    if (this.activeSubscription) {
+      alert("Vous avez déjà un abonnement actif. Vous ne pouvez pas souscrire à un nouveau plan.");
+      return;
     }
+
+    this.buttonLoading = true;
+
+    // 🔹 1️⃣ Validation
+    this.subscriptionService.validateSubscription(plan.idSubscriptionPlan!)
+      .subscribe({
+        next: (validation) => {
+          if (!validation.valid) {
+            alert(validation.message);
+            this.buttonLoading = false;
+            return;
+          }
+
+          // 🔹 2️⃣ Stripe Checkout
+          this.subscriptionService.createCheckoutSession(plan.idSubscriptionPlan!)
+            .subscribe({
+              next: (res) => window.location.href = res.url,
+              error: () => {
+                alert("Erreur paiement");
+                this.buttonLoading = false;
+              }
+            });
+        },
+        error: () => {
+          alert("Erreur validation");
+          this.buttonLoading = false;
+        }
+      });
+  }
+
+  // 🔹 Bouton pour aller à la page de l’abonnement actif
+  goToSubscription() {
+    this.router.navigate(['/my-subscription']);
   }
 }

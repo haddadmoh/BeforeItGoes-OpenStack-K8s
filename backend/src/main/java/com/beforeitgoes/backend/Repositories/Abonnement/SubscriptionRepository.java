@@ -11,5 +11,7 @@ import java.util.List;
 public interface SubscriptionRepository extends JpaRepository<Subscription,Long> {
     List<Subscription> findByUserIdAndSubscriptionPlan_IdSubscriptionPlanAndStatus(
             Long userId, Long idSubscriptionPlan, SubscriptionStatus status);
+
+    List<Subscription> findByUser_Id(Long userId);
 }
 

@@ -2,20 +2,21 @@
 .container {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 0 15px;
+  padding: 2rem 20px; /* padding horizontal et vertical conservé */
 }
 
 /* Breadcrumb / Header */
 .ltn__breadcrumb-area {
-  padding: 100px 0 60px;
+  padding: 120px 0 80px; /* plus d’espace en haut et en bas */
   position: relative;
   background-size: cover;
   background-position: center;
   color: #fff;
+  margin-bottom: 3rem; /* espace après le breadcrumb */
 }
 
 .ltn__breadcrumb-inner h1.page-title {
-  font-size: 2.5rem;
+  font-size: 2.8rem;
   font-weight: 700;
   color: #095825;
   margin: 0;
@@ -23,9 +24,21 @@
 
 @media (max-width: 768px) {
   .ltn__breadcrumb-inner h1.page-title {
-    font-size: 2rem;
+    font-size: 2.2rem;
     text-align: center;
   }
+}
+
+/* Bouton “Voir mon abonnement actif” */
+.container .btn-primary.w-50 {
+  max-width: 350px;
+  margin: 2rem auto; /* plus d’espace vertical */
+  display: inline-block;
+}
+
+/* Section abonnements / titres */
+h2.text-center {
+  margin-bottom: 2.5rem; /* espace avant les cartes */
 }
 
 /* Section abonnements / cartes */
@@ -35,15 +48,16 @@
   background: #fff;
   border: none;
   transition: transform 0.3s, box-shadow 0.3s;
+  margin-bottom: 2.5rem; /* plus d’espace entre les cartes */
 }
 
 .ltn__product-item:hover {
   transform: translateY(-10px);
-  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
 }
 
 .ltn__product-item .product-info {
-  padding: 2rem 1.5rem;
+  padding: 2.5rem 2rem; /* padding interne conservé */
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -51,29 +65,31 @@
 }
 
 .ltn__product-item h2.product-title {
-  font-size: 1.7rem;
+  font-size: 1.8rem;
   font-weight: 700;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.8rem;
   color: #333;
 }
 
 .ltn__product-item p {
   color: #666;
-  font-size: 0.95rem;
+  font-size: 1rem;
+  margin-bottom: 0.8rem;
 }
 
 .ltn__product-item h3 {
-  font-size: 2rem;
+  font-size: 2.2rem;
   font-weight: 700;
   color: #2f7948;
-  margin: 1rem 0;
+  margin: 1.2rem 0;
 }
 
+/* Boutons */
 .btn-primary {
   background: linear-gradient(135deg, #37a340, #1d8931);
   border: none;
   border-radius: 50px;
-  padding: 0.7rem 1rem;
+  padding: 0.8rem 1.5rem;
   font-size: 1rem;
   font-weight: 600;
   transition: all 0.3s;
@@ -84,31 +100,40 @@
   transform: scale(1.05);
 }
 
-.text-center {
-  text-align: center;
-}
-//* Icône à côté du nom du plan */
+/* Icône à côté du nom du plan */
 .product-title {
   display: flex;
   align-items: center;
-  justify-content: center; /* centre le texte et l’icône horizontalement */
-  gap: 8px; /* espace entre l’icône et le nom */
+  justify-content: center;
+  gap: 10px;
 }
 
 .plan-icon {
-  font-size: 1.8rem;
-  color: #37a340; /* couleur verte */
+  font-size: 2rem;
+  color: #37a340;
 }
+
+/* Responsiveness */
 @media (max-width: 768px) {
   .ltn__product-item .product-info {
-    padding: 1.5rem 1rem;
+    padding: 2rem 1.5rem;
   }
 
   .ltn__product-item h2.product-title {
-    font-size: 1.3rem;
+    font-size: 1.5rem;
   }
 
   .ltn__product-item h3 {
-    font-size: 1.5rem;
+    font-size: 1.7rem;
+  }
+
+  .container .btn-primary.w-50 {
+    width: 90%;
+    padding: 0.8rem 1.2rem;
+    margin: 2rem auto; /* conserve l’espace vertical pour mobile */
+  }
+
+  h2.text-center {
+    margin-bottom: 2rem;
   }
 }

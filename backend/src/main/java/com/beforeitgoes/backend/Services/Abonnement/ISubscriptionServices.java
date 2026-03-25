@@ -22,4 +22,5 @@ public interface ISubscriptionServices {
 
     // 🔹 Crée la session Stripe Checkout et renvoie l'URL
     String createCheckoutSession(User user, Long planId);
+    List<Subscription> afficherSubscriptionsParUser(Long userId);
 }

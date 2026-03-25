@@ -37,6 +37,19 @@ export const routes: Routes = [
             import('./pages/subscriptions/subscriptions.component').then(module => module.SubscriptionsComponent),
       },
       {
+          path: 'success',
+          loadComponent: () =>
+            import('./pages/subscriptionSuccess/success.component').then(m => m.SuccessComponent),
+        },
+        {
+            path: 'my-subscription',
+            canActivate: [authGuard], // obligatoire pour vérifier que l'utilisateur est connecté
+            loadComponent: () =>
+              import('./pages/my-subscription/my-subscription.component').then(
+                (module) => module.MySubscriptionComponent
+              ),
+          },
+      {
         path: 'contact',
         loadComponent: () =>
           import('./pages/contact/contact.component').then((module) => module.ContactComponent),

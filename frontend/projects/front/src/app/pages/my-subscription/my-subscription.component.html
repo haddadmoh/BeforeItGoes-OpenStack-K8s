@@ -1,0 +1,44 @@
+<div class="container mt-5 text-center">
+
+  <!-- 🔄 Loading -->
+  <div *ngIf="loading">
+    <h3>⏳ Chargement de votre abonnement...</h3>
+  </div>
+
+  <!-- ❌ Erreur -->
+  <div *ngIf="!loading && error">
+    <h3 class="text-danger">❌ Aucun abonnement actif trouvé</h3>
+  </div>
+
+  <!-- ✅ Abonnement actif -->
+  <div *ngIf="!loading && subscription">
+    <h2 class="text-success mb-4">📦 Votre abonnement actif</h2>
+
+    <div class="card shadow p-4 mx-auto" style="max-width: 500px;">
+      <h4>Détails d'abonnement</h4>
+      <hr>
+      <p><strong>Nom :</strong> {{ subscription.subscriptionPlan.name }}</p>
+      <p><strong>Description :</strong> {{ subscription.subscriptionPlan.description || 'Aucune description' }}</p>
+      <p><strong>Prix :</strong> {{ subscription.subscriptionPlan.price }} TND</p>
+      <p><strong>Durée :</strong> {{ subscription.subscriptionPlan.durationInDays }} jours</p>
+      <p>
+        <strong>Statut :</strong>
+        <span class="badge"
+              [ngClass]="{
+                'bg-success': subscription.status === 'ACTIVE',
+                'bg-warning': subscription.status === 'EXPIRED',
+                'bg-danger': subscription.status === 'CANCELLED'
+              }">
+          {{ subscription.status }}
+        </span>
+      </p>
+      <p><strong>Début :</strong> {{ subscription.startDate | date:'medium' }}</p>
+      <p><strong>Fin :</strong> {{ subscription.endDate | date:'medium' }}</p>
+      <p><strong>Créé le :</strong> {{ subscription.createdAt | date:'medium' }}</p>
+
+      <!-- 🔹 Bouton retour -->
+      <button class="btn-return mt-3" (click)="goBack()">← Retour</button>
+    </div>
+
+  </div>
+</div>
