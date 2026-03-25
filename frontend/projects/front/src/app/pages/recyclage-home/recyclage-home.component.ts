@@ -1,15 +1,18 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
+import { AuthService } from '../../core/services/auth.service';
 
 @Component({
   selector: 'app-recyclage-home',
   standalone: true,
   imports: [CommonModule, RouterModule],
   templateUrl: './recyclage-home.component.html',
-  styleUrl: './recyclage-home.component.css',
+  styleUrls: ['./recyclage-home.component.css'],
 })
-export class RecyclageHomeComponent {
+export class RecyclageHomeComponent implements OnInit {
+  userRole: string | null = null;
+
   stats = [
     { value: '128 kg', label: 'Déchets recyclés' },
     { value: '24', label: 'Déclarations enregistrées' },
@@ -73,4 +76,26 @@ export class RecyclageHomeComponent {
       button: 'Traiter',
     },
   ];
+
+  constructor(private authService: AuthService) {}
+
+  ngOnInit(): void {
+    this.userRole = this.getCurrentUserRole();
+  }
+
+  getCurrentUserRole(): string | null {
+    return this.authService.session()?.role ?? null;
+  }
+
+  isVendor(): boolean {
+    return this.userRole === 'VENDOR';
+  }
+
+  isRecyclePartner(): boolean {
+    return this.userRole === 'RECYCLE_PARTNER';
+  }
+
+  isClient(): boolean {
+    return this.userRole === 'CLIENT';
+  }
 }

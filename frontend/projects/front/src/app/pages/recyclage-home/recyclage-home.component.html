@@ -1,123 +1,110 @@
-<section class="ltn__slider-area ltn__slider-3 section-bg-1">
-  <div class="ltn__slide-item">
-    <div class="ltn__slide-item-inner text-center">
-      <div class="container">
-        <div class="row justify-content-center">
+<section class="recyclage-page">
+  <div class="container">
+    <div class="recyclage-hero">
+      <div class="hero-content">
+        <span class="section-badge">Module recyclage</span>
+        <h1>Espace Recyclage</h1>
+        <p>
+          BeforeItGoes permet de déclarer des déchets non consommables,
+          d’organiser leur collecte et de suivre leur valorisation dans
+          une logique durable et responsable.
+        </p>
 
-          <!-- TEXTE -->
-          <div class="col-lg-8">
-            <div class="slide-item-info-inner">
-              <h6 class="slide-sub-title ltn__secondary-color">Recyclage Marketplace</h6>
+        <div class="hero-actions" *ngIf="isVendor()">
+          <a routerLink="/recyclage/declarer" class="theme-btn">Déclarer un déchet</a>
+          <a routerLink="/recyclage/mes-dechets" class="theme-btn style-border">Mes déchets</a>
+        </div>
 
-              <h1 class="slide-title">
-                Move products before they go to waste.
-              </h1>
-
-              <p>
-                BeforeItGoes permet de déclarer des produits non consommables,
-                d’organiser leur collecte et de suivre leur valorisation dans
-                une logique durable.
-              </p>
-
-              <div class="btn-wrapper mt-4">
-                <a routerLink="/recyclage/declarer" class="theme-btn-1 btn btn-effect-1 me-3">
-                  Déclarer un déchet
-                </a>
-
-                <a routerLink="/recyclage/mes-dechets" class="btn btn-transparent btn-effect-3">
-                  Voir mes déchets
-                </a>
-              </div>
-            </div>
-          </div>
-
-          <!-- IMAGE CENTREE -->
-          <div class="col-lg-12 mt-5 text-center">
-            <img src="assets/images/welcome.jpg" class="recyclage-hero-img centered-img" alt="Recyclage">
-          </div>
-
+        <div class="hero-actions" *ngIf="isRecyclePartner()">
+          <a routerLink="/recyclage/dechets-assignes" class="theme-btn">Déchets assignés</a>
+          <a routerLink="/recyclage/collectes" class="theme-btn style-border">Collectes</a>
         </div>
       </div>
     </div>
-  </div>
-</section>
 
-<!-- SECTION 1 -->
-<section class="pt-115 pb-90">
-  <div class="container text-center">
-    <h1 class="section-title">A cleaner flow for surplus products</h1>
-    <p class="mt-3">
-      Une gestion intelligente des produits non consommables.
-    </p>
-  </div>
-</section>
+    <div class="recyclage-section">
+      <div class="section-head text-center">
+        <span class="section-badge">Nos résultats</span>
+        <h2>Impact du recyclage</h2>
+      </div>
 
-<!-- SECTION 2 -->
-<section class="pt-30 pb-70">
-  <div class="container text-center">
-    <h1 class="section-title">Impact du recyclage</h1>
-
-    <div class="row mt-5 justify-content-center">
-      <div class="col-lg-3 col-md-6" *ngFor="let stat of stats">
-        <div class="ltn__product-item text-center">
-          <h2 class="recyclage-stat-value">{{ stat.value }}</h2>
+      <div class="stats-grid">
+        <div class="stat-card" *ngFor="let stat of stats">
+          <h3>{{ stat.value }}</h3>
           <p>{{ stat.label }}</p>
         </div>
       </div>
     </div>
-  </div>
-</section>
 
-<!-- SECTION 3 -->
-<section class="pt-30 pb-70">
-  <div class="container text-center">
-    <h1 class="section-title">Pourquoi recycler</h1>
+    <div class="recyclage-section">
+      <div class="section-head text-center">
+        <span class="section-badge">Pourquoi ce module</span>
+        <h2>L’importance du recyclage</h2>
+      </div>
 
-    <div class="row mt-5">
-      <div class="col-lg-4 col-md-6" *ngFor="let item of benefits">
-        <div class="ltn__feature-item text-center">
+      <div class="cards-grid">
+        <div class="info-card" *ngFor="let item of benefits">
           <h3>{{ item.title }}</h3>
           <p>{{ item.text }}</p>
         </div>
       </div>
     </div>
-  </div>
-</section>
 
-<!-- SECTION 4 -->
-<section class="pt-30 pb-70">
-  <div class="container text-center">
-    <h1 class="section-title">Actions vendeur</h1>
+    <div class="recyclage-section" *ngIf="isVendor()">
+      <div class="section-head text-center">
+        <span class="section-badge">Actions vendeur</span>
+        <h2>Que souhaitez-vous faire ?</h2>
+      </div>
 
-    <div class="row mt-5">
-      <div class="col-lg-4 col-md-6" *ngFor="let action of vendorActions">
-        <div class="ltn__product-item text-center">
+      <div class="cards-grid">
+        <div class="action-card" *ngFor="let action of vendorActions">
           <h3>{{ action.title }}</h3>
           <p>{{ action.text }}</p>
-
-          <a [routerLink]="action.link" class="theme-btn-1 btn mt-3">
-            {{ action.button }}
-          </a>
+          <a [routerLink]="action.link" class="theme-btn">{{ action.button }}</a>
         </div>
       </div>
     </div>
-  </div>
-</section>
 
-<!-- SECTION 5 -->
-<section class="pt-30 pb-115">
-  <div class="container text-center">
-    <h1 class="section-title">Espace partenaire</h1>
+    <div class="recyclage-section" *ngIf="isRecyclePartner()">
+      <div class="section-head text-center">
+        <span class="section-badge">Espace partenaire</span>
+        <h2>Fonctionnalités partenaire recyclage</h2>
+      </div>
 
-    <div class="row mt-5">
-      <div class="col-lg-4 col-md-6" *ngFor="let action of partnerActions">
-        <div class="ltn__product-item text-center">
+      <div class="cards-grid">
+        <div class="action-card" *ngFor="let action of partnerActions">
           <h3>{{ action.title }}</h3>
           <p>{{ action.text }}</p>
+          <a [routerLink]="action.link" class="theme-btn">{{ action.button }}</a>
+        </div>
+      </div>
+    </div>
 
-          <a [routerLink]="action.link" class="theme-btn-1 btn mt-3">
-            {{ action.button }}
-          </a>
+    <div class="recyclage-section" *ngIf="isClient()">
+      <div class="section-head text-center">
+        <span class="section-badge">Informations recyclage</span>
+        <h2>Votre contribution à une consommation plus responsable</h2>
+        <p class="section-text">
+          En tant que client, vous pouvez consulter l’impact global du recyclage
+          sur la plateforme. Les actions opérationnelles restent réservées
+          aux vendeurs et aux partenaires de recyclage.
+        </p>
+      </div>
+
+      <div class="cards-grid">
+        <div class="info-card">
+          <h3>Déchets recyclés</h3>
+          <p>Consultez le volume total de déchets valorisés par la plateforme.</p>
+        </div>
+
+        <div class="info-card">
+          <h3>Partenaires actifs</h3>
+          <p>Suivez le nombre de partenaires engagés dans la collecte et le traitement.</p>
+        </div>
+
+        <div class="info-card">
+          <h3>Impact environnemental</h3>
+          <p>Découvrez comment le recyclage contribue à réduire le gaspillage.</p>
         </div>
       </div>
     </div>

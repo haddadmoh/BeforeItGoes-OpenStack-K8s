@@ -1,0 +1,86 @@
+<div class="page-shell">
+  <div class="page-header">
+    <div>
+      <span class="page-badge">Collections</span>
+      <h1>All Collections</h1>
+      <p>Monitor all collection operations across waste lots, vendors, and recycle partners.</p>
+    </div>
+
+    <button class="refresh-btn" type="button" (click)="loadCollections()">Refresh</button>
+  </div>
+
+  <div class="filters-card">
+    <div class="filter-group">
+      <label>Status</label>
+      <select #statusSelect (change)="onStatusChange(statusSelect.value)">
+        <option *ngFor="let status of statuses" [value]="status">
+          {{ status }}
+        </option>
+      </select>
+    </div>
+
+    <div class="filter-group search-group">
+      <label>Search</label>
+      <input
+        #searchInput
+        type="text"
+        placeholder="Search by collection, lot, vendor, partner..."
+        (input)="onSearchChange(searchInput.value)"
+      />
+    </div>
+  </div>
+
+  <div *ngIf="loading()" class="state-box">
+    Loading collections...
+  </div>
+
+  <div *ngIf="errorMessage() && !loading()" class="state-box error">
+    {{ errorMessage() }}
+  </div>
+
+  <div *ngIf="!loading() && !errorMessage() && filteredCollections().length === 0" class="state-box empty">
+    No collections found for the current filters.
+  </div>
+
+  <div *ngIf="!loading() && !errorMessage() && filteredCollections().length > 0" class="table-card">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Waste Lot</th>
+          <th>Type</th>
+          <th>Vendor</th>
+          <th>Recycle Partner</th>
+          <th>Status</th>
+          <th>Collected At</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr *ngFor="let item of filteredCollections()">
+          <td>#{{ item.id }}</td>
+          <td>#{{ item.wasteLot?.id || '-' }}</td>
+          <td>{{ item.wasteLot?.wasteType || '-' }}</td>
+          <td>
+            <div class="person-cell">
+              <span class="person-name">{{ item.wasteLot?.vendor?.fullName || 'Unknown Vendor' }}</span>
+              <span class="person-sub">{{ item.wasteLot?.vendor?.email || '-' }}</span>
+            </div>
+          </td>
+          <td>
+            <div class="person-cell">
+              <span class="person-name">{{ item.recyclePartner?.fullName || '-' }}</span>
+              <span class="person-sub">{{ item.recyclePartner?.email || '-' }}</span>
+            </div>
+          </td>
+          <td>
+            <span [class]="getStatusClass(item.status)">
+              {{ getStatusLabel(item.status) }}
+            </span>
+          </td>
+          <td>{{ item.collectedAt ? (item.collectedAt | date : 'short') : '-' }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

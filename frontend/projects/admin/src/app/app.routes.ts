@@ -50,6 +50,41 @@ export const routes: Routes = [
           ),
       },
       {
+  path: 'recycling/waste-management',
+  loadComponent: () =>
+    import('./pages/recycling/waste-management/waste-management.component').then(
+      (module) => module.WasteManagementComponent,
+    ),
+},
+{
+  path: 'recycling/assignments',
+  loadComponent: () =>
+    import('./pages/recycling/assignments/assignments.component').then(
+      (module) => module.AssignmentsComponent,
+    ),
+},
+{
+  path: 'recycling/processing-overview',
+  loadComponent: () =>
+    import('./pages/recycling/processing-overview/processing-overview.component').then(
+      (module) => module.ProcessingOverviewComponent,
+    ),
+},
+{
+  path: 'collections/all',
+  loadComponent: () =>
+    import('./pages/collections/all-collections/all-collections.component').then(
+      (module) => module.AllCollectionsComponent,
+    ),
+},
+{
+  path: 'collections/tracking',
+  loadComponent: () =>
+    import('./pages/collections/collection-tracking/collection-tracking.component').then(
+      (module) => module.CollectionTrackingComponent,
+    ),
+},
+      {
         path: '**',
         redirectTo: 'dashboard',
       },

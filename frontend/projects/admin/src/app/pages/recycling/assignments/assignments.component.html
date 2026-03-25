@@ -1,0 +1,87 @@
+<div class="page-shell">
+  <div class="page-header">
+    <div>
+      <span class="page-badge">Recycling</span>
+      <h1>Assignments</h1>
+      <p>Assign declared waste lots to active recycle partners.</p>
+    </div>
+
+    <button class="refresh-btn" type="button" (click)="loadData()">Refresh</button>
+  </div>
+
+  <div *ngIf="loading()" class="state-box">
+    Loading waste lots and partners...
+  </div>
+
+  <div *ngIf="successMessage() && !loading()" class="state-box success">
+    {{ successMessage() }}
+  </div>
+
+  <div *ngIf="errorMessage() && !loading()" class="state-box error">
+    {{ errorMessage() }}
+  </div>
+
+  <div *ngIf="!loading() && !errorMessage() && assignableWasteLots().length === 0" class="state-box empty">
+    No assignable waste lots found.
+  </div>
+
+  <div *ngIf="!loading() && assignableWasteLots().length > 0" class="table-card">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Type</th>
+          <th>Quantity</th>
+          <th>Description</th>
+          <th>Vendor</th>
+          <th>Status</th>
+          <th>Partner</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr *ngFor="let lot of assignableWasteLots()">
+          <td>#{{ lot.id }}</td>
+          <td>{{ lot.wasteType }}</td>
+          <td>{{ lot.quantity }}</td>
+          <td>{{ lot.description || '-' }}</td>
+          <td>
+            <div class="person-cell">
+              <span class="person-name">{{ lot.vendor?.fullName || 'Unknown Vendor' }}</span>
+              <span class="person-sub">{{ lot.vendor?.email || '-' }}</span>
+            </div>
+          </td>
+          <td>
+            <span [class]="getStatusClass(lot.status)">
+              {{ getStatusLabel(lot.status) }}
+            </span>
+          </td>
+          <td>
+            <select
+              class="partner-select"
+              [value]="selectedPartnerByLot()[lot.id!]"
+              #partnerSelect
+              (change)="updateSelectedPartner(lot.id!, partnerSelect.value)"
+            >
+              <option value="">Select partner</option>
+              <option *ngFor="let partner of partners()" [value]="partner.id">
+                {{ partner.fullName || partner.email }}
+              </option>
+            </select>
+          </td>
+          <td>
+            <button
+              class="assign-btn"
+              type="button"
+              [disabled]="assigning() === lot.id"
+              (click)="assignPartner(lot)"
+            >
+              {{ assigning() === lot.id ? 'Assigning...' : 'Assign' }}
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
