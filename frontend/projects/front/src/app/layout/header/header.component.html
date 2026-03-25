@@ -5,8 +5,14 @@
         <div class="col-md-7">
           <div class="ltn__top-bar-menu">
             <ul>
-              <li><a href="mailto:contact@beforeitgoes.com"><i class="icon-mail"></i> contact@beforeitgoes.com</a></li>
-              <li><span><i class="icon-placeholder"></i> Tunisia</span></li>
+              <li>
+                <a href="mailto:contact@beforeitgoes.com"
+                  ><i class="icon-mail"></i> contact@beforeitgoes.com</a
+                >
+              </li>
+              <li>
+                <span><i class="icon-placeholder"></i> Tunisia</span>
+              </li>
             </ul>
           </div>
         </div>
@@ -14,9 +20,15 @@
           <div class="top-bar-right text-end">
             <div class="ltn__social-media">
               <ul>
-                <li><a href="#" title="Facebook"><i class="fab fa-facebook-f"></i></a></li>
-                <li><a href="#" title="Twitter"><i class="fab fa-twitter"></i></a></li>
-                <li><a href="#" title="Instagram"><i class="fab fa-instagram"></i></a></li>
+                <li>
+                  <a href="#" title="Facebook"><i class="fab fa-facebook-f"></i></a>
+                </li>
+                <li>
+                  <a href="#" title="Twitter"><i class="fab fa-twitter"></i></a>
+                </li>
+                <li>
+                  <a href="#" title="Instagram"><i class="fab fa-instagram"></i></a>
+                </li>
               </ul>
             </div>
           </div>
@@ -31,7 +43,7 @@
         <div class="col">
           <div class="site-logo">
             <a routerLink="/home" (click)="closeMobileMenu()">
-              <img src="img/logo.png" alt="BeforeItGoes" height="90"  />
+              <img src="img/logo.png" alt="BeforeItGoes" height="90" />
             </a>
           </div>
         </div>
@@ -40,19 +52,43 @@
           <nav>
             <div class="ltn__main-menu">
               <ul>
-                <li><a routerLink="/home" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: true }">Home</a></li>
+                <li>
+                  <a
+                    routerLink="/home"
+                    routerLinkActive="active-link"
+                    [routerLinkActiveOptions]="{ exact: true }"
+                    >Home</a
+                  >
+                </li>
                 <li><a routerLink="/about" routerLinkActive="active-link">About</a></li>
+                <li *ngIf="isAuthenticated()">
+                  <a routerLink="/offers" routerLinkActive="active-link">Offers</a>
+                </li>
                 <li><a routerLink="/shop" routerLinkActive="active-link">Shop</a></li>
-                <li><a routerLink="/recycle-partners" routerLinkActive="active-link">Recycle Partners</a></li>
+                <li>
+                  <a routerLink="/recycle-partners" routerLinkActive="active-link"
+                    >Recycle Partners</a
+                  >
+                </li>
                 <li><a routerLink="/contact" routerLinkActive="active-link">Contact</a></li>
-                <li *ngIf="!isAuthenticated()"><a routerLink="/sign-in" routerLinkActive="active-link">Sign In</a></li>
-                <li *ngIf="!isAuthenticated()"><a routerLink="/sign-up" routerLinkActive="active-link">Sign Up</a></li>
-                <li *ngIf="isAuthenticated()"><a routerLink="/profile" routerLinkActive="active-link">Profile</a></li>
-                <li *ngIf="canAccessAdmin()">
-                  <button type="button" class="header-action-button" (click)="openAdminPortal()">Admin Portal</button>
+                <li *ngIf="!isAuthenticated()">
+                  <a routerLink="/sign-in" routerLinkActive="active-link">Sign In</a>
+                </li>
+                <li *ngIf="!isAuthenticated()">
+                  <a routerLink="/sign-up" routerLinkActive="active-link">Sign Up</a>
                 </li>
                 <li *ngIf="isAuthenticated()">
-                  <button type="button" class="header-action-button" (click)="logout()">Logout</button>
+                  <a routerLink="/profile" routerLinkActive="active-link">Profile</a>
+                </li>
+                <li *ngIf="canAccessAdmin()">
+                  <button type="button" class="header-action-button" (click)="openAdminPortal()">
+                    Admin Portal
+                  </button>
+                </li>
+                <li *ngIf="isAuthenticated()">
+                  <button type="button" class="header-action-button" (click)="logout()">
+                    Logout
+                  </button>
                 </li>
                 <li class="special-link">
                   <a routerLink="/contact" routerLinkActive="active-link">GET A QUOTE</a>
@@ -73,16 +109,65 @@
 
   <div class="front-mobile-nav d-xl-none" [class.front-mobile-nav--open]="mobileMenuOpen()">
     <nav>
-      <a routerLink="/home" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMobileMenu()">Home</a>
+      <a
+        routerLink="/home"
+        routerLinkActive="active-link"
+        [routerLinkActiveOptions]="{ exact: true }"
+        (click)="closeMobileMenu()"
+        >Home</a
+      >
       <a routerLink="/about" routerLinkActive="active-link" (click)="closeMobileMenu()">About</a>
+      <a
+        *ngIf="isAuthenticated()"
+        routerLink="/offers"
+        routerLinkActive="active-link"
+        (click)="closeMobileMenu()"
+        >Offers</a
+      >
       <a routerLink="/shop" routerLinkActive="active-link" (click)="closeMobileMenu()">Shop</a>
-      <a routerLink="/recycle-partners" routerLinkActive="active-link" (click)="closeMobileMenu()">Recycle Partners</a>
-      <a routerLink="/contact" routerLinkActive="active-link" (click)="closeMobileMenu()">Contact</a>
-      <a *ngIf="!isAuthenticated()" routerLink="/sign-in" routerLinkActive="active-link" (click)="closeMobileMenu()">Sign In</a>
-      <a *ngIf="!isAuthenticated()" routerLink="/sign-up" routerLinkActive="active-link" (click)="closeMobileMenu()">Sign Up</a>
-      <a *ngIf="isAuthenticated()" routerLink="/profile" routerLinkActive="active-link" (click)="closeMobileMenu()">Profile</a>
-      <button *ngIf="canAccessAdmin()" type="button" class="front-mobile-action" (click)="openAdminPortal()">Admin Portal</button>
-      <button *ngIf="isAuthenticated()" type="button" class="front-mobile-action" (click)="logout()">Logout</button>
+      <a routerLink="/recycle-partners" routerLinkActive="active-link" (click)="closeMobileMenu()"
+        >Recycle Partners</a
+      >
+      <a routerLink="/contact" routerLinkActive="active-link" (click)="closeMobileMenu()"
+        >Contact</a
+      >
+      <a
+        *ngIf="!isAuthenticated()"
+        routerLink="/sign-in"
+        routerLinkActive="active-link"
+        (click)="closeMobileMenu()"
+        >Sign In</a
+      >
+      <a
+        *ngIf="!isAuthenticated()"
+        routerLink="/sign-up"
+        routerLinkActive="active-link"
+        (click)="closeMobileMenu()"
+        >Sign Up</a
+      >
+      <a
+        *ngIf="isAuthenticated()"
+        routerLink="/profile"
+        routerLinkActive="active-link"
+        (click)="closeMobileMenu()"
+        >Profile</a
+      >
+      <button
+        *ngIf="canAccessAdmin()"
+        type="button"
+        class="front-mobile-action"
+        (click)="openAdminPortal()"
+      >
+        Admin Portal
+      </button>
+      <button
+        *ngIf="isAuthenticated()"
+        type="button"
+        class="front-mobile-action"
+        (click)="logout()"
+      >
+        Logout
+      </button>
     </nav>
   </div>
 </header>

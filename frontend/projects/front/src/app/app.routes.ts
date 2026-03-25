@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 
 import { authGuard } from './core/guards/auth.guard';
 import { guestGuard } from './core/guards/guest.guard';
+import { vendorGuard } from './core/guards/vendor.guard';
 
 export const routes: Routes = [
   {
@@ -79,6 +80,29 @@ export const routes: Routes = [
         path: 'users',
         pathMatch: 'full',
         redirectTo: 'profile',
+      },
+      {
+        path: 'offers',
+        loadComponent: () =>
+          import('./pages/marketPlace/offers/offers-list/offers-list.component').then(
+            (m) => m.OffersListComponent,
+          ),
+      },
+      {
+        path: 'add-offer',
+        canActivate: [vendorGuard],
+        loadComponent: () =>
+          import('./pages/marketPlace/offers/add-offer/add-offer.component').then(
+            (m) => m.AddOfferComponent,
+          ),
+      },
+      {
+        path: 'offers/details/:id',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/marketPlace/offers/offer-details/offer-details.component').then(
+            (m) => m.OfferDetailsComponent,
+          ),
       },
       {
         path: '**',
