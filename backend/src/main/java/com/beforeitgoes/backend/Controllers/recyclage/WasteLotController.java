@@ -1,11 +1,15 @@
 package com.beforeitgoes.backend.Controllers.recyclage;
 
+import com.beforeitgoes.backend.Entities.User;
 import com.beforeitgoes.backend.Entities.recyclage.WasteLot;
 import com.beforeitgoes.backend.Entities.recyclage.WasteLotStatus;
+import com.beforeitgoes.backend.Repositories.UserRepository;
 import com.beforeitgoes.backend.Services.recyclage.WasteLotService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.util.List;
 
 @RestController
@@ -14,10 +18,21 @@ import java.util.List;
 public class WasteLotController {
 
     private final WasteLotService wasteLotService;
+    private final UserRepository userRepository;
 
     @PostMapping
-    public WasteLot createWasteLot(@RequestBody WasteLot wasteLot, @RequestParam Long vendorId) {
-        return wasteLotService.createWasteLot(wasteLot, vendorId);
+    @PreAuthorize("isAuthenticated()")
+    public WasteLot createWasteLot(@RequestBody WasteLot wasteLot, Principal principal) {
+        if (principal == null) {
+            throw new RuntimeException("Authenticated user not found");
+        }
+
+        String email = principal.getName();
+
+        User vendor = userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new RuntimeException("Vendor not found"));
+
+        return wasteLotService.createWasteLot(wasteLot, vendor.getId());
     }
 
     @PutMapping("/{id}/assign-partner/{partnerId}")

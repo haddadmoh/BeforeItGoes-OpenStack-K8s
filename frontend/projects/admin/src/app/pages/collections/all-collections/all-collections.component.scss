@@ -192,6 +192,36 @@
   color: #8592a3;
 }
 
+.action-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 0.45rem 0.8rem;
+  border-radius: 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+  min-width: 78px;
+}
+
+.action-btn.delete {
+  border-color: #ff3e1d;
+  color: #ff3e1d;
+}
+
+.action-btn.delete:hover:not(:disabled) {
+  background-color: #ff3e1d;
+  color: #fff;
+}
+
+.action-btn.delete:disabled {
+  border-color: #ffb3a7;
+  color: #ffb3a7;
+  background: transparent;
+  cursor: not-allowed;
+  opacity: 1;
+}
+
 @media (max-width: 992px) {
   .filters-card {
     grid-template-columns: 1fr;

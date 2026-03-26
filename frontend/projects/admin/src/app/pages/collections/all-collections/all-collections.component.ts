@@ -97,6 +97,30 @@ export class AllCollectionsComponent implements OnInit {
     });
   }
 
+  deleteCollection(id?: number): void {
+  if (!id) return;
+
+  const confirmed = window.confirm('Are you sure you want to delete this collection?');
+  if (!confirmed) return;
+
+  this.errorMessage.set('');
+
+  this.http.delete(`${this.apiUrl}/${id}`).subscribe({
+    next: () => {
+      this.loadCollections();
+    },
+    error: (error) => {
+      console.error('Delete collection error:', error);
+
+      this.errorMessage.set(
+        error?.error?.message ||
+          error?.error?.error ||
+          'Cannot delete this collection.'
+      );
+    },
+  });
+}
+
   onStatusChange(value: string): void {
     this.selectedStatus.set(value);
   }

@@ -110,6 +110,30 @@ export class WasteManagementComponent implements OnInit {
     });
   }
 
+  deleteWasteLot(id?: number): void {
+  if (!id) return;
+
+  const confirmed = window.confirm('Are you sure you want to delete this waste lot?');
+  if (!confirmed) return;
+
+  this.errorMessage.set('');
+
+  this.http.delete(`${this.apiUrl}/${id}`).subscribe({
+    next: () => {
+      this.loadWasteLots();
+    },
+    error: (error) => {
+      console.error('Delete error:', error);
+
+      this.errorMessage.set(
+        error?.error?.message ||
+        error?.error?.error ||
+        'Cannot delete this waste lot. It may already be processed.'
+      );
+    }
+  });
+}
+
   onStatusChange(value: string): void {
     this.selectedStatus.set(value);
   }

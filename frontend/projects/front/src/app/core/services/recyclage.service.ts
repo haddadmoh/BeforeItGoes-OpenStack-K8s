@@ -13,8 +13,8 @@ export class RecyclageService {
 
   constructor(private http: HttpClient) {}
 
-  createWasteLot(payload: WasteLot, vendorId: number): Observable<WasteLot> {
-    return this.http.post<WasteLot>(`${this.apiUrl}/waste-lots?vendorId=${vendorId}`, payload);
+  createWasteLot(payload: WasteLot): Observable<WasteLot> {
+    return this.http.post<WasteLot>(`${this.apiUrl}/waste-lots`, payload);
   }
 
   getAllWasteLots(): Observable<WasteLot[]> {
