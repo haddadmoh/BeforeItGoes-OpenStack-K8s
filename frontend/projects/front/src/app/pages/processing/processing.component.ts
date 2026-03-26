@@ -32,17 +32,17 @@ export class ProcessingComponent implements OnInit {
     this.errorMessage = '';
     this.successMessage = '';
 
-    this.recyclageService.getAllWasteLots().subscribe({
+    this.recyclageService.getProcessableWasteLots().subscribe({
       next: (data) => {
-        this.wasteLots = data;
+        this.wasteLots = data ?? [];
 
         this.processingLots = this.wasteLots.filter(
           (lot) => lot.status === 'COLLECTED' || lot.status === 'PROCESSING'
         );
 
         this.processingLots.forEach((lot) => {
-          if (!this.formData[lot.id!]) {
-            this.formData[lot.id!] = {
+          if (lot.id && !this.formData[lot.id]) {
+            this.formData[lot.id] = {
               outputQuantity: lot.compostProduced ?? null,
               processType: 'COMPOST',
             };

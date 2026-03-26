@@ -199,6 +199,41 @@
   color: #475467;
 }
 
+.mini-btn {
+  border: none;
+  border-radius: 0.6rem;
+  padding: 0.45rem 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  background: #eef2f5;
+  color: #0b2239;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mini-btn.danger {
+  background: #fff2f0;
+  color: #ff3e1d;
+}
+
+.mini-btn.success {
+  background: #e8fff3;
+  color: #22c55e;
+}
+
+.mini-btn.warning {
+  background: #fff8e1;
+  color: #f59e0b;
+}
+
+.table-actions {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
 @media (max-width: 768px) {
   .collections-card {
     padding: 28px 18px;

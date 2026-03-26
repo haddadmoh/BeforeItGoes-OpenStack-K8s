@@ -12,4 +12,4 @@ public interface WasteLotRepository extends JpaRepository<WasteLot, Long> {
     List<WasteLot> findByWasteType(WasteType wasteType);
     List<WasteLot> findByVendorId(Long vendorId);
     List<WasteLot> findByRecyclePartnerId(Long recyclePartnerId);
-}
+    List<WasteLot> findByRecyclePartnerIdAndStatusIn(Long recyclePartnerId, List<WasteLotStatus> statuses);}

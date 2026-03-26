@@ -75,4 +75,17 @@ updateWasteLot(id: number, payload: any) {
 deleteWasteLot(id: number) {
   return this.http.delete(`${this.apiUrl}/waste-lots/${id}`);
 }
+
+
+getAssignedWasteLots() {
+  return this.http.get<any[]>(`${this.apiUrl}/waste-lots/assigned-to-me`);
+}
+
+getProcessableWasteLots() {
+  return this.http.get<any[]>(`${this.apiUrl}/waste-lots/processable`);
+}
+
+getMyCollections() {
+  return this.http.get<any[]>(`${this.apiUrl}/collections/my`);
+}
 }

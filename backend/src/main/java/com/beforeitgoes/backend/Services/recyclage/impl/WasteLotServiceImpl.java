@@ -29,19 +29,7 @@ public class WasteLotServiceImpl implements WasteLotService {
         return wasteLotRepository.save(wasteLot);
     }
 
-    @Override
-    public WasteLot assignRecyclePartner(Long wasteLotId, Long partnerId) {
-        WasteLot wasteLot = wasteLotRepository.findById(wasteLotId)
-                .orElseThrow(() -> new RuntimeException("Waste lot not found"));
 
-        User partner = userRepository.findById(partnerId)
-                .orElseThrow(() -> new RuntimeException("Recycle partner not found"));
-
-        wasteLot.setRecyclePartner(partner);
-        wasteLot.setStatus(WasteLotStatus.ASSIGNED);
-
-        return wasteLotRepository.save(wasteLot);
-    }
 
     @Override
     public WasteLot updateWasteLotStatus(Long wasteLotId, WasteLotStatus status) {
@@ -113,5 +101,18 @@ public class WasteLotServiceImpl implements WasteLotService {
         }
 
         wasteLotRepository.delete(existing);
+    }
+
+    @Override
+    public List<WasteLot> getWasteLotsByRecyclePartner(Long recyclePartnerId) {
+        return wasteLotRepository.findByRecyclePartnerId(recyclePartnerId);
+    }
+
+    @Override
+    public List<WasteLot> getProcessableWasteLotsByRecyclePartner(Long recyclePartnerId) {
+        return wasteLotRepository.findByRecyclePartnerIdAndStatusIn(
+                recyclePartnerId,
+                List.of(WasteLotStatus.COLLECTED, WasteLotStatus.PROCESSING)
+        );
     }
 }

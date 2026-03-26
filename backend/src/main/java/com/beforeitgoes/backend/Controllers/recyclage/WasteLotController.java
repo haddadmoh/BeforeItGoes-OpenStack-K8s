@@ -52,11 +52,6 @@ public class WasteLotController {
         return wasteLotService.getWasteLotsByVendor(vendor.getId());
     }
 
-    // ✅ ASSIGN PARTNER
-    @PutMapping("/{id}/assign-partner/{partnerId}")
-    public WasteLot assignRecyclePartner(@PathVariable Long id, @PathVariable Long partnerId) {
-        return wasteLotService.assignRecyclePartner(id, partnerId);
-    }
 
     // ✅ UPDATE STATUS
     @PutMapping("/{id}/status")
@@ -111,6 +106,36 @@ public class WasteLotController {
     @GetMapping("/status/{status}")
     public List<WasteLot> getWasteLotsByStatus(@PathVariable WasteLotStatus status) {
         return wasteLotService.getWasteLotsByStatus(status);
+    }
+
+    @GetMapping("/assigned-to-me")
+    @PreAuthorize("isAuthenticated()")
+    public List<WasteLot> getAssignedWasteLots(Principal principal) {
+        if (principal == null) {
+            throw new RuntimeException("Authenticated user not found");
+        }
+
+        String email = principal.getName();
+
+        User partner = userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new RuntimeException("Recycle partner not found"));
+
+        return wasteLotService.getWasteLotsByRecyclePartner(partner.getId());
+    }
+
+    @GetMapping("/processable")
+    @PreAuthorize("isAuthenticated()")
+    public List<WasteLot> getProcessableWasteLots(Principal principal) {
+        if (principal == null) {
+            throw new RuntimeException("Authenticated user not found");
+        }
+
+        String email = principal.getName();
+
+        User partner = userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new RuntimeException("Recycle partner not found"));
+
+        return wasteLotService.getProcessableWasteLotsByRecyclePartner(partner.getId());
     }
 
 

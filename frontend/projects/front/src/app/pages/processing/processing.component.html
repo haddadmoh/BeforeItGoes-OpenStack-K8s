@@ -78,6 +78,7 @@
               type="number"
               [(ngModel)]="formData[lot.id!].outputQuantity"
               placeholder="Ex: 12"
+              min="1"
             />
           </div>
 
@@ -92,7 +93,7 @@
 
           <div class="form-group action-group">
             <button type="button" class="process-btn" (click)="submitProcessing(lot)">
-              Traiter ce lot
+              Valider le traitement
             </button>
           </div>
         </div>

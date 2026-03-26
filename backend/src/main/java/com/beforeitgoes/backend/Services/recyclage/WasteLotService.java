@@ -7,7 +7,8 @@ import java.util.List;
 
 public interface WasteLotService {
     WasteLot createWasteLot(WasteLot wasteLot, Long vendorId);
-    WasteLot assignRecyclePartner(Long wasteLotId, Long partnerId);
+    List<WasteLot> getWasteLotsByRecyclePartner(Long recyclePartnerId);
+    List<WasteLot> getProcessableWasteLotsByRecyclePartner(Long recyclePartnerId);
     WasteLot updateWasteLotStatus(Long wasteLotId, WasteLotStatus status);
     List<WasteLot> getAllWasteLots();
     WasteLot getWasteLotById(Long id);

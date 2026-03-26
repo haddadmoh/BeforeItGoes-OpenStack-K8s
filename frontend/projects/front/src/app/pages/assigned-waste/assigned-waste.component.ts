@@ -16,9 +16,7 @@ export class AssignedWasteComponent implements OnInit {
   filteredWasteLots: WasteLot[] = [];
   loading = false;
   errorMessage = '';
-
-  // temporaire
-  partnerId = 2;
+  successMessage = '';
 
   constructor(private recyclageService: RecyclageService) {}
 
@@ -29,23 +27,20 @@ export class AssignedWasteComponent implements OnInit {
   loadAssignedWaste(): void {
     this.loading = true;
     this.errorMessage = '';
+    this.successMessage = '';
 
-    this.recyclageService.getAllWasteLots().subscribe({
+    this.recyclageService.getAssignedWasteLots().subscribe({
       next: (data) => {
-        this.wasteLots = data;
+        this.wasteLots = data ?? [];
 
-        this.filteredWasteLots = this.wasteLots.filter((lot) => {
-          const partnerMatch = lot.recyclePartner?.id === this.partnerId;
-          const assignedStatus =
-            lot.status === 'ASSIGNED' ||
-            lot.status === 'COLLECTION_PLANNED' ||
-            lot.status === 'COLLECTED' ||
-            lot.status === 'PROCESSING' ||
-            lot.status === 'RECYCLED' ||
-            lot.status === 'DELIVERED';
-
-          return partnerMatch || assignedStatus;
-        });
+        this.filteredWasteLots = this.wasteLots.filter((lot) =>
+          lot.status === 'ASSIGNED' ||
+          lot.status === 'COLLECTION_PLANNED' ||
+          lot.status === 'COLLECTED' ||
+          lot.status === 'PROCESSING' ||
+          lot.status === 'RECYCLED' ||
+          lot.status === 'DELIVERED'
+        );
 
         this.loading = false;
       },
@@ -59,6 +54,35 @@ export class AssignedWasteComponent implements OnInit {
       },
     });
   }
+
+  createCollection(wasteLotId?: number): void {
+  if (!wasteLotId) return;
+
+  const lot = this.filteredWasteLots.find((item) => item.id === wasteLotId);
+  const partnerId = lot?.recyclePartner?.id;
+
+  if (!partnerId) {
+    this.errorMessage = 'Impossible de trouver le partenaire de recyclage.';
+    return;
+  }
+
+  this.errorMessage = '';
+  this.successMessage = '';
+
+  this.recyclageService.createCollection(wasteLotId, partnerId).subscribe({
+    next: () => {
+      this.successMessage = `Collecte créée pour le lot #${wasteLotId}.`;
+      this.loadAssignedWaste();
+    },
+    error: (error) => {
+      console.error('Create collection error:', error);
+      this.errorMessage =
+        error?.error?.message ||
+        error?.error?.error ||
+        'Une collecte existe déjà pour ce lot.';
+    },
+  });
+}
 
   getStatusClass(status?: string): string {
     switch (status) {

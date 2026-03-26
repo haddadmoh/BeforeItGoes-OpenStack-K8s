@@ -58,12 +58,52 @@
               {{ item.collectedAt ? (item.collectedAt | date:'short') : '-' }}
             </td>
             <td>
-              <div class="table-actions">
-                <a routerLink="/recyclage/traitement" class="mini-btn">
-                  Traitement
-                </a>
-              </div>
-            </td>
+  <div class="table-actions">
+    <button
+      *ngIf="canStart(item.status)"
+      type="button"
+      class="mini-btn"
+      (click)="updateCollectionStatus(item.id, 'IN_PROGRESS')"
+    >
+      Démarrer
+    </button>
+
+    <button
+      *ngIf="canCancel(item.status)"
+      type="button"
+      class="mini-btn danger"
+      (click)="updateCollectionStatus(item.id, 'CANCELLED')"
+    >
+      Annuler
+    </button>
+
+    <button
+      *ngIf="canFinish(item.status)"
+      type="button"
+      class="mini-btn success"
+      (click)="updateCollectionStatus(item.id, 'DONE')"
+    >
+      Terminer
+    </button>
+
+    <button
+      *ngIf="canFail(item.status)"
+      type="button"
+      class="mini-btn warning"
+      (click)="updateCollectionStatus(item.id, 'FAILED')"
+    >
+      Échec
+    </button>
+
+    <a
+      *ngIf="item.status === 'DONE'"
+      routerLink="/recyclage/traitement"
+      class="mini-btn"
+    >
+      Traitement
+    </a>
+  </div>
+</td>
           </tr>
         </tbody>
       </table>

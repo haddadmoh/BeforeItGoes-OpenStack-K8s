@@ -67,23 +67,32 @@
           </div>
         </div>
 
-        <div class="item-actions">
-          <a
-            *ngIf="canCreateCollection(lot.status)"
-            routerLink="/recyclage/collectes"
-            class="action-btn primary small"
-          >
-            Créer / gérer collecte
-          </a>
+       <div class="item-actions">
+  <button
+    *ngIf="canCreateCollection(lot.status)"
+    type="button"
+    class="action-btn primary small"
+    (click)="createCollection(lot.id)"
+  >
+    Créer / gérer collecte
+  </button>
 
-          <a
-            *ngIf="lot.status === 'COLLECTED' || lot.status === 'PROCESSING'"
-            routerLink="/recyclage/traitement"
-            class="action-btn secondary small"
-          >
-            Aller au traitement
-          </a>
-        </div>
+  <a
+    *ngIf="lot.status === 'COLLECTION_PLANNED'"
+    routerLink="/recyclage/collectes"
+    class="action-btn secondary small"
+  >
+    Gérer la collecte
+  </a>
+
+  <a
+    *ngIf="lot.status === 'COLLECTED' || lot.status === 'PROCESSING'"
+    routerLink="/recyclage/traitement"
+    class="action-btn secondary small"
+  >
+    Aller au traitement
+  </a>
+</div>
       </div>
     </div>
   </div>

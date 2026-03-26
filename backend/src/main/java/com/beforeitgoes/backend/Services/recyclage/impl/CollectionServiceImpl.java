@@ -25,6 +25,10 @@ public class CollectionServiceImpl implements CollectionService {
 
     @Override
     public Collection createCollection(Long wasteLotId, Long recyclePartnerId, Collection collection) {
+        collectionRepository.findByWasteLotId(wasteLotId).ifPresent(existing -> {
+            throw new RuntimeException("A collection already exists for this waste lot");
+        });
+
         WasteLot wasteLot = wasteLotRepository.findById(wasteLotId)
                 .orElseThrow(() -> new RuntimeException("Waste lot not found"));
 
@@ -54,16 +58,17 @@ public class CollectionServiceImpl implements CollectionService {
         if (status == CollectionStatus.DONE) {
             collection.setCollectedAt(LocalDateTime.now());
             wasteLot.setStatus(WasteLotStatus.COLLECTED);
-        } else if (status == CollectionStatus.CANCELLED) {
-            wasteLot.setStatus(WasteLotStatus.CANCELLED);
-        } else if (status == CollectionStatus.FAILED) {
+        }
+        else if (status == CollectionStatus.CANCELLED) {
+            wasteLot.setStatus(WasteLotStatus.ASSIGNED);
+        }
+        else if (status == CollectionStatus.FAILED) {
             wasteLot.setStatus(WasteLotStatus.ASSIGNED);
         }
 
         wasteLotRepository.save(wasteLot);
         return collectionRepository.save(collection);
     }
-
     @Override
     public List<Collection> getAllCollections() {
         return collectionRepository.findAll();
@@ -81,17 +86,7 @@ public class CollectionServiceImpl implements CollectionService {
     }
 
     @Override
-    public void deleteCollection(Long id) {
-        Collection collection = collectionRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Collection not found"));
-
-        WasteLot wasteLot = collection.getWasteLot();
-
-        if (wasteLot != null) {
-            wasteLot.setStatus(WasteLotStatus.ASSIGNED);
-            wasteLotRepository.save(wasteLot);
-        }
-
-        collectionRepository.delete(collection);
+    public List<Collection> getCollectionsByRecyclePartner(Long recyclePartnerId) {
+        return collectionRepository.findByRecyclePartnerId(recyclePartnerId);
     }
 }

@@ -1,11 +1,15 @@
 package com.beforeitgoes.backend.Controllers.recyclage;
 
+import com.beforeitgoes.backend.Entities.User;
 import com.beforeitgoes.backend.Entities.recyclage.Collection;
 import com.beforeitgoes.backend.Entities.recyclage.CollectionStatus;
+import com.beforeitgoes.backend.Repositories.UserRepository;
 import com.beforeitgoes.backend.Services.recyclage.CollectionService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.util.List;
 
 @RestController
@@ -14,6 +18,8 @@ import java.util.List;
 public class CollectionController {
 
     private final CollectionService collectionService;
+    private final UserRepository userRepository;
+
 
     @PostMapping
     public Collection createCollection(@RequestParam Long wasteLotId,
@@ -46,5 +52,20 @@ public class CollectionController {
     @DeleteMapping("/{id}")
     public void deleteCollection(@PathVariable Long id) {
         collectionService.deleteCollection(id);
+    }
+
+    @GetMapping("/my")
+    @PreAuthorize("isAuthenticated()")
+    public List<Collection> getMyCollections(Principal principal) {
+        if (principal == null) {
+            throw new RuntimeException("Authenticated user not found");
+        }
+
+        String email = principal.getName();
+
+        User partner = userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new RuntimeException("Recycle partner not found"));
+
+        return collectionService.getCollectionsByRecyclePartner(partner.getId());
     }
 }

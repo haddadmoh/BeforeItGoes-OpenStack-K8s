@@ -15,6 +15,7 @@ export class CollectionsComponent implements OnInit {
   collections: CollectionModel[] = [];
   loading = false;
   errorMessage = '';
+  successMessage = '';
 
   constructor(private recyclageService: RecyclageService) {}
 
@@ -25,10 +26,11 @@ export class CollectionsComponent implements OnInit {
   loadCollections(): void {
     this.loading = true;
     this.errorMessage = '';
+    this.successMessage = '';
 
-    this.recyclageService.getAllCollections().subscribe({
+    this.recyclageService.getMyCollections().subscribe({
       next: (data) => {
-        this.collections = data;
+        this.collections = data ?? [];
         this.loading = false;
       },
       error: (error) => {
@@ -38,6 +40,27 @@ export class CollectionsComponent implements OnInit {
           error?.error?.error ||
           `Erreur ${error?.status || ''} lors du chargement des collectes.`;
         this.loading = false;
+      },
+    });
+  }
+
+  updateCollectionStatus(collectionId?: number, status?: string): void {
+    if (!collectionId || !status) return;
+
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    this.recyclageService.updateCollectionStatus(collectionId, status).subscribe({
+      next: () => {
+        this.successMessage = `Statut de la collecte #${collectionId} mis à jour.`;
+        this.loadCollections();
+      },
+      error: (error) => {
+        console.error('Update collection status error:', error);
+        this.errorMessage =
+          error?.error?.message ||
+          error?.error?.error ||
+          `Erreur ${error?.status || ''} lors de la mise à jour de la collecte.`;
       },
     });
   }
@@ -75,4 +98,22 @@ export class CollectionsComponent implements OnInit {
         return status || '-';
     }
   }
+
+  canStart(status?: string): boolean {
+    return status === 'PLANNED';
+  }
+
+  canCancel(status?: string): boolean {
+    return status === 'PLANNED';
+  }
+
+  canFinish(status?: string): boolean {
+    return status === 'IN_PROGRESS';
+  }
+
+  canFail(status?: string): boolean {
+    return status === 'IN_PROGRESS';
+  }
+
+  
 }

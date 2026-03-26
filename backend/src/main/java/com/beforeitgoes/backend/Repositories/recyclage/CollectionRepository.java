@@ -9,6 +9,6 @@ import java.util.Optional;
 
 public interface CollectionRepository extends JpaRepository<Collection, Long> {
     List<Collection> findByStatus(CollectionStatus status);
-    List<Collection> findByRecyclePartnerId(Long recyclePartnerId);
     Optional<Collection> findByWasteLotId(Long wasteLotId);
+    List<Collection> findByRecyclePartnerId(Long recyclePartnerId);
 }
