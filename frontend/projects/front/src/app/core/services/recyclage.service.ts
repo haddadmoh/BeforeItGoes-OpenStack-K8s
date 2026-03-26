@@ -64,4 +64,15 @@ export class RecyclageService {
   getRecyclingRecordByWasteLotId(wasteLotId: number): Observable<RecyclingRecord> {
     return this.http.get<RecyclingRecord>(`${this.apiUrl}/recycling/waste-lot/${wasteLotId}`);
   }
+getMyWasteLots(): Observable<WasteLot[]> {
+  return this.http.get<WasteLot[]>(`${this.apiUrl}/waste-lots/my`);
+}
+
+updateWasteLot(id: number, payload: any) {
+  return this.http.put(`${this.apiUrl}/waste-lots/${id}`, payload);
+}
+
+deleteWasteLot(id: number) {
+  return this.http.delete(`${this.apiUrl}/waste-lots/${id}`);
+}
 }

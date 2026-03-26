@@ -1,99 +1,120 @@
-<div class="tracking-page">
-  <div class="tracking-card">
-    <div class="tracking-header">
+<div class="page-shell">
+  <div class="page-card">
+    <div class="page-header">
       <h1>Suivi du recyclage</h1>
       <p>
         Suivez ici l’évolution de vos déchets déclarés, depuis l’enregistrement
         jusqu’à leur valorisation finale.
       </p>
+
+      <div class="header-actions">
+        <a routerLink="/recyclage/declarer" class="primary-btn">Déclarer un déchet</a>
+        <a routerLink="/recyclage/mes-dechets" class="secondary-btn">Voir mes déchets</a>
+      </div>
     </div>
 
-    <div class="top-actions">
-      <a routerLink="/recyclage/declarer" class="action-btn primary">
-        Déclarer un déchet
-      </a>
-      <a routerLink="/recyclage/mes-dechets" class="action-btn secondary">
-        Voir mes déchets
-      </a>
-    </div>
-
-    <div *ngIf="loading" class="info-box">
+    <div *ngIf="loading" class="state-box">
       Chargement du suivi...
     </div>
 
-    <div *ngIf="errorMessage && !loading" class="message error">
+    <div *ngIf="errorMessage && !loading" class="state-box error">
       {{ errorMessage }}
     </div>
 
     <div *ngIf="!loading && !errorMessage && wasteLots.length === 0" class="empty-state">
       <h3>Aucun lot à suivre</h3>
       <p>Vous n’avez encore déclaré aucun déchet à recycler.</p>
-      <a routerLink="/recyclage/declarer" class="action-btn primary">
-        Déclarer mon premier déchet
-      </a>
+      <a routerLink="/recyclage/declarer" class="primary-btn">Déclarer mon premier déchet</a>
     </div>
 
-    <div *ngIf="!loading && !errorMessage && wasteLots.length > 0" class="tracking-list">
-      <div class="tracking-item" *ngFor="let lot of wasteLots">
-        <div class="tracking-item-top">
+    <div *ngIf="!loading && !errorMessage && wasteLots.length > 0" class="tracking-grid">
+      <div class="tracking-card" *ngFor="let waste of wasteLots">
+        <div class="tracking-top">
           <div>
-            <h3>Lot #{{ lot.id }}</h3>
-            <p class="lot-meta">
-              {{ lot.wasteType }} · {{ lot.quantity }} unité(s)
-            </p>
+            <span class="tracking-id">Lot #{{ waste.id }}</span>
+            <h3>{{ waste.wasteType }}</h3>
           </div>
 
-          <span [class]="getStatusClass(lot.status)">
-            {{ getStatusLabel(lot.status) }}
+          <span [class]="getStatusClass(waste.status)">
+            {{ getStatusLabel(waste.status) }}
           </span>
         </div>
 
-        <div class="lot-details">
-          <div class="detail-box">
-            <span class="detail-label">Description</span>
-            <p>{{ lot.description || '-' }}</p>
+        <div class="detail-row">
+          <span class="label">Quantité</span>
+          <span class="value">{{ waste.quantity }}</span>
+        </div>
+
+        <div class="detail-row">
+          <span class="label">Description</span>
+          <span class="value">{{ waste.description || '-' }}</span>
+        </div>
+
+        <div class="detail-row">
+          <span class="label">Partenaire</span>
+          <span class="value">
+            {{ waste.recyclePartner?.fullName || waste.recyclePartner?.email || 'Not assigned yet' }}
+          </span>
+        </div>
+
+        <div class="detail-row">
+          <span class="label">Créé le</span>
+          <span class="value">{{ waste.createdAt ? (waste.createdAt | date : 'short') : '-' }}</span>
+        </div>
+
+        <div class="progress-block">
+          <div class="progress-meta">
+            <span>Progression</span>
+            <span>{{ getProgressPercent(waste.status) }}%</span>
           </div>
 
-          <div class="detail-box">
-            <span class="detail-label">Raison du rejet</span>
-            <p>{{ lot.rejectionReason || '-' }}</p>
-          </div>
-
-          <div class="detail-box">
-            <span class="detail-label">Date de création</span>
-            <p>{{ lot.createdAt ? (lot.createdAt | date:'short') : '-' }}</p>
-          </div>
-
-          <div class="detail-box">
-            <span class="detail-label">Compost produit</span>
-            <p>{{ lot.compostProduced ?? '-' }}</p>
+          <div class="progress-bar">
+            <div class="progress-fill" [style.width.%]="getProgressPercent(waste.status)"></div>
           </div>
         </div>
 
-        <div class="progress-wrapper" *ngIf="lot.status !== 'CANCELLED'">
-          <div class="progress-bar-bg">
-            <div
-              class="progress-bar-fill"
-              [style.width.%]="getProgressPercent(lot.status)"
-            ></div>
+        <div class="timeline" *ngIf="waste.status !== 'CANCELLED'; else cancelledState">
+          <div class="timeline-step" [class.done]="isStepDone(waste.status, 'DECLARED')">
+            <div class="dot"></div>
+            <span>Declared</span>
           </div>
 
-          <div class="steps-row">
-            <div
-              class="step"
-              *ngFor="let step of steps"
-              [class.active]="isStepActive(lot.status, step)"
-              [class.current]="isCurrentStep(lot.status, step)"
-            >
-              <div class="step-dot"></div>
-              <span>{{ getStatusLabel(step) }}</span>
-            </div>
+          <div class="timeline-step" [class.done]="isStepDone(waste.status, 'ASSIGNED')">
+            <div class="dot"></div>
+            <span>Assigned</span>
+          </div>
+
+          <div class="timeline-step" [class.done]="isStepDone(waste.status, 'COLLECTION_PLANNED')">
+            <div class="dot"></div>
+            <span>Planned</span>
+          </div>
+
+          <div class="timeline-step" [class.done]="isStepDone(waste.status, 'COLLECTED')">
+            <div class="dot"></div>
+            <span>Collected</span>
+          </div>
+
+          <div class="timeline-step" [class.done]="isStepDone(waste.status, 'PROCESSING')">
+            <div class="dot"></div>
+            <span>Processing</span>
+          </div>
+
+          <div class="timeline-step" [class.done]="isStepDone(waste.status, 'RECYCLED')">
+            <div class="dot"></div>
+            <span>Recycled</span>
+          </div>
+
+          <div class="timeline-step" [class.done]="isStepDone(waste.status, 'DELIVERED')">
+            <div class="dot"></div>
+            <span>Delivered</span>
           </div>
         </div>
 
-        <div class="cancelled-box" *ngIf="lot.status === 'CANCELLED'">
-          Ce lot a été annulé et ne suit plus le cycle de recyclage.
-        </div>
+        <ng-template #cancelledState>
+          <div class="cancelled-box">
+            Ce lot a été annulé et ne poursuit plus le cycle de recyclage.
+          </div>
+        </ng-template>
       </div>
     </div>
   </div>

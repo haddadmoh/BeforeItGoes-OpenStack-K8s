@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { RecyclageService } from '../../core/services/recyclage.service';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-declare-waste',
@@ -20,7 +21,10 @@ export class DeclareWasteComponent implements OnInit {
 
   constructor(
     private fb: FormBuilder,
-    private recyclageService: RecyclageService
+    private recyclageService: RecyclageService,
+      private router: Router  
+
+
   ) {}
 
   ngOnInit(): void {
@@ -32,6 +36,8 @@ export class DeclareWasteComponent implements OnInit {
     });
   }
 
+
+  
   submit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -50,16 +56,25 @@ export class DeclareWasteComponent implements OnInit {
     };
 
     this.recyclageService.createWasteLot(payload as any).subscribe({
-      next: () => {
-        this.successMessage = 'Déchet déclaré avec succès.';
-        this.loading = false;
-        this.form.reset({
-          wasteType: 'ORGANIC_FOOD',
-          quantity: null,
-          description: '',
-          rejectionReason: '',
-        });
-      },
+next: () => {
+  this.loading = false;
+
+  // petit message rapide (optionnel)
+  this.successMessage = 'Déchet déclaré avec succès.';
+
+  // reset form
+  this.form.reset({
+    wasteType: 'ORGANIC_FOOD',
+    quantity: null,
+    description: '',
+    rejectionReason: '',
+  });
+
+  //REDIRECTION
+  setTimeout(() => {
+    this.router.navigate(['/recyclage/mes-dechets']);
+  }, 800);
+},
       error: (error) => {
         console.error(error);
         this.errorMessage =

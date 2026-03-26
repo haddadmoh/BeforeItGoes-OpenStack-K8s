@@ -16,46 +16,23 @@ export class WasteTrackingComponent implements OnInit {
   loading = false;
   errorMessage = '';
 
-  vendorId = 1;
-
-  steps = [
-    'DECLARED',
-    'ASSIGNED',
-    'COLLECTION_PLANNED',
-    'COLLECTED',
-    'PROCESSING',
-    'RECYCLED',
-    'DELIVERED',
-  ];
-
-  stepLabels: Record<string, string> = {
-    DECLARED: 'Déclaré',
-    ASSIGNED: 'Assigné',
-    COLLECTION_PLANNED: 'Collecte planifiée',
-    COLLECTED: 'Collecté',
-    PROCESSING: 'En traitement',
-    RECYCLED: 'Recyclé',
-    DELIVERED: 'Livré',
-    CANCELLED: 'Annulé',
-  };
-
   constructor(private recyclageService: RecyclageService) {}
 
   ngOnInit(): void {
-    this.loadWasteLots();
+    this.loadTracking();
   }
 
-  loadWasteLots(): void {
+  loadTracking(): void {
     this.loading = true;
     this.errorMessage = '';
 
-    this.recyclageService.getWasteLotsByVendor(this.vendorId).subscribe({
+    this.recyclageService.getMyWasteLots().subscribe({
       next: (data) => {
-        this.wasteLots = data;
+        this.wasteLots = data ?? [];
         this.loading = false;
       },
       error: (error) => {
-        console.error('Waste tracking error:', error);
+        console.error('Tracking error:', error);
         this.errorMessage =
           error?.error?.message ||
           error?.error?.error ||
@@ -65,31 +42,27 @@ export class WasteTrackingComponent implements OnInit {
     });
   }
 
-  getStepIndex(status?: string): number {
-    if (!status || status === 'CANCELLED') return 0;
-    const index = this.steps.indexOf(status);
-    return index >= 0 ? index + 1 : 0;
-  }
-
-  getProgressPercent(status?: string): number {
-    if (!status || status === 'CANCELLED') return 0;
-    const currentIndex = this.steps.indexOf(status);
-    if (currentIndex < 0) return 0;
-    return ((currentIndex + 1) / this.steps.length) * 100;
-  }
-
-  isStepActive(currentStatus: string | undefined, step: string): boolean {
-    if (!currentStatus || currentStatus === 'CANCELLED') return false;
-    return this.steps.indexOf(step) <= this.steps.indexOf(currentStatus);
-  }
-
-  isCurrentStep(currentStatus: string | undefined, step: string): boolean {
-    return currentStatus === step;
-  }
-
   getStatusLabel(status?: string): string {
-    if (!status) return '-';
-    return this.stepLabels[status] || status;
+    switch (status) {
+      case 'DECLARED':
+        return 'Declared';
+      case 'ASSIGNED':
+        return 'Assigned';
+      case 'COLLECTION_PLANNED':
+        return 'Collection Planned';
+      case 'COLLECTED':
+        return 'Collected';
+      case 'PROCESSING':
+        return 'Processing';
+      case 'RECYCLED':
+        return 'Recycled';
+      case 'DELIVERED':
+        return 'Delivered';
+      case 'CANCELLED':
+        return 'Cancelled';
+      default:
+        return status || '-';
+    }
   }
 
   getStatusClass(status?: string): string {
@@ -113,5 +86,46 @@ export class WasteTrackingComponent implements OnInit {
       default:
         return 'status-badge';
     }
+  }
+
+  getProgressPercent(status?: string): number {
+    switch (status) {
+      case 'DECLARED':
+        return 15;
+      case 'ASSIGNED':
+        return 30;
+      case 'COLLECTION_PLANNED':
+        return 45;
+      case 'COLLECTED':
+        return 60;
+      case 'PROCESSING':
+        return 75;
+      case 'RECYCLED':
+        return 90;
+      case 'DELIVERED':
+        return 100;
+      case 'CANCELLED':
+        return 100;
+      default:
+        return 0;
+    }
+  }
+
+  isStepDone(currentStatus: string | undefined, step: string): boolean {
+    const order = [
+      'DECLARED',
+      'ASSIGNED',
+      'COLLECTION_PLANNED',
+      'COLLECTED',
+      'PROCESSING',
+      'RECYCLED',
+      'DELIVERED',
+    ];
+
+    if (!currentStatus || currentStatus === 'CANCELLED') {
+      return false;
+    }
+
+    return order.indexOf(currentStatus) >= order.indexOf(step);
   }
 }

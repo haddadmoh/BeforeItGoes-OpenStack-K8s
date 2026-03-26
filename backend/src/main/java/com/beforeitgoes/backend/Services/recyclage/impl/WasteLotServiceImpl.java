@@ -74,19 +74,44 @@ public class WasteLotServiceImpl implements WasteLotService {
     }
 
     @Override
-    public void deleteWasteLot(Long id) {
-        WasteLot wasteLot = wasteLotRepository.findById(id)
+    public WasteLot updateWasteLot(Long id, WasteLot updated, Long vendorId) {
+        WasteLot existing = wasteLotRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Waste lot not found"));
 
-        WasteLotStatus status = wasteLot.getStatus();
-
-        if (status != WasteLotStatus.DECLARED && status != WasteLotStatus.ASSIGNED) {
-            throw new RuntimeException(
-                    "Cannot delete waste lot. Current status is: " + status +
-                            ". Only DECLARED or ASSIGNED are allowed."
-            );
+        // 🔐 sécurité : appartient au vendor
+        if (!existing.getVendor().getId().equals(vendorId)) {
+            throw new RuntimeException("Unauthorized");
         }
 
-        wasteLotRepository.delete(wasteLot);
+        // 🚫 règle métier
+        if (existing.getStatus() != WasteLotStatus.DECLARED &&
+                existing.getStatus() != WasteLotStatus.ASSIGNED) {
+            throw new RuntimeException("Cannot modify this waste lot at this stage");
+        }
+
+        existing.setWasteType(updated.getWasteType());
+        existing.setQuantity(updated.getQuantity());
+        existing.setDescription(updated.getDescription());
+
+        return wasteLotRepository.save(existing);
+    }
+
+    @Override
+    public void deleteWasteLotByVendor(Long id, Long vendorId) {
+        WasteLot existing = wasteLotRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Waste lot not found"));
+
+        // 🔐 sécurité
+        if (!existing.getVendor().getId().equals(vendorId)) {
+            throw new RuntimeException("Unauthorized");
+        }
+
+        // 🚫 règle métier
+        if (existing.getStatus() != WasteLotStatus.DECLARED &&
+                existing.getStatus() != WasteLotStatus.ASSIGNED) {
+            throw new RuntimeException("Cannot delete this waste lot");
+        }
+
+        wasteLotRepository.delete(existing);
     }
 }

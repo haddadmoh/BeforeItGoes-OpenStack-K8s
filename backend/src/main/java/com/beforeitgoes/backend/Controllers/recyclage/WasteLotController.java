@@ -20,6 +20,7 @@ public class WasteLotController {
     private final WasteLotService wasteLotService;
     private final UserRepository userRepository;
 
+    // ✅ CREATE
     @PostMapping
     @PreAuthorize("isAuthenticated()")
     public WasteLot createWasteLot(@RequestBody WasteLot wasteLot, Principal principal) {
@@ -35,38 +36,82 @@ public class WasteLotController {
         return wasteLotService.createWasteLot(wasteLot, vendor.getId());
     }
 
+    // ✅ GET MY WASTE LOTS (IMPORTANT)
+    @GetMapping("/my")
+    @PreAuthorize("isAuthenticated()")
+    public List<WasteLot> getMyWasteLots(Principal principal) {
+        if (principal == null) {
+            throw new RuntimeException("Authenticated user not found");
+        }
+
+        String email = principal.getName();
+
+        User vendor = userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new RuntimeException("Vendor not found"));
+
+        return wasteLotService.getWasteLotsByVendor(vendor.getId());
+    }
+
+    // ✅ ASSIGN PARTNER
     @PutMapping("/{id}/assign-partner/{partnerId}")
     public WasteLot assignRecyclePartner(@PathVariable Long id, @PathVariable Long partnerId) {
         return wasteLotService.assignRecyclePartner(id, partnerId);
     }
 
+    // ✅ UPDATE STATUS
     @PutMapping("/{id}/status")
     public WasteLot updateStatus(@PathVariable Long id, @RequestParam WasteLotStatus status) {
         return wasteLotService.updateWasteLotStatus(id, status);
     }
+    @PutMapping("/{id}")
+    @PreAuthorize("isAuthenticated()")
+    public WasteLot updateWasteLot(
+            @PathVariable Long id,
+            @RequestBody WasteLot updatedWasteLot,
+            Principal principal
+    ) {
+        String email = principal.getName();
 
+        User vendor = userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new RuntimeException("Vendor not found"));
+
+        return wasteLotService.updateWasteLot(id, updatedWasteLot, vendor.getId());
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("isAuthenticated()")
+    public void deleteWasteLot(@PathVariable Long id, Principal principal) {
+        String email = principal.getName();
+
+        User vendor = userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new RuntimeException("Vendor not found"));
+
+        wasteLotService.deleteWasteLotByVendor(id, vendor.getId());
+    }
+
+    // ✅ GET ALL (ADMIN / DEBUG)
     @GetMapping
     public List<WasteLot> getAllWasteLots() {
         return wasteLotService.getAllWasteLots();
     }
 
-    @GetMapping("/{id}")
+    // ✅ GET BY ID (FIX IMPORTANT ICI 🔥)
+    @GetMapping("/{id:\\d+}")
     public WasteLot getWasteLotById(@PathVariable Long id) {
         return wasteLotService.getWasteLotById(id);
     }
 
+    // ✅ GET BY VENDOR
     @GetMapping("/vendor/{vendorId}")
     public List<WasteLot> getWasteLotsByVendor(@PathVariable Long vendorId) {
         return wasteLotService.getWasteLotsByVendor(vendorId);
     }
 
+    // ✅ GET BY STATUS
     @GetMapping("/status/{status}")
     public List<WasteLot> getWasteLotsByStatus(@PathVariable WasteLotStatus status) {
         return wasteLotService.getWasteLotsByStatus(status);
     }
 
-    @DeleteMapping("/{id}")
-    public void deleteWasteLot(@PathVariable Long id) {
-        wasteLotService.deleteWasteLot(id);
-    }
+
 }

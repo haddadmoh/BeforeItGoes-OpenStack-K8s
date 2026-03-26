@@ -13,5 +13,6 @@ public interface WasteLotService {
     WasteLot getWasteLotById(Long id);
     List<WasteLot> getWasteLotsByVendor(Long vendorId);
     List<WasteLot> getWasteLotsByStatus(WasteLotStatus status);
-    void deleteWasteLot(Long id);
+    WasteLot updateWasteLot(Long id, WasteLot updatedWasteLot, Long vendorId);
+    void deleteWasteLotByVendor(Long id, Long vendorId);
 }
