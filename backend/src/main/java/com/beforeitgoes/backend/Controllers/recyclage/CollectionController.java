@@ -42,4 +42,9 @@ public class CollectionController {
     public List<Collection> getCollectionsByStatus(@PathVariable CollectionStatus status) {
         return collectionService.getCollectionsByStatus(status);
     }
+
+    @DeleteMapping("/{id}")
+    public void deleteCollection(@PathVariable Long id) {
+        collectionService.deleteCollection(id);
+    }
 }

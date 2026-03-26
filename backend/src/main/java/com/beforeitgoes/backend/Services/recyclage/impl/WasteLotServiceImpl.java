@@ -75,6 +75,18 @@ public class WasteLotServiceImpl implements WasteLotService {
 
     @Override
     public void deleteWasteLot(Long id) {
-        wasteLotRepository.deleteById(id);
+        WasteLot wasteLot = wasteLotRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Waste lot not found"));
+
+        WasteLotStatus status = wasteLot.getStatus();
+
+        if (status != WasteLotStatus.DECLARED && status != WasteLotStatus.ASSIGNED) {
+            throw new RuntimeException(
+                    "Cannot delete waste lot. Current status is: " + status +
+                            ". Only DECLARED or ASSIGNED are allowed."
+            );
+        }
+
+        wasteLotRepository.delete(wasteLot);
     }
 }

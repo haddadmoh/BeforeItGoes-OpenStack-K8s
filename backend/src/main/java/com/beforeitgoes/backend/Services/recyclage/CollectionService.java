@@ -11,4 +11,5 @@ public interface CollectionService {
     List<Collection> getAllCollections();
     Collection getCollectionById(Long id);
     List<Collection> getCollectionsByStatus(CollectionStatus status);
+    void deleteCollection(Long id);
 }
