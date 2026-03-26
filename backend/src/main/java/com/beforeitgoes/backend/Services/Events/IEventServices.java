@@ -10,4 +10,5 @@ public interface IEventServices {
     Event afficherEventSelonId(long id);
     Event modifierEvent(Event event);
     void supprimerEvent(long id);
+    Event annulerEvent(long id);
 }

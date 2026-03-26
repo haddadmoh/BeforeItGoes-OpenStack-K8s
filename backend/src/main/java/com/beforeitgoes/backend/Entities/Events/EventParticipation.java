@@ -2,7 +2,7 @@ package com.beforeitgoes.backend.Entities.Events;
 
 import com.beforeitgoes.backend.Entities.User;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.beforeitgoes.backend.Entities.Events.EnumsEvents.ParticipationStatus;
+import com.beforeitgoes.backend.Entities.Events.Enums.ParticipationStatus;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDateTime;

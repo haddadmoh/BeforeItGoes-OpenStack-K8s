@@ -1,4 +1,4 @@
-package com.beforeitgoes.backend.Entities.Events.EnumsEvents;
+package com.beforeitgoes.backend.Entities.Events.Enums;
 
 public enum EventCategory {
     CAMPAIGN,       // awareness campaign

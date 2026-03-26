@@ -1,5 +1,6 @@
 package com.beforeitgoes.backend.Services.Events.Implement;
 
+import com.beforeitgoes.backend.Entities.Events.Enums.EventStatus;
 import com.beforeitgoes.backend.Entities.Events.Event;
 import com.beforeitgoes.backend.Repositories.Events.EventRepository;
 import com.beforeitgoes.backend.Services.Events.IEventServices;
@@ -39,5 +40,12 @@ public class EventServicesImpl implements IEventServices {
     @Override
     public void supprimerEvent(long id) {
         eventRepository.deleteById(id);
+    }
+
+    @Override
+    public Event annulerEvent(long id) {
+        Event event = eventRepository.findById(id).get();
+        event.setStatus(EventStatus.CANCELLED);
+        return eventRepository.save(event);
     }
 }

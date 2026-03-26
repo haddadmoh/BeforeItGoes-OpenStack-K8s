@@ -37,4 +37,9 @@ public class EventRestController {
     void deleteEventById(@PathVariable("idE") long id) {
         eventService.supprimerEvent(id);
     }
+
+    @PutMapping("/cancelEvent/{idE}")
+    Event cancelEvent(@PathVariable("idE") long id) {
+        return eventService.annulerEvent(id);
+    }
 }
