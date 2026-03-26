@@ -34,6 +34,7 @@ export class HeaderComponent implements AfterViewInit {
   readonly mobileMenuOpen = computed(() => this.layoutService.mobileMenuOpen());
   readonly isAuthenticated = computed(() => this.authService.isAuthenticated());
   readonly canAccessAdmin = computed(() => this.authService.canAccessAdmin());
+  readonly isClient = computed(() => this.authService.currentRole() === 'CLIENT');
   @HostBinding('class.is-sticky') isSticky = false;
 
   ngAfterViewInit(): void {

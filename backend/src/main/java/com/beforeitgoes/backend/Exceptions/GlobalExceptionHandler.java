@@ -1,5 +1,7 @@
 package com.beforeitgoes.backend.Exceptions;
 
+import com.beforeitgoes.backend.Exceptions.dons_rec_Exceptions.ResourceNotFoundException;
+import com.beforeitgoes.backend.Exceptions.dons_rec_Exceptions.UnauthorizedRoleException;
 import com.beforeitgoes.backend.dto.common.ApiErrorResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,11 +21,9 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiErrorResponse> handleValidationException(MethodArgumentNotValidException exception) {
         Map<String, String> errors = new LinkedHashMap<>();
-
         for (FieldError fieldError : exception.getBindingResult().getFieldErrors()) {
             errors.put(fieldError.getField(), fieldError.getDefaultMessage());
         }
-
         return ResponseEntity.badRequest().body(
                 new ApiErrorResponse(
                         HttpStatus.BAD_REQUEST.value(),
@@ -41,6 +41,18 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.NOT_FOUND, "User not found", exception.getMessage(), null, null);
     }
 
+    // ✅ Nouveau
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleResourceNotFound(ResourceNotFoundException exception) {
+        return build(HttpStatus.NOT_FOUND, "Resource not found", exception.getMessage(), null, null);
+    }
+
+    // ✅ Nouveau
+    @ExceptionHandler(UnauthorizedRoleException.class)
+    public ResponseEntity<ApiErrorResponse> handleUnauthorizedRole(UnauthorizedRoleException exception) {
+        return build(HttpStatus.FORBIDDEN, "Unauthorized role", exception.getMessage(), null, null);
+    }
+
     @ExceptionHandler(EmailAlreadyUsedException.class)
     public ResponseEntity<ApiErrorResponse> handleEmailAlreadyUsed(EmailAlreadyUsedException exception) {
         return build(HttpStatus.CONFLICT, "Email already used", exception.getMessage(), null, null);
@@ -56,7 +68,6 @@ public class GlobalExceptionHandler {
         Map<String, Object> details = exception.getRemainingAttempts() == null
                 ? null
                 : Map.of("remainingAttempts", exception.getRemainingAttempts());
-
         return build(HttpStatus.UNAUTHORIZED, "Invalid credentials", exception.getMessage(), null, details);
     }
 
@@ -100,6 +111,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ExternalAuthenticationException.class)
     public ResponseEntity<ApiErrorResponse> handleExternalAuth(ExternalAuthenticationException exception) {
         return build(HttpStatus.BAD_REQUEST, "External authentication failed", exception.getMessage(), null, null);
+    }
+
+    @ExceptionHandler(FileStorageException.class)
+    public ResponseEntity<ApiErrorResponse> handleFileStorage(FileStorageException exception) {
+        return build(HttpStatus.BAD_REQUEST, "File upload failed", exception.getMessage(), null, null);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

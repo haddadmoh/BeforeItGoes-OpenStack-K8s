@@ -29,6 +29,24 @@ public record SignUpRequestDto(
                 message = "Postal code must contain between 3 and 12 valid characters"
         )
         String postalCode,
+        @Pattern(
+                regexp = "^$|^([01]\\d|2[0-3]):[0-5]\\d$",
+                message = "Opening time must use the HH:mm format"
+        )
+        String openingTime,
+        @Pattern(
+                regexp = "^$|^([01]\\d|2[0-3]):[0-5]\\d$",
+                message = "Closing time must use the HH:mm format"
+        )
+        String closingTime,
+        @Size(max = 1500, message = "Description must contain at most 1500 characters")
+        String description,
+        @Pattern(
+                regexp = "^$|^https?://.+$",
+                message = "Photo URL must start with http:// or https://"
+        )
+        @Size(max = 500, message = "Photo URL must contain at most 500 characters")
+        String photoUrl,
         @NotBlank(message = "Captcha validation is required")
         String recaptchaToken,
         @NotNull(message = "Account type is required")

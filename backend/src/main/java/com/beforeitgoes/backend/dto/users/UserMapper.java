@@ -1,6 +1,7 @@
 package com.beforeitgoes.backend.dto.users;
 
 import com.beforeitgoes.backend.Entities.User;
+import com.beforeitgoes.backend.Services.OpeningHoursSupport;
 
 public final class UserMapper {
 
@@ -86,6 +87,12 @@ public final class UserMapper {
     }
 
     public static UserDetailsResponseDto toDetailsResponseDto(User user) {
+        OpeningHoursSupport.Schedule schedule = OpeningHoursSupport.resolveEffectiveSchedule(
+                user.getOpeningTime(),
+                user.getClosingTime(),
+                user.getOpeningHours()
+        );
+
         return new UserDetailsResponseDto(
                 user.getId(),
                 user.getFullName(),
@@ -94,6 +101,10 @@ public final class UserMapper {
                 user.getAddress(),
                 user.getCity(),
                 user.getPostalCode(),
+                OpeningHoursSupport.formatTime(schedule.openingTime()),
+                OpeningHoursSupport.formatTime(schedule.closingTime()),
+                user.getDescription(),
+                user.getPhotoUrl(),
                 user.getRole(),
                 user.getStatus(),
                 user.getFailedLoginAttempts(),
@@ -112,6 +123,12 @@ public final class UserMapper {
             User user,
             java.util.List<LinkedAuthProviderResponseDto> linkedProviders
     ) {
+        OpeningHoursSupport.Schedule schedule = OpeningHoursSupport.resolveEffectiveSchedule(
+                user.getOpeningTime(),
+                user.getClosingTime(),
+                user.getOpeningHours()
+        );
+
         return new UserProfileResponseDto(
                 user.getId(),
                 user.getFullName(),
@@ -120,6 +137,10 @@ public final class UserMapper {
                 user.getAddress(),
                 user.getCity(),
                 user.getPostalCode(),
+                OpeningHoursSupport.formatTime(schedule.openingTime()),
+                OpeningHoursSupport.formatTime(schedule.closingTime()),
+                user.getDescription(),
+                user.getPhotoUrl(),
                 user.getRole(),
                 user.getStatus(),
                 user.hasUsableLocalPassword(),
@@ -128,6 +149,28 @@ public final class UserMapper {
                 user.getUpdatedAt(),
                 user.getBlockedAt(),
                 user.getLastLoginAt()
+        );
+    }
+
+    public static PublicDirectoryUserResponseDto toPublicDirectoryResponseDto(User user) {
+        OpeningHoursSupport.Schedule schedule = OpeningHoursSupport.resolveEffectiveSchedule(
+                user.getOpeningTime(),
+                user.getClosingTime(),
+                user.getOpeningHours()
+        );
+
+        return new PublicDirectoryUserResponseDto(
+                user.getId(),
+                user.getFullName(),
+                user.getPhone(),
+                user.getAddress(),
+                user.getCity(),
+                user.getPostalCode(),
+                OpeningHoursSupport.formatTime(schedule.openingTime()),
+                OpeningHoursSupport.formatTime(schedule.closingTime()),
+                user.getDescription(),
+                user.getPhotoUrl(),
+                user.getRole()
         );
     }
 }

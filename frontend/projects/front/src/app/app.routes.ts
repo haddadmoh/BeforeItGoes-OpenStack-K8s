@@ -1,5 +1,4 @@
 import { Routes } from '@angular/router';
-
 import { authGuard } from './core/guards/auth.guard';
 import { guestGuard } from './core/guards/guest.guard';
 
@@ -30,6 +29,20 @@ export const routes: Routes = [
         path: 'shop',
         loadComponent: () =>
           import('./pages/shop/shop.component').then((module) => module.ShopComponent),
+      },
+      {
+        path: 'recycle-partners',
+        loadComponent: () =>
+          import('./pages/recycle-partners/recycle-partners.component').then(
+            (module) => module.RecyclePartnersComponent,
+          ),
+      },
+      {
+        path: 'reclamations',
+        loadComponent: () =>
+          import('./pages/reclamations/reclamation.component').then(
+            (module) => module.ReclamationComponent,
+          ),
       },
       {
         path: 'contact',

@@ -1,9 +1,29 @@
 package com.beforeitgoes.backend.Repositories.Dons_Reclamations;
+
 import com.beforeitgoes.backend.Entities.Dons_Reclamations.Reclamation;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-// ReclamationRepository.java
 @Repository
 public interface ReclamationRepository extends JpaRepository<Reclamation, Long> {
+
+    // ✅ corrigé : client_Id au lieu de clientId
+    Page<Reclamation> findByClient_Id(Long clientId, Pageable pageable);
+
+    @Query("""
+        SELECT r FROM Reclamation r
+        WHERE (:clientId IS NULL OR r.client.id = :clientId)
+        AND (:search IS NULL OR
+             LOWER(r.sujet) LIKE LOWER(CONCAT('%', :search, '%')) OR
+             LOWER(r.description) LIKE LOWER(CONCAT('%', :search, '%')))
+    """)
+    Page<Reclamation> searchReclamations(
+            @Param("clientId") Long clientId,
+            @Param("search") String search,
+            Pageable pageable
+    );
 }

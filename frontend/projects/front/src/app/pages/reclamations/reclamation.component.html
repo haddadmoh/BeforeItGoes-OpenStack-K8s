@@ -1,0 +1,212 @@
+<!-- Breadcrumb -->
+<section
+  class="ltn__breadcrumb-area ltn__breadcrumb-area-4 bg-image"
+  style="background-image: url('img/bg/16.jpg')"
+>
+  <div class="container">
+    <div class="row">
+      <div class="col-lg-12">
+        <div class="ltn__breadcrumb-inner">
+          <h1 class="page-title">Reclamations</h1>
+          <p>Submit a complaint about an offer and track its resolution.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Main -->
+<section class="recl-page-area">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-lg-7">
+
+        <!-- Not authenticated -->
+        <div *ngIf="!isAuthenticated()" class="recl-auth-wall">
+          <div class="recl-auth-wall__icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36"
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+          </div>
+          <h3>Sign in required</h3>
+          <p>You need to be signed in to submit a reclamation.</p>
+          <a href="/sign-in" class="recl-submit-btn">Sign In</a>
+        </div>
+
+        <!-- Form -->
+        <div *ngIf="isAuthenticated()" class="recl-form-card">
+
+          <!-- Header -->
+          <div class="recl-form-card__header">
+            <div class="recl-form-card__icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22"
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              </svg>
+            </div>
+            <div>
+              <h3>Submit a Claim</h3>
+              <p>Fill in the details. We'll respond as soon as possible.</p>
+            </div>
+          </div>
+
+          <!-- Alerts -->
+          <div *ngIf="message()" class="recl-alert recl-alert--success">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            {{ message() }}
+          </div>
+
+          <div *ngIf="error()" class="recl-alert recl-alert--danger">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            {{ error() }}
+          </div>
+
+          <!-- Form -->
+          <form (ngSubmit)="submit()" class="recl-form">
+
+            <!-- Subject -->
+            <div class="recl-field">
+              <label class="recl-label">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="8" y1="6" x2="21" y2="6"/>
+                  <line x1="8" y1="12" x2="21" y2="12"/>
+                  <line x1="8" y1="18" x2="21" y2="18"/>
+                  <line x1="3" y1="6" x2="3.01" y2="6"/>
+                  <line x1="3" y1="12" x2="3.01" y2="12"/>
+                  <line x1="3" y1="18" x2="3.01" y2="18"/>
+                </svg>
+                Subject
+              </label>
+              <input
+                type="text"
+                class="recl-input"
+                placeholder="e.g. Empty basket received"
+                name="sujet"
+                [(ngModel)]="reclamation().sujet"
+                required
+              />
+            </div>
+
+            <!-- Description -->
+            <div class="recl-field">
+              <label class="recl-label">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                </svg>
+                Description
+              </label>
+              <textarea
+                class="recl-input recl-textarea"
+                placeholder="Describe your issue in detail..."
+                name="description"
+                rows="5"
+                [(ngModel)]="reclamation().description"
+                required
+              ></textarea>
+            </div>
+
+            <!-- Type + Offer -->
+            <div class="recl-row">
+
+              <!-- Type -->
+              <div class="recl-field">
+                <label class="recl-label">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="12" y1="8" x2="12" y2="16"/>
+                    <line x1="8" y1="12" x2="16" y2="12"/>
+                  </svg>
+                  Claim Type
+                </label>
+                <div class="recl-select-wrap">
+                  <select
+                    class="recl-input recl-select"
+                    name="type"
+                    [(ngModel)]="reclamation().type"
+                    required
+                  >
+                    <option *ngFor="let type of reclamationTypes" [value]="type">
+                      {{ type | titlecase }}
+                    </option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Offer -->
+              <div class="recl-field">
+                <label class="recl-label">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="21 8 21 21 3 21 3 8"/>
+                    <rect x="1" y="3" width="22" height="5"/>
+                    <line x1="10" y1="12" x2="14" y2="12"/>
+                  </svg>
+                  Related Offer
+                </label>
+                <div class="recl-select-wrap">
+                  <select
+                    class="recl-input recl-select"
+                    id="offer-select"
+                    name="offerId"
+                    [(ngModel)]="reclamation().offerId"
+                    required
+                    [disabled]="isOffersLoading() || offers().length === 0"
+                  >
+                    <option [ngValue]="null" disabled>-- Select an offer --</option>
+                    <option *ngFor="let offer of offers()" [value]="offer.id">
+                      {{ offer.title }}
+                    </option>
+                  </select>
+                </div>
+                <span *ngIf="isOffersLoading()" class="recl-hint">
+                  Loading offers...
+                </span>
+                <div *ngIf="offersError()" class="recl-alert recl-alert--danger mt-8">
+                  {{ offersError() }}
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Submit -->
+            <button
+              type="submit"
+              class="recl-submit-btn"
+              [disabled]="isSaving()"
+            >
+              <svg *ngIf="!isSaving()" xmlns="http://www.w3.org/2000/svg"
+                width="16" height="16" viewBox="0 0 24 24"
+                fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="22" y1="2" x2="11" y2="13"/>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+              </svg>
+              {{ isSaving() ? 'Sending...' : 'Send Claim' }}
+            </button>
+
+          </form>
+
+          <!-- Footer -->
+          <p class="recl-form-note">
+            Track your claims anytime in your
+            <a routerLink="/profile">profile dashboard</a>.
+          </p>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

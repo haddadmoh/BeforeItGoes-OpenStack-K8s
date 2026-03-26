@@ -2,6 +2,7 @@ package com.beforeitgoes.backend.Entities.Dons_Reclamations;
 
 import com.beforeitgoes.backend.Entities.User;
 import com.beforeitgoes.backend.Entities.entitiesMarketPlace.Offer;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDateTime;
@@ -23,12 +24,16 @@ public class Donation {
 
     private LocalDateTime createdAt;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "vendor_id", nullable = false)
+    @JsonIgnoreProperties({"password", "failedLoginAttempts", "localAuthEnabled",
+            "blockedAt", "lastLoginAt", "lastLogoutAt", "updatedAt",
+            "hibernateLazyInitializer", "handler"})
     private User vendor;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "offer_id", nullable = false)
+    @JsonIgnoreProperties({"vendor", "hibernateLazyInitializer", "handler"})
     private Offer offer;
 
     @PrePersist

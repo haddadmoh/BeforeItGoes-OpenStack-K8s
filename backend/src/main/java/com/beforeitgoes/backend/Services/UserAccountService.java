@@ -14,6 +14,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.Locale;
 
 @Service
@@ -86,6 +87,12 @@ public class UserAccountService {
         user.setAddress(normalizeNullable(requestDto.address()));
         user.setCity(normalizeNullable(requestDto.city()));
         user.setPostalCode(normalizeNullable(requestDto.postalCode()));
+        OpeningHoursSupport.Schedule schedule = resolveScheduleForRole(user.getRole(), requestDto.openingTime(), requestDto.closingTime());
+        user.setOpeningTime(schedule.openingTime());
+        user.setClosingTime(schedule.closingTime());
+        user.setOpeningHours(OpeningHoursSupport.formatRange(schedule.openingTime(), schedule.closingTime()));
+        user.setDescription(normalizeNullable(requestDto.description()));
+        user.setPhotoUrl(normalizeNullable(requestDto.photoUrl()));
     }
 
     public void setEncodedPassword(User user, String rawPassword) {
@@ -131,5 +138,17 @@ public class UserAccountService {
         }
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    public OpeningHoursSupport.Schedule resolveScheduleForRole(com.beforeitgoes.backend.Entities.Role role, String openingTime, String closingTime) {
+        return OpeningHoursSupport.resolveSchedule(role, openingTime, closingTime);
+    }
+
+    public OpeningHoursSupport.Schedule resolveEffectiveSchedule(User user) {
+        return OpeningHoursSupport.resolveEffectiveSchedule(user.getOpeningTime(), user.getClosingTime(), user.getOpeningHours());
+    }
+
+    public String formatScheduleRange(LocalTime openingTime, LocalTime closingTime) {
+        return OpeningHoursSupport.formatRange(openingTime, closingTime);
     }
 }

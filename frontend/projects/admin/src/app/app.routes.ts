@@ -1,5 +1,4 @@
 import { Routes } from '@angular/router';
-
 import { adminGuard } from './core/guards/admin.guard';
 import { guestGuard } from './core/guards/guest.guard';
 
@@ -47,6 +46,21 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/user-details/user-details.component').then(
             (module) => module.UserDetailsComponent,
+          ),
+      },
+      // ✅ Reclamations
+      {
+        path: 'reclamations',
+        loadComponent: () =>
+          import('././pages/reclamations/reclamation-list/reclamation-list.component').then(
+            (module) => module.ReclamationListComponent,
+          ),
+      },
+      {
+        path: 'reclamations/:id',
+        loadComponent: () =>
+          import('././pages/reclamations/reclamation-detail/reclamation-detail.component').then(
+            (module) => module.ReclamationDetailComponent,
           ),
       },
       {

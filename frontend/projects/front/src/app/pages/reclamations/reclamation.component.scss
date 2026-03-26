@@ -1,0 +1,303 @@
+// ── Breadcrumb ──
+.ltn__breadcrumb-area {
+  align-items: center;
+  display: flex;
+  min-height: 280px;
+}
+
+.ltn__breadcrumb-inner {
+  text-align: left;
+}
+
+.ltn__breadcrumb-inner .page-title {
+  color: #fff !important;
+  font-size: 3.5rem !important;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  margin-bottom: 0.5rem;
+  text-shadow: 0 3px 14px rgba(0, 0, 0, 0.45);
+  text-transform: uppercase;
+}
+
+.ltn__breadcrumb-inner p {
+  color: #e8f5e9 !important;
+  font-size: 1.1rem;
+  max-width: 560px;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+// ── Page Area ──
+.recl-page-area {
+  padding: 80px 0 120px;
+}
+
+// ── Auth Wall ──
+.recl-auth-wall {
+  background: #fff;
+  border-radius: 24px;
+  box-shadow: 0 20px 60px rgba(7, 28, 31, 0.08);
+  padding: 56px 32px;
+  text-align: center;
+
+  &__icon {
+    align-items: center;
+    background: #eef8f3;
+    border-radius: 50%;
+    color: #0b5d4b;
+    display: inline-flex;
+    height: 72px;
+    justify-content: center;
+    margin-bottom: 20px;
+    width: 72px;
+  }
+
+  h3 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  p {
+    color: #6b7f7c;
+    margin-bottom: 28px;
+  }
+}
+
+// ── Form Card ──
+.recl-form-card {
+  background: #fff;
+  border-radius: 24px;
+  box-shadow: 0 20px 60px rgba(7, 28, 31, 0.08);
+  overflow: hidden;
+  padding: 0;
+}
+
+.recl-form-card__header {
+  align-items: flex-start;
+  background: linear-gradient(135deg, #f3faf6 0%, #e8f5ee 100%);
+  border-bottom: 1px solid #d4e8db;
+  display: flex;
+  gap: 16px;
+  padding: 28px 32px;
+}
+
+.recl-form-card__icon {
+  align-items: center;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 4px 12px rgba(11, 93, 75, 0.12);
+  color: #0b5d4b;
+  display: flex;
+  flex-shrink: 0;
+  height: 52px;
+  justify-content: center;
+  width: 52px;
+}
+
+.recl-form-card__header h3 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin: 0 0 4px;
+}
+
+.recl-form-card__header p {
+  color: #6b7f7c;
+  font-size: 0.88rem;
+  margin: 0;
+}
+
+// ── Alerts ──
+.recl-alert {
+  align-items: center;
+  border-radius: 12px;
+  display: flex;
+  font-size: 0.9rem;
+  font-weight: 500;
+  gap: 10px;
+  margin: 16px 32px 0;
+  padding: 14px 16px;
+
+  &--success {
+    background: #d4edda;
+    border: 1px solid #c3e6cb;
+    color: #155724;
+  }
+
+  &--danger {
+    background: #f8d7da;
+    border: 1px solid #f5c6cb;
+    color: #721c24;
+  }
+}
+
+.mt-8 { margin-top: 8px; }
+
+// ── Form ──
+.recl-form {
+  display: grid;
+  gap: 20px;
+  padding: 28px 32px 24px;
+}
+
+.recl-field {
+  display: grid;
+  gap: 8px;
+}
+
+.recl-label {
+  align-items: center;
+  color: #163432;
+  display: flex;
+  font-size: 0.875rem;
+  font-weight: 600;
+  gap: 6px;
+
+  svg {
+    color: #0b5d4b;
+    flex-shrink: 0;
+  }
+}
+
+.recl-input {
+  background: #f8faf9;
+  border: 1.5px solid #dbe8df;
+  border-radius: 12px;
+  color: #163432;
+  font-size: 0.95rem;
+  padding: 12px 16px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  width: 100%;
+
+  &:focus {
+    background: #fff;
+    border-color: #4caf50;
+    box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.12);
+    outline: none;
+  }
+
+  &::placeholder {
+    color: #aab8b4;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+}
+
+.recl-textarea {
+  min-height: 130px;
+  resize: vertical;
+}
+
+// ── Select ──
+.recl-select-wrap {
+  position: relative;
+
+  &::after {
+    border-left: 5px solid transparent;
+    border-right: 5px solid transparent;
+    border-top: 6px solid #5f7472;
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+}
+
+.recl-select {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 36px;
+}
+
+// ── 2-col row ──
+.recl-row {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 1fr 1fr;
+
+  @media (max-width: 575.98px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+// ── Hint ──
+.recl-hint {
+  color: #8a9e9b;
+  font-size: 0.8rem;
+}
+
+// ── Submit Button ──
+.recl-submit-btn {
+  align-items: center;
+  background: #0b5d4b;
+  border: none;
+  border-radius: 14px;
+  color: #fff;
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 0.95rem;
+  font-weight: 600;
+  gap: 8px;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 28px;
+  text-decoration: none;
+  transition: background 0.2s ease, transform 0.15s ease;
+  width: 100%;
+
+  &:hover:not(:disabled) {
+    background: #0d7060;
+    transform: translateY(-1px);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+// ── Note ──
+.recl-form-note {
+  border-top: 1px solid #e8f0ec;
+  color: #8a9e9b;
+  font-size: 0.85rem;
+  margin: 0;
+  padding: 16px 32px 24px;
+  text-align: center;
+
+  a {
+    color: #0b5d4b;
+    font-weight: 600;
+    text-decoration: underline;
+
+    &:hover { color: #4caf50; }
+  }
+}
+
+// ── Responsive ──
+@media (max-width: 767.98px) {
+  .ltn__breadcrumb-inner .page-title {
+    font-size: 2.5rem !important;
+  }
+
+  .recl-page-area {
+    padding: 48px 0 80px;
+  }
+
+  .recl-form-card__header,
+  .recl-form,
+  .recl-form-note {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  .recl-alert {
+    margin-left: 20px;
+    margin-right: 20px;
+  }
+}

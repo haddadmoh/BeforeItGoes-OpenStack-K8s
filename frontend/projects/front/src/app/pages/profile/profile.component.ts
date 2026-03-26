@@ -9,18 +9,27 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
-import { LinkedAuthProviderDto } from '../../core/models/auth.model';
+import { LinkedAuthProviderDto, UserProfileResponseDto, UserRole } from '../../core/models/auth.model';
 import { AuthService } from '../../core/services/auth.service';
-
+import { formatOpeningRange, getTimeValueInMinutes } from '../../core/utils/opening-hours.util';
+import { ImageUploadFieldComponent } from '../../shared/components/image-upload-field/image-upload-field.component';
+import { ReclamationService, ReclamationPageResponse } from '../../core/services/reclamation.service';
+import { ReclamationDto } from '../../core/models/reclamation.model';
 const PHONE_PATTERN = /^[+0-9()\-\s]{8,20}$/;
 const POSTAL_CODE_PATTERN = /^[A-Za-z0-9\-\s]{3,12}$/;
 const STRONG_PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/;
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+const MAX_UPLOAD_SIZE_BYTES = 5 * 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+type ProfileMode = 'view' | 'edit' | 'password';
+type ProfileField = { label: string; value: string | null | undefined };
 
 @Component({
   selector: 'app-profile',
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, ImageUploadFieldComponent, RouterLink],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
 })
@@ -28,7 +37,9 @@ export class ProfileComponent implements OnInit {
   private readonly formBuilder = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly reclamationService = inject(ReclamationService);
 
+  // ── Profile ──
   isLoading = true;
   isSavingProfile = false;
   isChangingPassword = false;
@@ -37,7 +48,21 @@ export class ProfileComponent implements OnInit {
   successMessage = '';
   hasLocalPassword = true;
   linkedProviders: LinkedAuthProviderDto[] = [];
+  viewMode: ProfileMode = 'view';
+  profile: UserProfileResponseDto | null = null;
+  photoMessage = '';
+  selectedPhotoFile: File | null = null;
+  selectedPhotoPreview = '';
   private initialProfileValue = '';
+
+  // ── Réclamations ──
+reclamations: ReclamationDto[] = [];
+isLoadingReclamations = false;
+reclamationError = '';
+reclamationPage = 0;
+reclamationPageSize = 5;
+reclamationTotalElements = 0;
+reclamationTotalPages = 0;
 
   readonly profileForm = this.formBuilder.group({
     fullName: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(120)]],
@@ -46,7 +71,11 @@ export class ProfileComponent implements OnInit {
     address: ['', [Validators.maxLength(255)]],
     city: ['', [Validators.maxLength(120)]],
     postalCode: ['', [Validators.pattern(POSTAL_CODE_PATTERN)]],
-  });
+    openingTime: ['', [Validators.pattern(TIME_PATTERN)]],
+    closingTime: ['', [Validators.pattern(TIME_PATTERN)]],
+    description: ['', [Validators.maxLength(1500)]],
+    photoUrl: [''],
+  }, { validators: [this.businessHoursValidator()] });
 
   readonly passwordForm = this.formBuilder.group(
     {
@@ -61,42 +90,248 @@ export class ProfileComponent implements OnInit {
     this.loadProfile();
   }
 
+  // ── Getters Profile ──
+
+  get currentRole(): UserRole | null {
+    return this.profile?.role ?? null;
+  }
+
+  get isClient(): boolean {
+    return this.currentRole === 'CLIENT';
+  }
+
+  get isVendor(): boolean {
+    return this.currentRole === 'VENDOR';
+  }
+
+  get isRecyclePartner(): boolean {
+    return this.currentRole === 'RECYCLE_PARTNER';
+  }
+
+  get showReadOnlyView(): boolean {
+    return this.viewMode === 'view';
+  }
+
+  get showEditForm(): boolean {
+    return this.viewMode === 'edit';
+  }
+
+  get showPasswordForm(): boolean {
+    return this.viewMode === 'password';
+  }
+
+  get showBusinessProfileFields(): boolean {
+    return this.isVendor || this.isRecyclePartner;
+  }
+
+  get profileTypeLabel(): string {
+    if (this.isVendor) return 'Vendor Store';
+    if (this.isRecyclePartner) return 'Recycle Partner';
+    return 'Client Account';
+  }
+
+  get roleDescription(): string {
+    if (this.isVendor) {
+      return 'Your vendor profile is presented like a storefront, with a large image, store identity and operating details.';
+    }
+    if (this.isRecyclePartner) {
+      return 'Your recycle partner profile highlights your collection point, opening hours and contact information in a dedicated format.';
+    }
+    return 'Your profile stays simple and readable, with actions separated from the account overview.';
+  }
+
+  get heroThemeClass(): string {
+    if (this.isVendor) return 'profile-hero--vendor';
+    if (this.isRecyclePartner) return 'profile-hero--partner';
+    return 'profile-hero--client';
+  }
+
+  get profileInitial(): string {
+    const source = this.profile?.fullName?.trim();
+    return source ? source.charAt(0).toUpperCase() : 'B';
+  }
+
+  get locationSummary(): string | null {
+    if (!this.profile) return null;
+    return [this.profile.address, this.profile.city, this.profile.postalCode].filter(Boolean).join(', ') || null;
+  }
+
+  get overviewFields(): ProfileField[] {
+    if (!this.profile) return [];
+    if (this.isVendor) {
+      return [
+        { label: 'Store Name', value: this.profile.fullName },
+        { label: 'Store Email', value: this.profile.email },
+        { label: 'Phone', value: this.profile.phone },
+        { label: 'Address', value: this.locationSummary },
+      ];
+    }
+    if (this.isRecyclePartner) {
+      return [
+        { label: 'Partner Name', value: this.profile.fullName },
+        { label: 'Contact Email', value: this.profile.email },
+        { label: 'Phone', value: this.profile.phone },
+        { label: 'Address', value: this.locationSummary },
+      ];
+    }
+    return [
+      { label: 'Full Name', value: this.profile.fullName },
+      { label: 'Email', value: this.profile.email },
+      { label: 'Phone', value: this.profile.phone },
+      { label: 'Address', value: this.profile.address },
+      { label: 'City', value: this.profile.city },
+      { label: 'Postal Code', value: this.profile.postalCode },
+    ];
+  }
+
+  get roleSpecificFields(): ProfileField[] {
+    if (!this.profile) return [];
+    if (this.isVendor || this.isRecyclePartner) {
+      return [
+        { label: 'Opening Time', value: this.profile.openingTime },
+        { label: 'Closing Time', value: this.profile.closingTime },
+      ];
+    }
+    return [];
+  }
+
+  get accountFields(): ProfileField[] {
+    if (!this.profile) return [];
+    return [
+      { label: 'Role', value: this.profile.role.replace('_', ' ') },
+      { label: 'Status', value: this.profile.status },
+      { label: 'Member Since', value: this.formatDate(this.profile.createdAt) },
+      { label: 'Last Login', value: this.formatDate(this.profile.lastLoginAt) },
+      { label: 'Last Update', value: this.formatDate(this.profile.updatedAt) },
+    ];
+  }
+
+  get editPhotoPreview(): string {
+    return this.selectedPhotoPreview || this.profileForm.controls.photoUrl.value || '';
+  }
+
+  get formattedSchedule(): string | null {
+    if (!this.profile || !this.showBusinessProfileFields) return null;
+    return formatOpeningRange(this.profile.openingTime, this.profile.closingTime);
+  }
+
+  // ── Getters Réclamations ──
+get paginatedReclamations(): ReclamationDto[] {
+  return this.reclamations;
+}
+
+  // ── Méthodes Réclamations ──
+loadReclamations(): void {
+  if (!this.isClient) return;
+  this.isLoadingReclamations = true;
+  this.reclamationError = '';
+  this.reclamationService
+    .getAll(this.reclamationPage, this.reclamationPageSize)
+    .subscribe({
+      next: (data: ReclamationPageResponse) => {
+        this.reclamations = data.content;
+        this.reclamationTotalElements = data.totalElements;
+        this.reclamationTotalPages = data.totalPages;
+        this.isLoadingReclamations = false;
+      },
+      error: () => {
+        this.reclamationError = 'Unable to load reclamations.';
+        this.isLoadingReclamations = false;
+      }
+    });
+}
+
+goToReclamationPage(page: number): void {
+  this.reclamationPage = page;
+  this.loadReclamations();
+}
+
+getStatusClass(status: string): string {
+  switch (status) {
+    case 'OUVERTE': return 'status-open';
+    case 'EN_COURS': return 'status-progress';
+    case 'RESOLUE': return 'status-resolved';
+    case 'REJETEE': return 'status-rejected';
+    default: return '';
+  }
+}
+
+  // ── Méthodes Profile ──
+
+  enterEditMode(): void {
+    if (!this.profile) return;
+    this.errorMessage = '';
+    this.successMessage = '';
+    this.syncProfileForm(this.profile);
+    this.captureProfileSnapshot();
+    this.handlePhotoSelection(null);
+    this.viewMode = 'edit';
+  }
+
+  enterPasswordMode(): void {
+    this.errorMessage = '';
+    this.successMessage = '';
+    this.passwordForm.reset();
+    this.handlePhotoSelection(null);
+    this.viewMode = 'password';
+  }
+
+  cancelCurrentMode(): void {
+    if (this.profile) {
+      this.syncProfileForm(this.profile);
+      this.captureProfileSnapshot();
+    }
+    this.passwordForm.reset();
+    this.errorMessage = '';
+    this.successMessage = '';
+    this.handlePhotoSelection(null);
+    this.viewMode = 'view';
+  }
+
   submitProfile(): void {
     if (this.profileForm.invalid) {
       this.profileForm.markAllAsTouched();
       return;
     }
-
-    if (!this.hasProfileChanged()) {
+    if (!this.hasProfileChanged() && !this.selectedPhotoFile) {
       this.successMessage = 'No profile changes to save.';
       this.errorMessage = '';
       return;
     }
-
     this.isSavingProfile = true;
     this.errorMessage = '';
     this.successMessage = '';
-
-    this.authService
-      .updateProfile({
+    this.authService.updateProfileWithFile(
+      {
         fullName: (this.profileForm.controls.fullName.value ?? '').trim(),
         email: (this.profileForm.controls.email.value ?? '').trim(),
         phone: this.normalizeNullable(this.profileForm.controls.phone.value),
         address: this.normalizeNullable(this.profileForm.controls.address.value),
         city: this.normalizeNullable(this.profileForm.controls.city.value),
         postalCode: this.normalizeNullable(this.profileForm.controls.postalCode.value),
-      })
-      .subscribe({
-        next: () => {
-          this.isSavingProfile = false;
-          this.successMessage = 'Profile updated successfully.';
-          this.captureProfileSnapshot();
-        },
-        error: (error) => {
-          this.isSavingProfile = false;
-          this.errorMessage = this.extractErrorMessage(error, 'Unable to update your profile.');
-        },
-      });
+        openingTime: this.showBusinessProfileFields ? this.normalizeNullable(this.profileForm.controls.openingTime.value) : null,
+        closingTime: this.showBusinessProfileFields ? this.normalizeNullable(this.profileForm.controls.closingTime.value) : null,
+        description: this.showBusinessProfileFields ? this.normalizeNullable(this.profileForm.controls.description.value) : null,
+        photoUrl: this.isVendor ? this.normalizeNullable(this.profileForm.controls.photoUrl.value) : null,
+      },
+      this.isVendor ? this.selectedPhotoFile : null,
+    ).subscribe({
+      next: (profile) => {
+        this.isSavingProfile = false;
+        this.profile = profile;
+        this.hasLocalPassword = profile.hasLocalPassword;
+        this.linkedProviders = profile.linkedProviders ?? [];
+        this.syncProfileForm(profile);
+        this.captureProfileSnapshot();
+        this.handlePhotoSelection(null);
+        this.successMessage = 'Profile updated successfully.';
+        this.viewMode = 'view';
+      },
+      error: (error) => {
+        this.isSavingProfile = false;
+        this.errorMessage = this.extractErrorMessage(error, 'Unable to update your profile.');
+      },
+    });
   }
 
   submitPasswordChange(): void {
@@ -104,47 +339,38 @@ export class ProfileComponent implements OnInit {
       this.passwordForm.markAllAsTouched();
       return;
     }
-
     this.isChangingPassword = true;
     this.errorMessage = '';
     this.successMessage = '';
-
-    this.authService
-      .changePassword({
-        oldPassword: this.passwordForm.controls.oldPassword.value ?? '',
-        newPassword: this.passwordForm.controls.newPassword.value ?? '',
-        confirmPassword: this.passwordForm.controls.confirmPassword.value ?? '',
-      })
-      .subscribe({
-        next: (response) => {
-          this.isChangingPassword = false;
-          this.successMessage = response.message;
-          this.passwordForm.reset();
-        },
-        error: (error) => {
-          this.isChangingPassword = false;
-          this.errorMessage = this.extractErrorMessage(error, 'Unable to update your password.');
-        },
-      });
+    this.authService.changePassword({
+      oldPassword: this.passwordForm.controls.oldPassword.value ?? '',
+      newPassword: this.passwordForm.controls.newPassword.value ?? '',
+      confirmPassword: this.passwordForm.controls.confirmPassword.value ?? '',
+    }).subscribe({
+      next: (response) => {
+        this.isChangingPassword = false;
+        this.successMessage = response.message;
+        this.passwordForm.reset();
+        this.viewMode = 'view';
+      },
+      error: (error) => {
+        this.isChangingPassword = false;
+        this.errorMessage = this.extractErrorMessage(error, 'Unable to update your password.');
+      },
+    });
   }
 
   deactivateAccount(): void {
     const confirmed = window.confirm('Block your own account and end the current session?');
-    if (!confirmed) {
-      return;
-    }
-
+    if (!confirmed) return;
     this.isDeactivating = true;
     this.errorMessage = '';
     this.successMessage = '';
-
     this.authService.deactivateAccount().subscribe({
       next: () => {
         this.isDeactivating = false;
         this.authService.forceLogout();
-        void this.router.navigate(['/sign-in'], {
-          queryParams: { reason: 'deactivated' },
-        });
+        void this.router.navigate(['/sign-in'], { queryParams: { reason: 'deactivated' } });
       },
       error: (error) => {
         this.isDeactivating = false;
@@ -153,30 +379,74 @@ export class ProfileComponent implements OnInit {
     });
   }
 
+  handlePhotoSelection(file: File | null): void {
+    if (!this.isVendor) {
+      this.selectedPhotoFile = null;
+      this.selectedPhotoPreview = '';
+      this.photoMessage = '';
+      return;
+    }
+    if (!file) {
+      this.selectedPhotoFile = null;
+      this.photoMessage = '';
+      this.setPreviewUrl(this.profileForm.controls.photoUrl.value ?? '');
+      return;
+    }
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      this.photoMessage = 'Please choose a JPG, PNG or WEBP image.';
+      this.selectedPhotoFile = null;
+      return;
+    }
+    if (file.size > MAX_UPLOAD_SIZE_BYTES) {
+      this.photoMessage = 'The image is too large. The maximum allowed size is 5 MB.';
+      this.selectedPhotoFile = null;
+      return;
+    }
+    this.photoMessage = '';
+    this.selectedPhotoFile = file;
+    this.setPreviewUrl(URL.createObjectURL(file));
+  }
+
+  displayValue(value: string | null | undefined, fallback = 'Not provided yet'): string {
+    const normalized = value?.trim();
+    return normalized ? normalized : fallback;
+  }
+
   private loadProfile(): void {
     this.isLoading = true;
     this.errorMessage = '';
-
     this.authService.getProfile().subscribe({
       next: (profile) => {
+        this.profile = profile;
         this.hasLocalPassword = profile.hasLocalPassword;
         this.linkedProviders = profile.linkedProviders ?? [];
-        this.profileForm.reset({
-          fullName: profile.fullName,
-          email: profile.email,
-          phone: profile.phone ?? '',
-          address: profile.address ?? '',
-          city: profile.city ?? '',
-          postalCode: profile.postalCode ?? '',
-        });
+        this.syncProfileForm(profile);
         this.captureProfileSnapshot();
+        this.handlePhotoSelection(null);
         this.isLoading = false;
+        this.loadReclamations(); // 👈
       },
       error: (error) => {
         this.isLoading = false;
         this.errorMessage = this.extractErrorMessage(error, 'Unable to load your profile.');
       },
     });
+  }
+
+  private syncProfileForm(profile: UserProfileResponseDto): void {
+    this.profileForm.reset({
+      fullName: profile.fullName,
+      email: profile.email,
+      phone: profile.phone ?? '',
+      address: profile.address ?? '',
+      city: profile.city ?? '',
+      postalCode: profile.postalCode ?? '',
+      openingTime: profile.openingTime ?? '',
+      closingTime: profile.closingTime ?? '',
+      description: profile.description ?? '',
+      photoUrl: profile.photoUrl ?? '',
+    });
+    this.profileForm.updateValueAndValidity({ emitEvent: false });
   }
 
   private captureProfileSnapshot(): void {
@@ -192,19 +462,24 @@ export class ProfileComponent implements OnInit {
       const oldPassword = control.get('oldPassword')?.value;
       const newPassword = control.get('newPassword')?.value;
       const confirmPassword = control.get('confirmPassword')?.value;
+      if (!newPassword && !confirmPassword && !oldPassword) return null;
+      if (newPassword && oldPassword && newPassword === oldPassword) return { samePassword: true };
+      if (newPassword && confirmPassword && newPassword !== confirmPassword) return { passwordMismatch: true };
+      return null;
+    };
+  }
 
-      if (!newPassword && !confirmPassword && !oldPassword) {
-        return null;
+  private businessHoursValidator(): ValidatorFn {
+    return (control: AbstractControl): ValidationErrors | null => {
+      if (!this.showBusinessProfileFields) return null;
+      const openingTime = control.get('openingTime')?.value as string | null;
+      const closingTime = control.get('closingTime')?.value as string | null;
+      if (!openingTime || !closingTime) return { businessHoursRequired: true };
+      const openingMinutes = getTimeValueInMinutes(openingTime);
+      const closingMinutes = getTimeValueInMinutes(closingTime);
+      if (openingMinutes === null || closingMinutes === null || closingMinutes <= openingMinutes) {
+        return { invalidBusinessHours: true };
       }
-
-      if (newPassword && oldPassword && newPassword === oldPassword) {
-        return { samePassword: true };
-      }
-
-      if (newPassword && confirmPassword && newPassword !== confirmPassword) {
-        return { passwordMismatch: true };
-      }
-
       return null;
     };
   }
@@ -214,22 +489,30 @@ export class ProfileComponent implements OnInit {
     return trimmed ? trimmed : null;
   }
 
+  private formatDate(value: string | null | undefined): string | null {
+    if (!value) return null;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
+    return new Intl.DateTimeFormat('en-US', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(date);
+  }
+
   private extractErrorMessage(error: unknown, fallback: string): string {
-    if (!(error instanceof HttpErrorResponse) || !error.error) {
-      return fallback;
-    }
-
-    if (typeof error.error.message === 'string' && error.error.message.trim()) {
-      return error.error.message;
-    }
-
+    if (!(error instanceof HttpErrorResponse) || !error.error) return fallback;
+    if (typeof error.error.message === 'string' && error.error.message.trim()) return error.error.message;
     if (error.error.fields && typeof error.error.fields === 'object') {
       const messages = Object.values(error.error.fields).filter((value): value is string => typeof value === 'string');
-      if (messages.length > 0) {
-        return messages.join(' ');
-      }
+      if (messages.length > 0) return messages.join(' ');
     }
-
     return fallback;
+  }
+
+  private setPreviewUrl(url: string): void {
+    if (this.selectedPhotoPreview.startsWith('blob:')) {
+      URL.revokeObjectURL(this.selectedPhotoPreview);
+    }
+    this.selectedPhotoPreview = url;
   }
 }

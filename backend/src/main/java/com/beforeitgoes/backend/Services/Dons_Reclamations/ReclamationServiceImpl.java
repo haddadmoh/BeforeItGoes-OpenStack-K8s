@@ -9,8 +9,9 @@ import com.beforeitgoes.backend.Repositories.Dons_Reclamations.ReclamationReposi
 import com.beforeitgoes.backend.Repositories.UserRepository;
 import com.beforeitgoes.backend.Repositories.repositoriesMarketPlace.OfferRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -38,8 +39,12 @@ public class ReclamationServiceImpl implements ReclamationService {
     }
 
     @Override
-    public List<Reclamation> getAll() {
-        return repo.findAll();
+    public Page<Reclamation> search(Long clientId, String search, Pageable pageable) {
+        return repo.searchReclamations(clientId, search, pageable);
+    }
+    @Override
+    public Page<Reclamation> getAllByClientId(Long clientId, Pageable pageable) {
+        return repo.findByClient_Id(clientId, pageable); // 👈 corrigé
     }
 
     @Override

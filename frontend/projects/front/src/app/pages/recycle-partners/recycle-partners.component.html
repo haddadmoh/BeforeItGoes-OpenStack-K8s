@@ -1,0 +1,65 @@
+<section
+  class="ltn__breadcrumb-area ltn__breadcrumb-area-4 ltn__breadcrumb-color-white text-left bg-image"
+  style="background-image: url('img/bg/8.jpg')"
+>
+  <div class="container">
+    <div class="row">
+      <div class="col-lg-12">
+        <div class="ltn__breadcrumb-inner">
+          <h1 class="page-title">Recycle Partners</h1>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="partners-shell section-bg-1">
+  <div class="container">
+    <div class="section-title-area text-center mb-40">
+      <h2 class="section-title">Trusted Recycling Points</h2>
+      <p>Explore active recycle partners with their address, contact information and operating hours.</p>
+    </div>
+
+    <div *ngIf="isLoading" class="alert alert-info">Loading recycle partners...</div>
+    <div *ngIf="errorMessage" class="alert alert-danger">{{ errorMessage }}</div>
+    <div *ngIf="!isLoading && !errorMessage && partners.length === 0" class="alert alert-warning">
+      No recycle partners are available yet.
+    </div>
+
+    <div *ngIf="partners.length > 0" class="partners-grid">
+      <article *ngFor="let partner of partners" class="partner-card">
+        <div class="partner-card__media">
+          <ng-container *ngIf="partner.photoUrl; else partnerFallback">
+            <img [src]="partner.photoUrl" [alt]="partner.fullName" />
+          </ng-container>
+          <ng-template #partnerFallback>
+            <div class="partner-card__avatar">{{ partner.fullName.charAt(0) }}</div>
+          </ng-template>
+        </div>
+
+        <div class="partner-card__body">
+          <div class="partner-card__top">
+            <div>
+              <div class="partner-card__eyebrow">Recycle Partner</div>
+              <h3>{{ partner.fullName }}</h3>
+            </div>
+            <span class="partner-status" [class.is-open]="openingStatus(partner).state === 'open'" [class.is-closed]="openingStatus(partner).state === 'closed'">
+              {{ openingStatus(partner).label }}
+            </span>
+          </div>
+
+          <div class="partner-card__details">
+            <div class="partner-card__detail">
+              <span>Address</span>
+              <strong>{{ displayValue(locationLabel(partner), 'Address not provided yet') }}</strong>
+            </div>
+            <div class="partner-card__detail">
+              <span>Schedule</span>
+              <strong>{{ displayValue(formattedHours(partner), 'Hours unavailable') }}</strong>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
