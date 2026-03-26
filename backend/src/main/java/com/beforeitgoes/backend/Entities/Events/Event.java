@@ -68,7 +68,6 @@ public class Event {
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
-        this.status = EventStatus.UPCOMING;
     }
 
     @PreUpdate
