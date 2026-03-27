@@ -1,0 +1,36 @@
+.notifications-list {
+  padding: 0.5rem;
+  max-height: 400px;
+  overflow-y: auto;
+
+  .alert {
+    margin-bottom: 10px;
+    border-radius: 5px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    &.alert-warning {
+      background-color: #fff3cd;
+      color: #856404;
+    }
+
+    &.alert-secondary {
+      background-color: #e2e3e5;
+      color: #6c757d;
+    }
+
+    .buttons button {
+      margin-left: 5px;
+    }
+  }
+}
+
+.notification-badge {
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.btn-outline-secondary {
+  cursor: pointer;
+}

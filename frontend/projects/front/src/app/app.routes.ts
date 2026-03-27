@@ -34,21 +34,22 @@ export const routes: Routes = [
       {
           path: 'subscriptions',
           loadComponent: () =>
-            import('./pages/subscriptions/subscriptions.component').then(module => module.SubscriptionsComponent),
+            import('./pages/abonnement/subscriptions/subscriptions.component').then(module => module.SubscriptionsComponent),
       },
       {
           path: 'success',
           loadComponent: () =>
-            import('./pages/subscriptionSuccess/success.component').then(m => m.SuccessComponent),
+            import('./pages/abonnement/subscriptionSuccess/success.component').then(m => m.SuccessComponent),
         },
         {
             path: 'my-subscription',
             canActivate: [authGuard], // obligatoire pour vérifier que l'utilisateur est connecté
             loadComponent: () =>
-              import('./pages/my-subscription/my-subscription.component').then(
+              import('./pages/abonnement/my-subscription/my-subscription.component').then(
                 (module) => module.MySubscriptionComponent
               ),
           },
+          
       {
         path: 'contact',
         loadComponent: () =>

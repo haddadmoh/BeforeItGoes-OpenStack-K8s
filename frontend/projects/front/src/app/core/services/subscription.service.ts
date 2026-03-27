@@ -49,7 +49,7 @@ export class SubscriptionService {
     );
   }
 
-  // 🔹 3️⃣ 🔥 IMPORTANT : ajout après paiement
+  // 🔹 3️⃣ Après paiement
   createAfterCheckout(planId: number): Observable<Subscription> {
     return this.http.post<Subscription>(
       `${this.apiUrl}/create-after-checkout`,
@@ -58,24 +58,34 @@ export class SubscriptionService {
     );
   }
 
-  // 🔹 (optionnel)
+  // 🔹 4️⃣ Récupérer les abonnements d’un utilisateur
   getByUser(userId: number): Observable<Subscription[]> {
     return this.http.get<Subscription[]>(
       `${this.apiUrl}/user/${userId}`,
       this.getAuthHeaders()
     );
   }
+
+  // 🔹 5️⃣ Récupérer l’abonnement actif
   getActiveSubscription(): Observable<Subscription | null> {
-const userId = this.authService.session()?.userId;
-  if (!userId) {
-    throw new Error("Utilisateur non connecté");
+    const userId = this.authService.session()?.userId;
+    if (!userId) {
+      throw new Error("Utilisateur non connecté");
+    }
+
+    return this.http.get<Subscription[]>(
+      `${this.apiUrl}/user/${userId}`,
+      this.getAuthHeaders()
+    ).pipe(
+      map(subs => subs.find(s => s.status === 'ACTIVE') || null)
+    );
   }
 
-  return this.http.get<Subscription[]>(
-    `${this.apiUrl}/user/${userId}`,
-    this.getAuthHeaders()
-  ).pipe(
-    map(subs => subs.find(s => s.status === 'ACTIVE') || null)
-  );
-}
+  // 🔹 6️⃣ Annuler un abonnement
+  cancelSubscription(subscriptionId: number): Observable<{ message: string }> {
+    return this.http.delete<{ message: string }>(
+      `${this.apiUrl}/user/cancel/${subscriptionId}`,
+      this.getAuthHeaders()
+    );
+  }
 }

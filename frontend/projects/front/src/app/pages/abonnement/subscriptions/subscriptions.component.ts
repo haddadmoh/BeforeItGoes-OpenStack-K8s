@@ -1,16 +1,17 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
-import { SubscriptionPlan, SubscriptionPlanService } from '../../core/services/subscription-plan.service';
-import { SubscriptionService, Subscription } from '../../core/services/subscription.service';
-import { AuthService } from '../../core/services/auth.service';
+import { SubscriptionPlan, SubscriptionPlanService } from '../../../core/services/subscription-plan.service';
+import { SubscriptionService, Subscription } from '../../../core/services/subscription.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { Router, RouterModule } from '@angular/router';
+import { NotificationsComponent } from '../../../pages/abonnement/notification/notifications.component';
 
 @Component({
   selector: 'app-subscriptions',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule , NotificationsComponent],
   templateUrl: './subscriptions.component.html',
-  styleUrls: ['./subscriptions.component.scss'], // corrigé
+  styleUrls: ['./subscriptions.component.scss'],
 })
 export class SubscriptionsComponent implements OnInit {
 
@@ -22,16 +23,17 @@ export class SubscriptionsComponent implements OnInit {
   plans: SubscriptionPlan[] = [];
   isLoading = true;
   buttonLoading = false;
-  activeSubscription: Subscription | null = null; // abonnement actif du user
+  activeSubscription: Subscription | null = null;
 
   ngOnInit(): void {
-    // 🔹 1️⃣ Récupération de l’abonnement actif
+
+    // 🔹 1️⃣ abonnement actif
     this.subscriptionService.getActiveSubscription().subscribe({
       next: (sub) => this.activeSubscription = sub,
       error: (err) => console.error("Erreur récupération abonnement actif:", err)
     });
 
-    // 🔹 2️⃣ Récupération des plans
+    // 🔹 2️⃣ plans
     this.planService.getAll().subscribe({
       next: (data) => {
         this.plans = data.filter(p => p.status === 'ACTIVE');
@@ -50,15 +52,13 @@ export class SubscriptionsComponent implements OnInit {
       return;
     }
 
-    // 🔹 Si un abonnement actif existe
     if (this.activeSubscription) {
-      alert("Vous avez déjà un abonnement actif. Vous ne pouvez pas souscrire à un nouveau plan.");
+      alert("Vous avez déjà un abonnement actif.");
       return;
     }
 
     this.buttonLoading = true;
 
-    // 🔹 1️⃣ Validation
     this.subscriptionService.validateSubscription(plan.idSubscriptionPlan!)
       .subscribe({
         next: (validation) => {
@@ -68,7 +68,6 @@ export class SubscriptionsComponent implements OnInit {
             return;
           }
 
-          // 🔹 2️⃣ Stripe Checkout
           this.subscriptionService.createCheckoutSession(plan.idSubscriptionPlan!)
             .subscribe({
               next: (res) => window.location.href = res.url,
@@ -85,8 +84,28 @@ export class SubscriptionsComponent implements OnInit {
       });
   }
 
-  // 🔹 Bouton pour aller à la page de l’abonnement actif
+  // 🔹 navigation
   goToSubscription() {
     this.router.navigate(['/my-subscription']);
+  }
+
+  // ✅ 🔥 AJOUT 1 : vérifier expiration proche
+  isExpiringSoon(): boolean {
+    if (!this.activeSubscription || !this.activeSubscription.endDate) return false;
+
+    const endDate = new Date(this.activeSubscription.endDate);
+    const now = new Date();
+
+    const diffTime = endDate.getTime() - now.getTime();
+    const diffDays = diffTime / (1000 * 3600 * 24);
+
+    return diffDays <= 3;
+  }
+
+  // ✅ 🔥 AJOUT 2 : vérifier plan actuel
+  isCurrentPlan(plan: SubscriptionPlan): boolean {
+    if (!this.activeSubscription || !this.activeSubscription.subscriptionPlan) return false;
+
+    return this.activeSubscription.subscriptionPlan.idSubscriptionPlan === plan.idSubscriptionPlan;
   }
 }

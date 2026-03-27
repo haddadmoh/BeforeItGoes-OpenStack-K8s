@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { SubscriptionService, Subscription } from '../../core/services/subscription.service';
-import { AuthService } from '../../core/services/auth.service';
+import { SubscriptionService, Subscription } from '../../../core/services/subscription.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { CommonModule } from '@angular/common';
 
 @Component({

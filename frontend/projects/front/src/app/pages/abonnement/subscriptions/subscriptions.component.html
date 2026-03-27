@@ -7,11 +7,26 @@
     <h1 class="page-title">Les Plans d'abonnement disponibles</h1>
   </div>
 </section>
- <div class="text-center mb-4">
-    <button class="btn btn-primary w-50" [routerLink]="['/my-subscription']">
-      Voir mon abonnement actif
-    </button>
-  </div>
+<div class="text-center mb-4">
+  <button  class="btn btn-primary w-50" [routerLink]="['/subscription-history']">
+    📜 Voir l’historique des abonnements
+  </button>
+</div>
+<!-- 🔥 AJOUT : bouton voir abonnement -->
+<div class="text-center mb-4">
+  <button class="btn btn-primary w-50" [routerLink]="['/my-subscription']">
+    Voir mon abonnement actif
+  </button>
+</div>
+
+<!-- 🔥 AJOUT : message abonnement actif -->
+<div *ngIf="activeSubscription" class="alert alert-success text-center">
+  ✅ Vous avez déjà un abonnement actif :
+  <strong>{{ activeSubscription.subscriptionPlan.name }}</strong>
+</div>
+<!-- subscriptions.component.html -->
+<app-notifications></app-notifications>
+
 <div class="container mt-4">
   <h2 class="text-center mb-4">Choisissez votre abonnement</h2>
 
@@ -20,12 +35,14 @@
     Chargement...
   </div>
 
-
-
   <!-- Plans -->
   <div class="row">
     <div class="col-xl-4 col-lg-4 col-sm-6 mb-4" *ngFor="let plan of plans">
-      <div class="ltn__product-item text-center h-100 shadow">
+
+      <!-- 🔥 AJOUT : classe dynamique -->
+      <div class="ltn__product-item text-center h-100 shadow"
+           [ngClass]="{'border-success': isCurrentPlan(plan)}">
+
         <div class="product-info p-3">
 
           <h2>💎 {{ plan.name }}</h2>
@@ -34,9 +51,14 @@
           <h3>{{ plan.price }} TND</h3>
           <p>{{ plan.durationInDays }} jours</p>
 
+          <!-- 🔥 AJOUT : badge actif -->
+          <div *ngIf="isCurrentPlan(plan)" class="badge bg-success mb-2">
+            Votre abonnement actuel
+          </div>
+
           <button
             (click)="subscribe(plan)"
-            [disabled]="buttonLoading"
+            [disabled]="buttonLoading || isCurrentPlan(plan)"
             class="btn btn-primary w-100"
           >
             <span *ngIf="!buttonLoading">S’abonner</span>

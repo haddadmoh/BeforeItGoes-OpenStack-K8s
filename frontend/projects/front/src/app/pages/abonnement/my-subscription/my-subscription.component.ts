@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { SubscriptionService, Subscription } from '../../core/services/subscription.service';
+import { SubscriptionService, Subscription } from '../../../core/services/subscription.service';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 

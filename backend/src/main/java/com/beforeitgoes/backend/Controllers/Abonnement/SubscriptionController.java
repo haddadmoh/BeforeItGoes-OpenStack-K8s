@@ -1,10 +1,12 @@
 package com.beforeitgoes.backend.Controllers.Abonnement;
 
 import com.beforeitgoes.backend.Entities.Abonnement.Subscription;
+import com.beforeitgoes.backend.Entities.Abonnement.SubscriptionStatus;
 import com.beforeitgoes.backend.Entities.Role;
 import com.beforeitgoes.backend.Entities.User;
 import com.beforeitgoes.backend.Repositories.UserRepository;
 import com.beforeitgoes.backend.Services.Abonnement.ISubscriptionServices;
+import com.beforeitgoes.backend.Services.Abonnement.NotificationService;
 import lombok.AllArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -20,6 +22,7 @@ public class SubscriptionController {
 
     private final ISubscriptionServices subscriptionServices;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     // 🔹 CRUD standard
     @PostMapping
@@ -70,21 +73,33 @@ public class SubscriptionController {
     @PostMapping("/create-after-checkout")
     public Subscription createAfterCheckout(@RequestBody CheckoutCompleteRequest request) {
         User currentUser = getCurrentUser();
+
+        // 🔹 Récupérer tous les abonnements actifs de l'utilisateur
+        List<Subscription> activeSubs = subscriptionServices.afficherSubscriptionsParUser(currentUser.getId());
+        for (Subscription sub : activeSubs) {
+            if (sub.getStatus() == SubscriptionStatus.ACTIVE) {
+                // ⚠ Désactiver l'ancien abonnement
+                sub.setStatus(SubscriptionStatus.EXPIRED);
+                subscriptionServices.modifierSubscription(sub);
+
+                // ⚠ Marquer ses notifications comme lues
+                notificationService.markNotificationsAsRead(currentUser, sub.getIdSubscription());
+            }
+        }
+
+        // 🔹 Créer le nouvel abonnement
         return subscriptionServices.createSubscriptionAfterCheckout(currentUser, request.getPlanId());
     }
+
     @GetMapping("/user/{userId}")
     public List<Subscription> getSubscriptionsByUser(@PathVariable Long userId) {
-        // Récupère l'utilisateur connecté via JWT
         User currentUser = getCurrentUser();
-
-        // Vérifie si l'utilisateur connecté est le même que userId OU est admin
         if (!currentUser.getId().equals(userId) && currentUser.getRole() != Role.ADMIN) {
             throw new RuntimeException("Accès interdit");
         }
-
-        // Retourne la liste des abonnements pour l'utilisateur demandé
         return subscriptionServices.afficherSubscriptionsParUser(userId);
     }
+
     // 🔹 Helper pour récupérer l’utilisateur connecté via JWT
     private User getCurrentUser() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -94,7 +109,6 @@ public class SubscriptionController {
     }
 
     // 🔹 Classes request/response
-
     public static class ValidationRequest {
         private Long planId;
         public Long getPlanId() { return planId; }
