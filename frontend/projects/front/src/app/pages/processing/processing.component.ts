@@ -37,8 +37,11 @@ export class ProcessingComponent implements OnInit {
         this.wasteLots = data ?? [];
 
         this.processingLots = this.wasteLots.filter(
-          (lot) => lot.status === 'COLLECTED' || lot.status === 'PROCESSING'
-        );
+  (lot) =>
+    lot.status === 'COLLECTED' ||
+    lot.status === 'PROCESSING' ||
+    lot.status === 'RECYCLED'
+);
 
         this.processingLots.forEach((lot) => {
           if (lot.id && !this.formData[lot.id]) {
@@ -61,6 +64,7 @@ export class ProcessingComponent implements OnInit {
       },
     });
   }
+
 
   submitProcessing(lot: WasteLot): void {
     this.errorMessage = '';

@@ -12,4 +12,5 @@ public interface CollectionService {
     Collection getCollectionById(Long id);
     List<Collection> getCollectionsByStatus(CollectionStatus status);
     List<Collection> getCollectionsByRecyclePartner(Long recyclePartnerId);
+    void deleteCollection(Long id);
 }

@@ -22,17 +22,27 @@ public class RecyclingServiceImpl implements RecyclingService {
                 .orElseThrow(() -> new RuntimeException("Waste lot not found"));
 
         if (wasteLot.getStatus() != WasteLotStatus.COLLECTED) {
-            throw new RuntimeException("Waste lot must be COLLECTED before processing");
+            throw new RuntimeException("Only COLLECTED waste lots can be processed");
         }
 
-        wasteLot.setStatus(WasteLotStatus.PROCESSING);
-        wasteLotRepository.save(wasteLot);
+        if (outputQuantity == null || outputQuantity <= 0) {
+            throw new RuntimeException("Output quantity must be greater than 0");
+        }
+
+        if (processType == null || processType.trim().isEmpty()) {
+            throw new RuntimeException("Process type is required");
+        }
+
+        RecyclingRecord existingRecord = recyclingRecordRepository.findByWasteLotId(wasteLotId).orElse(null);
+        if (existingRecord != null) {
+            throw new RuntimeException("This waste lot has already been processed");
+        }
 
         RecyclingRecord record = RecyclingRecord.builder()
                 .wasteLot(wasteLot)
                 .inputQuantity(wasteLot.getQuantity())
                 .outputQuantity(outputQuantity)
-                .processType(processType)
+                .processType(processType.trim())
                 .build();
 
         wasteLot.setProcessedQuantity(wasteLot.getQuantity());

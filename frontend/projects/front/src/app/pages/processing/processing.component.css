@@ -262,6 +262,10 @@
     grid-template-columns: 1fr;
   }
 }
+.status-badge.recycled {
+  background-color: #28a745;
+  color: white;
+}
 
 @media (max-width: 768px) {
   .processing-card {

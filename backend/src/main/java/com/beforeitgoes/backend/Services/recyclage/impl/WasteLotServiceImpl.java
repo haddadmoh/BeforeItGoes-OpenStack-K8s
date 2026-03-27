@@ -112,7 +112,11 @@ public class WasteLotServiceImpl implements WasteLotService {
     public List<WasteLot> getProcessableWasteLotsByRecyclePartner(Long recyclePartnerId) {
         return wasteLotRepository.findByRecyclePartnerIdAndStatusIn(
                 recyclePartnerId,
-                List.of(WasteLotStatus.COLLECTED, WasteLotStatus.PROCESSING)
+                List.of(
+                        WasteLotStatus.COLLECTED,
+                        WasteLotStatus.PROCESSING,
+                        WasteLotStatus.RECYCLED
+                )
         );
     }
 }

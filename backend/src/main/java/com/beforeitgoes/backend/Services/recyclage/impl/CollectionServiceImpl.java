@@ -89,4 +89,19 @@ public class CollectionServiceImpl implements CollectionService {
     public List<Collection> getCollectionsByRecyclePartner(Long recyclePartnerId) {
         return collectionRepository.findByRecyclePartnerId(recyclePartnerId);
     }
+
+    @Override
+    public void deleteCollection(Long id) {
+        Collection collection = collectionRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Collection not found"));
+
+        WasteLot wasteLot = collection.getWasteLot();
+
+        if (wasteLot != null) {
+            wasteLot.setStatus(WasteLotStatus.ASSIGNED);
+            wasteLotRepository.save(wasteLot);
+        }
+
+        collectionRepository.delete(collection);
+    }
 }
