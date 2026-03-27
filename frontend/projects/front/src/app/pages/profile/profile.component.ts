@@ -1,6 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+
 import {
   AbstractControl,
   FormBuilder,
@@ -16,7 +18,12 @@ import { AuthService } from '../../core/services/auth.service';
 import { formatOpeningRange, getTimeValueInMinutes } from '../../core/utils/opening-hours.util';
 import { ImageUploadFieldComponent } from '../../shared/components/image-upload-field/image-upload-field.component';
 import { ReclamationService, ReclamationPageResponse } from '../../core/services/reclamation.service';
-import { ReclamationDto } from '../../core/models/reclamation.model';
+import { WebsocketService, NotificationDto } from '../../core/services/websocket.service';
+import { ToastService } from '../../core/services/toast.service';
+import { Subscription } from 'rxjs';
+import { ReclamationDto, ReclamationType } from '../../core/models/reclamation.model';
+
+
 const PHONE_PATTERN = /^[+0-9()\-\s]{8,20}$/;
 const POSTAL_CODE_PATTERN = /^[A-Za-z0-9\-\s]{3,12}$/;
 const STRONG_PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/;
@@ -29,15 +36,19 @@ type ProfileField = { label: string; value: string | null | undefined };
 
 @Component({
   selector: 'app-profile',
-  imports: [CommonModule, ReactiveFormsModule, ImageUploadFieldComponent, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule,FormsModule,ImageUploadFieldComponent, RouterLink],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
 })
-export class ProfileComponent implements OnInit {
+export class ProfileComponent implements OnInit, OnDestroy {
   private readonly formBuilder = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly reclamationService = inject(ReclamationService);
+  private readonly websocketService = inject(WebsocketService);
+  private readonly toastService = inject(ToastService);
+
+  private notificationSub: Subscription | null = null;
 
   // ── Profile ──
   isLoading = true;
@@ -56,13 +67,13 @@ export class ProfileComponent implements OnInit {
   private initialProfileValue = '';
 
   // ── Réclamations ──
-reclamations: ReclamationDto[] = [];
-isLoadingReclamations = false;
-reclamationError = '';
-reclamationPage = 0;
-reclamationPageSize = 5;
-reclamationTotalElements = 0;
-reclamationTotalPages = 0;
+  reclamations: ReclamationDto[] = [];
+  isLoadingReclamations = false;
+  reclamationError = '';
+  reclamationPage = 0;
+  reclamationPageSize = 5;
+  reclamationTotalElements = 0;
+  reclamationTotalPages = 0;
 
   readonly profileForm = this.formBuilder.group({
     fullName: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(120)]],
@@ -88,6 +99,29 @@ reclamationTotalPages = 0;
 
   ngOnInit(): void {
     this.loadProfile();
+    this.connectWebSocket();
+  }
+
+  ngOnDestroy(): void {
+    this.notificationSub?.unsubscribe();
+    this.websocketService.disconnect();
+  }
+
+  // ── WebSocket ──
+  private connectWebSocket(): void {
+    this.websocketService.connect();
+    this.notificationSub = this.websocketService.notifications$.subscribe(
+      (notif: NotificationDto) => {
+        if (notif.type === 'RECLAMATION_STATUS') {
+          this.toastService.success(notif.message);
+          this.loadReclamations();
+        }
+        if (notif.type === 'RECLAMATION_RESPONSE') {
+          this.toastService.info(notif.message);
+          this.loadReclamations();
+        }
+      }
+    );
   }
 
   // ── Getters Profile ──
@@ -216,48 +250,103 @@ reclamationTotalPages = 0;
   }
 
   // ── Getters Réclamations ──
-get paginatedReclamations(): ReclamationDto[] {
-  return this.reclamations;
-}
+  get paginatedReclamations(): ReclamationDto[] {
+    return this.reclamations;
+  }
 
   // ── Méthodes Réclamations ──
-loadReclamations(): void {
-  if (!this.isClient) return;
-  this.isLoadingReclamations = true;
-  this.reclamationError = '';
+  loadReclamations(): void {
+    if (!this.isClient) return;
+    this.isLoadingReclamations = true;
+    this.reclamationError = '';
+    this.reclamationService
+      .getAll(this.reclamationPage, this.reclamationPageSize)
+      .subscribe({
+        next: (data: ReclamationPageResponse) => {
+          this.reclamations = data.content;
+          this.reclamationTotalElements = data.totalElements;
+          this.reclamationTotalPages = data.totalPages;
+          this.isLoadingReclamations = false;
+        },
+        error: () => {
+          this.reclamationError = 'Unable to load reclamations.';
+          this.isLoadingReclamations = false;
+        }
+      });
+  }
+
+  goToReclamationPage(page: number): void {
+    this.reclamationPage = page;
+    this.loadReclamations();
+  }
+
+  getStatusClass(status: string): string {
+    switch (status) {
+      case 'OUVERTE': return 'status-open';
+      case 'EN_COURS': return 'status-progress';
+      case 'RESOLUE': return 'status-resolved';
+      case 'REJETEE': return 'status-rejected';
+      default: return '';
+    }
+  }
+// ── Edit ──
+editingReclamation: ReclamationDto | null = null;
+editForm = { sujet: '', description: '', type: 'AUTRE' as ReclamationType };
+isUpdating = false;
+updateError = '';
+updateSuccess = '';
+
+startEdit(r: ReclamationDto): void {
+  this.editingReclamation = r;
+  this.editForm = {
+    sujet: r.sujet,
+    description: r.description,
+    type: r.type as ReclamationType,
+  };
+  this.updateError = '';
+  this.updateSuccess = '';
+}
+
+cancelEdit(): void {
+  this.editingReclamation = null;
+  this.updateError = '';
+  this.updateSuccess = '';
+}
+
+submitEdit(): void {
+  if (!this.editingReclamation) return;
+  this.isUpdating = true;
+  this.updateError = '';
+  this.updateSuccess = '';
+
   this.reclamationService
-    .getAll(this.reclamationPage, this.reclamationPageSize)
+    .update(this.editingReclamation.id, {
+      sujet: this.editForm.sujet,
+      description: this.editForm.description,
+      type: this.editForm.type as ReclamationType,
+    })
     .subscribe({
-      next: (data: ReclamationPageResponse) => {
-        this.reclamations = data.content;
-        this.reclamationTotalElements = data.totalElements;
-        this.reclamationTotalPages = data.totalPages;
-        this.isLoadingReclamations = false;
+      next: () => {
+        this.updateSuccess = 'Reclamation updated successfully.';
+        this.isUpdating = false;
+        this.editingReclamation = null;
+        this.loadReclamations();
       },
       error: () => {
-        this.reclamationError = 'Unable to load reclamations.';
-        this.isLoadingReclamations = false;
-      }
+        this.updateError = 'Unable to update reclamation.';
+        this.isUpdating = false;
+      },
     });
 }
 
-goToReclamationPage(page: number): void {
-  this.reclamationPage = page;
-  this.loadReclamations();
+deleteReclamation(id: number): void {
+  if (!confirm('Delete this reclamation?')) return;
+  this.reclamationService.delete(id).subscribe({
+    next: () => this.loadReclamations(),
+    error: () => alert('Unable to delete reclamation.'),
+  });
 }
-
-getStatusClass(status: string): string {
-  switch (status) {
-    case 'OUVERTE': return 'status-open';
-    case 'EN_COURS': return 'status-progress';
-    case 'RESOLUE': return 'status-resolved';
-    case 'REJETEE': return 'status-rejected';
-    default: return '';
-  }
-}
-
   // ── Méthodes Profile ──
-
   enterEditMode(): void {
     if (!this.profile) return;
     this.errorMessage = '';
@@ -424,7 +513,7 @@ getStatusClass(status: string): string {
         this.captureProfileSnapshot();
         this.handlePhotoSelection(null);
         this.isLoading = false;
-        this.loadReclamations(); // 👈
+        this.loadReclamations();
       },
       error: (error) => {
         this.isLoading = false;

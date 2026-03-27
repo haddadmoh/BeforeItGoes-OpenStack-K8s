@@ -27,6 +27,11 @@ public class Reclamation {
     @Enumerated(EnumType.STRING)
     private ReclamationStatus status;
 
+    // ✅ Nouveau
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private ReclamationPriority priority = ReclamationPriority.MOYENNE;
+
     private LocalDateTime createdAt;
 
     @Column(columnDefinition = "TEXT")
@@ -48,5 +53,8 @@ public class Reclamation {
     public void prePersist() {
         this.createdAt = LocalDateTime.now();
         this.status = ReclamationStatus.OUVERTE;
+        if (this.priority == null) {
+            this.priority = ReclamationPriority.MOYENNE;
+        }
     }
 }

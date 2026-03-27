@@ -50,6 +50,11 @@
                   <a routerLink="/reclamations" routerLinkActive="active-link">Reclamations</a>
                 </li>
 
+                <!-- ✅ VENDOR uniquement -->
+                <li *ngIf="isAuthenticated() && isVendor()">
+                  <a routerLink="/donations" routerLinkActive="active-link">My Donations</a>
+                </li>
+
                 <li><a routerLink="/contact" routerLinkActive="active-link">Contact</a></li>
                 <li *ngIf="!isAuthenticated()"><a routerLink="/sign-in" routerLinkActive="active-link">Sign In</a></li>
                 <li *ngIf="!isAuthenticated()"><a routerLink="/sign-up" routerLinkActive="active-link">Sign Up</a></li>
@@ -85,7 +90,12 @@
       <a routerLink="/recycle-partners" routerLinkActive="active-link" (click)="closeMobileMenu()">Recycle Partners</a>
 
       <!-- ✅ CLIENT uniquement mobile -->
-      <a *ngIf="isAuthenticated() && isClient()" routerLink="/reclamations" routerLinkActive="active-link" (click)="closeMobileMenu()">Reclamations</a>
+      <a *ngIf="isAuthenticated() && isClient()" routerLink="/reclamations"
+         routerLinkActive="active-link" (click)="closeMobileMenu()">Reclamations</a>
+
+      <!-- ✅ VENDOR uniquement mobile -->
+      <a *ngIf="isAuthenticated() && isVendor()" routerLink="/donations"
+         routerLinkActive="active-link" (click)="closeMobileMenu()">My Donations</a>
 
       <a routerLink="/contact" routerLinkActive="active-link" (click)="closeMobileMenu()">Contact</a>
       <a *ngIf="!isAuthenticated()" routerLink="/sign-in" routerLinkActive="active-link" (click)="closeMobileMenu()">Sign In</a>

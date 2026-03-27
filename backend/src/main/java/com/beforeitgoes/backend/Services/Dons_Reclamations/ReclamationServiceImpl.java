@@ -1,14 +1,18 @@
 package com.beforeitgoes.backend.Services.Dons_Reclamations;
 
 import com.beforeitgoes.backend.Entities.Dons_Reclamations.Reclamation;
+import com.beforeitgoes.backend.Entities.Dons_Reclamations.ReclamationHistory;
 import com.beforeitgoes.backend.Entities.Dons_Reclamations.ReclamationStatus;
 import com.beforeitgoes.backend.Entities.Role;
 import com.beforeitgoes.backend.Entities.User;
 import com.beforeitgoes.backend.Entities.entitiesMarketPlace.Offer;
+import com.beforeitgoes.backend.Repositories.Dons_Reclamations.ReclamationHistoryRepository;
 import com.beforeitgoes.backend.Repositories.Dons_Reclamations.ReclamationRepository;
 import com.beforeitgoes.backend.Repositories.UserRepository;
 import com.beforeitgoes.backend.Repositories.repositoriesMarketPlace.OfferRepository;
+import com.beforeitgoes.backend.Services.Dons_Reclamations.Notifications.NotificationService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -20,6 +24,10 @@ public class ReclamationServiceImpl implements ReclamationService {
     private final ReclamationRepository repo;
     private final UserRepository userRepository;
     private final OfferRepository offerRepository;
+    @Qualifier("donsReclamationsNotificationService") // 👈
+    private final NotificationService notificationService;
+    private final ReclamationHistoryRepository historyRepo;
+
 
     @Override
     public Reclamation create(Reclamation reclamation, Long clientId, Long offerId) {
@@ -42,9 +50,10 @@ public class ReclamationServiceImpl implements ReclamationService {
     public Page<Reclamation> search(Long clientId, String search, Pageable pageable) {
         return repo.searchReclamations(clientId, search, pageable);
     }
+
     @Override
     public Page<Reclamation> getAllByClientId(Long clientId, Pageable pageable) {
-        return repo.findByClient_Id(clientId, pageable); // 👈 corrigé
+        return repo.findByClient_Id(clientId, pageable);
     }
 
     @Override
@@ -72,10 +81,31 @@ public class ReclamationServiceImpl implements ReclamationService {
             throw new RuntimeException("Reclamation already processed");
         }
 
+        // ✅ Sauvegarde l'historique
+        ReclamationHistory history = ReclamationHistory.builder()
+                .reclamation(existing)
+                .oldStatus(existing.getStatus())
+                .newStatus(status)
+                .changedBy("ADMIN")
+                .note(adminResponse)
+                .build();
+        historyRepo.save(history);
+
         existing.setAdminResponse(adminResponse);
         existing.setStatus(status);
-        return repo.save(existing);
+        Reclamation saved = repo.save(existing);
+
+        String clientEmail = existing.getClient().getEmail();
+        notificationService.notifyReclamationStatus(clientEmail, saved.getId(), status.name());
+
+        if (adminResponse != null && !adminResponse.isBlank()) {
+            notificationService.notifyReclamationResponse(clientEmail, saved.getId(), adminResponse);
+        }
+
+        return saved;
     }
+
+
 
     @Override
     public void delete(Long id) {

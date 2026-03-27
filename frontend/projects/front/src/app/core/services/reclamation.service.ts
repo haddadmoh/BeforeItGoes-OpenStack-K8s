@@ -35,4 +35,14 @@ export class ReclamationService {
       .set('size', String(size));
     return this.http.get<ReclamationPageResponse>(this.reclamationUrl, { params });
   }
+  update(id: number, reclamation: CreateReclamationDto): Observable<ReclamationDto> {
+  return this.http.put<ReclamationDto>(
+    `${this.reclamationUrl}/${id}`,
+    reclamation
+  );
+}
+
+delete(id: number): Observable<void> {
+  return this.http.delete<void>(`${this.reclamationUrl}/${id}`);
+}
 }

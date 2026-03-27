@@ -354,13 +354,8 @@
     line-height: 1;
   }
 
-  &:hover {
-    background: #0d7060;
-  }
-
-  &--center {
-    margin-top: 14px;
-  }
+  &:hover { background: #0d7060; }
+  &--center { margin-top: 14px; }
 }
 
 // ── States ──
@@ -447,8 +442,6 @@
   font-size: 0.85rem;
   line-height: 1.6;
   margin: 0;
-
-  // Truncate long descriptions
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -500,6 +493,128 @@
   padding: 8px 12px;
 }
 
+// ── Actions boutons Edit/Delete ──
+.recl-item__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.recl-action-btn {
+  align-items: center;
+  border-radius: 8px;
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 0.76rem;
+  font-weight: 600;
+  gap: 5px;
+  letter-spacing: 0.02em;
+  padding: 5px 13px;
+  transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+
+  svg { flex-shrink: 0; }
+}
+
+.recl-action-btn--edit {
+  background: #eef8f3;
+  border: 1.5px solid #b2d9c4;
+  color: #0b5d4b;
+
+  &:hover {
+    background: #d4efe2;
+    box-shadow: 0 2px 8px rgba(11, 93, 75, 0.15);
+    transform: translateY(-1px);
+  }
+}
+
+.recl-action-btn--delete {
+  background: #fdf0f0;
+  border: 1.5px solid #f5c6cb;
+  color: #c0392b;
+
+  &:hover {
+    background: #f8d7da;
+    box-shadow: 0 2px 8px rgba(192, 57, 43, 0.15);
+    transform: translateY(-1px);
+  }
+}
+
+.recl-action-btn--save {
+  background: #0b5d4b;
+  border: none;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(11, 93, 75, 0.2);
+
+  &:hover:not(:disabled) {
+    background: #0d7060;
+    transform: translateY(-1px);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+.recl-action-btn--cancel {
+  background: #f3faf6;
+  border: 1.5px solid #c3dfd0;
+  color: #5f7472;
+
+  &:hover {
+    background: #e8f5ee;
+    transform: translateY(-1px);
+  }
+}
+
+// ── Edit form ──
+.recl-edit-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.recl-edit-input {
+  background: #f8faf9;
+  border: 1.5px solid #dbe8df;
+  border-radius: 10px;
+  color: #163432;
+  font-size: 0.88rem;
+  padding: 9px 12px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  width: 100%;
+
+  &:focus {
+    background: #fff;
+    border-color: #4caf50;
+    box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.12);
+    outline: none;
+  }
+}
+
+.recl-edit-textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+.recl-edit-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.recl-alert {
+  align-items: center;
+  border-radius: 10px;
+  display: flex;
+  font-size: 0.85rem;
+  font-weight: 500;
+  margin: 12px 28px 0;
+  padding: 10px 14px;
+
+  &--success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+  &--danger  { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+}
+
 // ── Pagination ──
 .recl-pagination {
   align-items: center;
@@ -525,15 +640,8 @@
   transition: background 0.2s ease;
   width: 36px;
 
-  &:hover:not(:disabled) {
-    background: #d4efe2;
-  }
-
-  &:disabled {
-    color: #b0c4bc;
-    cursor: not-allowed;
-    opacity: 0.5;
-  }
+  &:hover:not(:disabled) { background: #d4efe2; }
+  &:disabled { color: #b0c4bc; cursor: not-allowed; opacity: 0.5; }
 }
 
 .recl-page-info {
@@ -546,51 +654,26 @@
 
 // ── Responsive ──
 @media (max-width: 991.98px) {
-  .profile-hero {
-    grid-template-columns: 1fr;
-  }
-
-  .profile-actions-card {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .profile-actions {
-    justify-content: flex-start;
-  }
-
+  .profile-hero { grid-template-columns: 1fr; }
+  .profile-actions-card { align-items: flex-start; flex-direction: column; }
+  .profile-actions { justify-content: flex-start; }
   .profile-hero__facts,
   .profile-info-grid,
-  .profile-form {
-    grid-template-columns: 1fr;
-  }
+  .profile-form { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 767.98px) {
-  .profile-shell {
-    padding: 80px 0;
-  }
+  .profile-shell { padding: 80px 0; }
 
   .profile-hero,
   .profile-actions-card,
   .profile-card,
-  .profile-panel {
-    padding: 24px 18px;
-  }
+  .profile-panel { padding: 24px 18px; }
 
-  .profile-form__actions {
-    flex-direction: column;
-  }
+  .profile-form__actions { flex-direction: column; }
+  .recl-card__head { padding: 18px 20px; }
+  .recl-list { padding: 16px 20px; }
+  .recl-pagination { padding: 14px 20px; }
 
-  .recl-card__head {
-    padding: 18px 20px;
-  }
-
-  .recl-list {
-    padding: 16px 20px;
-  }
-
-  .recl-pagination {
-    padding: 14px 20px;
-  }
+  
 }

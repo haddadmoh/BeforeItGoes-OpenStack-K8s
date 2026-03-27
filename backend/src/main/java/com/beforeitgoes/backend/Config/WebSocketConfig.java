@@ -37,7 +37,6 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void configureMessageBroker(MessageBrokerRegistry registry) {
-        // ✅ Sans heartbeat — évite CloseStatus[code=1002]
         registry.enableSimpleBroker("/topic", "/queue");
         registry.setApplicationDestinationPrefixes("/app");
         registry.setUserDestinationPrefix("/user");
@@ -75,7 +74,8 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                             ServerHttpResponse response,
                             WebSocketHandler wsHandler,
                             Exception exception) {}
-                });
+                })
+                .withSockJS(); // ✅ activé SockJS
     }
 
     @Override
@@ -119,7 +119,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                                 accessor.setUser(auth);
                             }
                         } catch (Exception e) {
-                            // token invalide
+                            // token invalide — ignoré
                         }
                     }
                 }

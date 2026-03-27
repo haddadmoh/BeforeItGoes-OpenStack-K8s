@@ -44,6 +44,14 @@ export const routes: Routes = [
             (module) => module.ReclamationComponent,
           ),
       },
+
+      {
+  path: 'donations',
+  loadComponent: () =>
+    import('./pages/donations/donations.component').then(
+      (module) => module.DonationsComponent,
+    ),
+},
       {
         path: 'contact',
         loadComponent: () =>

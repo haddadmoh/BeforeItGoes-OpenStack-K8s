@@ -63,6 +63,21 @@ export const routes: Routes = [
             (module) => module.ReclamationDetailComponent,
           ),
       },
+
+      {
+  path: 'donations',
+  loadComponent: () =>
+    import('./pages/donations/donation-list/donation-list.component').then(
+      (module) => module.DonationListComponent,
+    ),
+},
+{
+  path: 'donations/:id',
+  loadComponent: () =>
+    import('./././pages/donations/donation-detail/donation-detail.component').then(
+      (module) => module.DonationDetailComponent,
+    ),
+},
       {
         path: '**',
         redirectTo: 'dashboard',

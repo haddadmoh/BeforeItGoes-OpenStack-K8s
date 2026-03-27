@@ -6,10 +6,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FrontLayoutService } from '../../core/services/front-layout.service';
 import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
+import { ToastContainerComponent } from '../../shared/components/toast-container/toast-container.component'; // ✅
 
 @Component({
   selector: 'app-front-layout',
-  imports: [HeaderComponent, FooterComponent, RouterOutlet],
+  imports: [HeaderComponent, FooterComponent, RouterOutlet, ToastContainerComponent], // ✅
   templateUrl: './front-layout.component.html',
   styleUrl: './front-layout.component.scss',
 })

@@ -2,7 +2,6 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-
 import { AdminTemplateService } from '../../core/services/admin-template.service';
 
 @Component({
@@ -13,28 +12,26 @@ import { AdminTemplateService } from '../../core/services/admin-template.service
   styleUrl: './sidebar.component.scss',
 })
 export class SidebarComponent {
-
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly templateService = inject(AdminTemplateService);
 
   private readonly currentUrl = signal(this.router.url);
 
-  readonly usersExpanded = signal(
-    this.router.url.startsWith('/admin/users')
-  );
+  readonly usersExpanded = signal(this.router.url.startsWith('/admin/users'));
 
-  // Active states
   readonly isDashboardActive = computed(() =>
     this.currentUrl().startsWith('/admin/dashboard')
   );
-
   readonly isUsersActive = computed(() =>
     this.currentUrl().startsWith('/admin/users')
   );
-
   readonly isReclamationsActive = computed(() =>
     this.currentUrl().startsWith('/admin/reclamations')
+  );
+  // ✅ Nouveau
+  readonly isDonationsActive = computed(() =>
+    this.currentUrl().startsWith('/admin/donations')
   );
 
   constructor() {
@@ -45,11 +42,7 @@ export class SidebarComponent {
       )
       .subscribe((event) => {
         this.currentUrl.set(event.urlAfterRedirects);
-
-        this.usersExpanded.set(
-          event.urlAfterRedirects.startsWith('/admin/users')
-        );
-
+        this.usersExpanded.set(event.urlAfterRedirects.startsWith('/admin/users'));
         this.templateService.closeSidebarOnMobile();
       });
   }

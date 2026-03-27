@@ -1,6 +1,7 @@
 package com.beforeitgoes.backend.Services.Dons_Reclamations;
 
 import com.beforeitgoes.backend.Entities.Dons_Reclamations.Donation;
+import com.beforeitgoes.backend.Entities.Dons_Reclamations.DonationStatus;
 import com.beforeitgoes.backend.Entities.Role;
 import com.beforeitgoes.backend.Entities.User;
 import com.beforeitgoes.backend.Entities.entitiesMarketPlace.Offer;
@@ -8,8 +9,9 @@ import com.beforeitgoes.backend.Repositories.Dons_Reclamations.DonationRepositor
 import com.beforeitgoes.backend.Repositories.UserRepository;
 import com.beforeitgoes.backend.Repositories.repositoriesMarketPlace.OfferRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -37,8 +39,13 @@ public class DonationServiceImpl implements DonationService {
     }
 
     @Override
-    public List<Donation> getAll() {
-        return repo.findAll();
+    public Page<Donation> getAll(Pageable pageable) {
+        return repo.findAll(pageable);
+    }
+
+    @Override
+    public Page<Donation> getByVendor(Long vendorId, Pageable pageable) {
+        return repo.findByVendor_Id(vendorId, pageable);
     }
 
     @Override
@@ -53,6 +60,19 @@ public class DonationServiceImpl implements DonationService {
         existing.setQuantity(donation.getQuantity());
         existing.setAssociationName(donation.getAssociationName());
         existing.setStatus(donation.getStatus());
+        return repo.save(existing);
+    }
+
+    @Override
+    public Donation changerStatus(Long id, DonationStatus status) {
+        Donation existing = getById(id);
+
+        if (existing.getStatus() == DonationStatus.LIVREE ||
+                existing.getStatus() == DonationStatus.ANNULEE) {
+            throw new RuntimeException("Donation already finalized");
+        }
+
+        existing.setStatus(status);
         return repo.save(existing);
     }
 
