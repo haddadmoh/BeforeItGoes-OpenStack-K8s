@@ -1,43 +1,11 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { HttpClient } from '@angular/common/http';
-
-interface User {
-  id?: number;
-  fullName?: string;
-  email?: string;
-  role?: string;
-  status?: string;
-}
-
-interface WasteLot {
-  id?: number;
-  wasteType: 'ORGANIC_FOOD' | 'NON_ORGANIC' | 'OTHER';
-  quantity: number;
-  status?:
-    | 'DECLARED'
-    | 'ASSIGNED'
-    | 'COLLECTION_PLANNED'
-    | 'COLLECTED'
-    | 'PROCESSING'
-    | 'RECYCLED'
-    | 'DELIVERED'
-    | 'CANCELLED';
-  description?: string;
-  rejectionReason?: string;
-  createdAt?: string;
-  vendor?: {
-    id?: number;
-    fullName?: string;
-    email?: string;
-  };
-  recyclePartner?: {
-    id?: number;
-    fullName?: string;
-    email?: string;
-  };
-}
+import {
+  AdminRecyclingService,
+  AdminUser,
+  AdminWasteLot,
+} from '../../../core/services/admin-recycling.service';
 
 @Component({
   selector: 'app-assignments',
@@ -47,24 +15,23 @@ interface WasteLot {
   styleUrl: './assignments.component.scss',
 })
 export class AssignmentsComponent implements OnInit {
-  private wasteApi = 'http://localhost:8089/backend/api/waste-lots';
-private usersApi = 'http://localhost:8089/backend/api/admin/users';
-
   loading = signal(false);
   assigning = signal<number | null>(null);
   errorMessage = signal('');
   successMessage = signal('');
 
-  wasteLots = signal<WasteLot[]>([]);
-  partners = signal<User[]>([]);
+  wasteLots = signal<AdminWasteLot[]>([]);
+  partners = signal<AdminUser[]>([]);
 
   selectedPartnerByLot = signal<Record<number, string>>({});
 
   assignableWasteLots = computed(() =>
-    this.wasteLots().filter((lot) => lot.status === 'DECLARED' || lot.status === 'ASSIGNED')
+    this.wasteLots().filter(
+      (lot: AdminWasteLot) => lot.status === 'DECLARED' || lot.status === 'ASSIGNED'
+    )
   );
 
-  constructor(private http: HttpClient) {}
+  constructor(private adminRecyclingService: AdminRecyclingService) {}
 
   ngOnInit(): void {
     this.loadData();
@@ -75,27 +42,30 @@ private usersApi = 'http://localhost:8089/backend/api/admin/users';
     this.errorMessage.set('');
     this.successMessage.set('');
 
-    this.http.get<WasteLot[]>(this.wasteApi).subscribe({
-      next: (wasteData) => {
+    this.adminRecyclingService.getWasteLots().subscribe({
+      next: (wasteData: AdminWasteLot[]) => {
         this.wasteLots.set(wasteData ?? []);
 
-        this.http.get<User[]>(this.usersApi).subscribe({
-          next: (usersData) => {
+        this.adminRecyclingService.getActiveRecyclePartners().subscribe({
+          next: (usersData: AdminUser[]) => {
             const filteredPartners = (usersData ?? []).filter(
-              (user) => user.role === 'RECYCLE_PARTNER' && user.status === 'ACTIVE'
+              (user: AdminUser) =>
+                user.role === 'RECYCLE_PARTNER' && user.status === 'ACTIVE'
             );
 
             this.partners.set(filteredPartners);
 
             const currentSelections: Record<number, string> = {};
-            this.assignableWasteLots().forEach((lot) => {
-              currentSelections[lot.id!] = lot.recyclePartner?.id?.toString() || '';
+            this.assignableWasteLots().forEach((lot: AdminWasteLot) => {
+              if (lot.id != null) {
+                currentSelections[lot.id] = lot.recyclePartner?.id?.toString() || '';
+              }
             });
             this.selectedPartnerByLot.set(currentSelections);
 
             this.loading.set(false);
           },
-          error: (error) => {
+          error: (error: any) => {
             console.error('Partners load error:', error);
             this.errorMessage.set(
               error?.error?.message ||
@@ -106,7 +76,7 @@ private usersApi = 'http://localhost:8089/backend/api/admin/users';
           },
         });
       },
-      error: (error) => {
+      error: (error: any) => {
         console.error('Waste lots load error:', error);
         this.errorMessage.set(
           error?.error?.message ||
@@ -119,14 +89,16 @@ private usersApi = 'http://localhost:8089/backend/api/admin/users';
   }
 
   updateSelectedPartner(lotId: number, partnerId: string): void {
-    this.selectedPartnerByLot.update((current) => ({
+    this.selectedPartnerByLot.update((current: Record<number, string>) => ({
       ...current,
       [lotId]: partnerId,
     }));
   }
 
-  assignPartner(lot: WasteLot): void {
-    const lotId = lot.id!;
+  assignPartner(lot: AdminWasteLot): void {
+    if (lot.id == null) return;
+
+    const lotId = lot.id;
     const selectedPartnerId = this.selectedPartnerByLot()[lotId];
 
     this.errorMessage.set('');
@@ -139,24 +111,22 @@ private usersApi = 'http://localhost:8089/backend/api/admin/users';
 
     this.assigning.set(lotId);
 
-    this.http
-      .put<WasteLot>(`${this.wasteApi}/${lotId}/assign-partner/${selectedPartnerId}`, {})
-      .subscribe({
-        next: () => {
-          this.successMessage.set(`Le lot #${lotId} a été assigné avec succès.`);
-          this.assigning.set(null);
-          this.loadData();
-        },
-        error: (error) => {
-          console.error('Assign partner error:', error);
-          this.errorMessage.set(
-            error?.error?.message ||
-              error?.error?.error ||
-              `Erreur ${error?.status || ''} lors de l’assignation du lot #${lotId}.`
-          );
-          this.assigning.set(null);
-        },
-      });
+    this.adminRecyclingService.assignPartner(lotId, Number(selectedPartnerId)).subscribe({
+      next: () => {
+        this.successMessage.set(`Le lot #${lotId} a été assigné avec succès.`);
+        this.assigning.set(null);
+        this.loadData();
+      },
+      error: (error: any) => {
+        console.error('Assign partner error:', error);
+        this.errorMessage.set(
+          error?.error?.message ||
+            error?.error?.error ||
+            `Erreur ${error?.status || ''} lors de l’assignation du lot #${lotId}.`
+        );
+        this.assigning.set(null);
+      },
+    });
   }
 
   getStatusClass(status?: string): string {

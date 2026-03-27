@@ -20,7 +20,6 @@ public class WasteLotController {
     private final WasteLotService wasteLotService;
     private final UserRepository userRepository;
 
-    // ✅ CREATE
     @PostMapping
     @PreAuthorize("isAuthenticated()")
     public WasteLot createWasteLot(@RequestBody WasteLot wasteLot, Principal principal) {
@@ -36,7 +35,6 @@ public class WasteLotController {
         return wasteLotService.createWasteLot(wasteLot, vendor.getId());
     }
 
-    // ✅ GET MY WASTE LOTS (IMPORTANT)
     @GetMapping("/my")
     @PreAuthorize("isAuthenticated()")
     public List<WasteLot> getMyWasteLots(Principal principal) {
@@ -52,12 +50,17 @@ public class WasteLotController {
         return wasteLotService.getWasteLotsByVendor(vendor.getId());
     }
 
-
-    // ✅ UPDATE STATUS
     @PutMapping("/{id}/status")
     public WasteLot updateStatus(@PathVariable Long id, @RequestParam WasteLotStatus status) {
         return wasteLotService.updateWasteLotStatus(id, status);
     }
+
+    @PutMapping("/{id}/assign-partner/{partnerId}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public WasteLot assignPartner(@PathVariable Long id, @PathVariable Long partnerId) {
+        return wasteLotService.assignPartner(id, partnerId);
+    }
+
     @PutMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
     public WasteLot updateWasteLot(
@@ -84,25 +87,21 @@ public class WasteLotController {
         wasteLotService.deleteWasteLotByVendor(id, vendor.getId());
     }
 
-    // ✅ GET ALL (ADMIN / DEBUG)
     @GetMapping
     public List<WasteLot> getAllWasteLots() {
         return wasteLotService.getAllWasteLots();
     }
 
-    // ✅ GET BY ID (FIX IMPORTANT ICI 🔥)
     @GetMapping("/{id:\\d+}")
     public WasteLot getWasteLotById(@PathVariable Long id) {
         return wasteLotService.getWasteLotById(id);
     }
 
-    // ✅ GET BY VENDOR
     @GetMapping("/vendor/{vendorId}")
     public List<WasteLot> getWasteLotsByVendor(@PathVariable Long vendorId) {
         return wasteLotService.getWasteLotsByVendor(vendorId);
     }
 
-    // ✅ GET BY STATUS
     @GetMapping("/status/{status}")
     public List<WasteLot> getWasteLotsByStatus(@PathVariable WasteLotStatus status) {
         return wasteLotService.getWasteLotsByStatus(status);
@@ -137,6 +136,4 @@ public class WasteLotController {
 
         return wasteLotService.getProcessableWasteLotsByRecyclePartner(partner.getId());
     }
-
-
 }

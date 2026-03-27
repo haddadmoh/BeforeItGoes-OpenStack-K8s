@@ -1,9 +1,12 @@
 package com.beforeitgoes.backend.Services.recyclage.impl;
 
 import com.beforeitgoes.backend.Entities.User;
+import com.beforeitgoes.backend.Entities.recyclage.Collection;
+import com.beforeitgoes.backend.Entities.recyclage.CollectionStatus;
 import com.beforeitgoes.backend.Entities.recyclage.WasteLot;
 import com.beforeitgoes.backend.Entities.recyclage.WasteLotStatus;
 import com.beforeitgoes.backend.Repositories.UserRepository;
+import com.beforeitgoes.backend.Repositories.recyclage.CollectionRepository;
 import com.beforeitgoes.backend.Repositories.recyclage.WasteLotRepository;
 import com.beforeitgoes.backend.Services.recyclage.WasteLotService;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +20,7 @@ public class WasteLotServiceImpl implements WasteLotService {
 
     private final WasteLotRepository wasteLotRepository;
     private final UserRepository userRepository;
+    private final CollectionRepository collectionRepository;
 
     @Override
     public WasteLot createWasteLot(WasteLot wasteLot, Long vendorId) {
@@ -28,8 +32,6 @@ public class WasteLotServiceImpl implements WasteLotService {
 
         return wasteLotRepository.save(wasteLot);
     }
-
-
 
     @Override
     public WasteLot updateWasteLotStatus(Long wasteLotId, WasteLotStatus status) {
@@ -66,12 +68,10 @@ public class WasteLotServiceImpl implements WasteLotService {
         WasteLot existing = wasteLotRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Waste lot not found"));
 
-        // 🔐 sécurité : appartient au vendor
         if (!existing.getVendor().getId().equals(vendorId)) {
             throw new RuntimeException("Unauthorized");
         }
 
-        // 🚫 règle métier
         if (existing.getStatus() != WasteLotStatus.DECLARED &&
                 existing.getStatus() != WasteLotStatus.ASSIGNED) {
             throw new RuntimeException("Cannot modify this waste lot at this stage");
@@ -89,12 +89,10 @@ public class WasteLotServiceImpl implements WasteLotService {
         WasteLot existing = wasteLotRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Waste lot not found"));
 
-        // 🔐 sécurité
         if (!existing.getVendor().getId().equals(vendorId)) {
             throw new RuntimeException("Unauthorized");
         }
 
-        // 🚫 règle métier
         if (existing.getStatus() != WasteLotStatus.DECLARED &&
                 existing.getStatus() != WasteLotStatus.ASSIGNED) {
             throw new RuntimeException("Cannot delete this waste lot");
@@ -118,5 +116,35 @@ public class WasteLotServiceImpl implements WasteLotService {
                         WasteLotStatus.RECYCLED
                 )
         );
+    }
+
+    @Override
+    public WasteLot assignPartner(Long wasteLotId, Long partnerId) {
+        WasteLot wasteLot = wasteLotRepository.findById(wasteLotId)
+                .orElseThrow(() -> new RuntimeException("Waste lot not found"));
+
+        User partner = userRepository.findById(partnerId)
+                .orElseThrow(() -> new RuntimeException("Recycle partner not found"));
+
+        if (wasteLot.getStatus() != WasteLotStatus.DECLARED &&
+                wasteLot.getStatus() != WasteLotStatus.ASSIGNED) {
+            throw new RuntimeException("Only DECLARED or ASSIGNED waste lots can be assigned");
+        }
+
+        wasteLot.setRecyclePartner(partner);
+        wasteLot.setStatus(WasteLotStatus.COLLECTION_PLANNED);
+        WasteLot savedWasteLot = wasteLotRepository.save(wasteLot);
+
+        collectionRepository.findByWasteLotId(wasteLotId).orElseGet(() -> {
+            Collection collection = Collection.builder()
+                    .wasteLot(savedWasteLot)
+                    .recyclePartner(partner)
+                    .status(CollectionStatus.PLANNED)
+                    .build();
+
+            return collectionRepository.save(collection);
+        });
+
+        return savedWasteLot;
     }
 }
