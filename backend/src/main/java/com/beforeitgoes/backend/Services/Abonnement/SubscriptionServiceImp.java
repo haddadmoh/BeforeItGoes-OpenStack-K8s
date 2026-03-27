@@ -103,7 +103,10 @@ public class SubscriptionServiceImp implements ISubscriptionServices {
                 .orElseThrow(() -> new RuntimeException("Subscription non trouvée"));
         subscriptionRepository.delete(existing);
     }
-
+    @Override
+    public List<Subscription> getUserSubscriptionHistory(Long userId) {
+        return subscriptionRepository.findByUser_IdOrderByStartDateDesc(userId);
+    }
     // -------------------------
     // 🔹 VALIDATION
     // -------------------------

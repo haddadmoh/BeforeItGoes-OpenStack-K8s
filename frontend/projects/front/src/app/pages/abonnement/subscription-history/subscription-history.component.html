@@ -1,0 +1,49 @@
+<div class="container mt-4">
+  <h2 class="text-center mb-4">📜 Historique des abonnements</h2>
+
+  <!-- Barre de recherche & filtre -->
+  <div class="row mb-3">
+    <div class="col-md-6">
+      <input type="text" class="form-control" placeholder="Rechercher par nom de plan"
+             [(ngModel)]="searchTerm" (ngModelChange)="applyFilters()">
+    </div>
+    <div class="col-md-3">
+      <select class="form-select" [(ngModel)]="statusFilter" (ngModelChange)="applyFilters()">
+        <option value="">Tous les statuts</option>
+        <option value="ACTIVE">ACTIVE</option>
+        <option value="EXPIRED">EXPIRED</option>
+        <option value="CANCELLED">CANCELLED</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Loader -->
+  <div *ngIf="isLoading" class="text-center">
+    Chargement...
+  </div>
+
+  <!-- Aucun abonnement -->
+  <div *ngIf="!isLoading && filteredSubscriptions.length === 0" class="alert alert-info text-center">
+    Aucun abonnement trouvé
+  </div>
+
+  <!-- Liste -->
+  <div class="row" *ngIf="filteredSubscriptions.length > 0">
+    <div class="col-md-6 mb-3" *ngFor="let sub of filteredSubscriptions">
+
+      <div class="card shadow p-3">
+
+        <h4>💎 {{ sub.subscriptionPlan.name }}</h4>
+
+        <p><strong>Début :</strong> {{ sub.startDate | date:'mediumDate' }}</p>
+        <p><strong>Fin :</strong> {{ sub.endDate | date:'mediumDate' }}</p>
+
+        <span class="badge" [ngClass]="getStatusClass(sub.status)">
+          {{ sub.status }}
+        </span>
+
+      </div>
+
+    </div>
+  </div>
+</div>

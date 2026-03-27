@@ -35,7 +35,7 @@ public class SubscriptionController {
         return subscriptionServices.afficherSubscriptions();
     }
 
-    @GetMapping("/{id}")
+    @GetMapping("/{id:\\d+}")
     public Subscription getSubscriptionById(@PathVariable("id") long idSubscription) {
         return subscriptionServices.afficherSubscriptionSelonID(idSubscription);
     }
@@ -60,7 +60,12 @@ public class SubscriptionController {
                 ? new ValidationResponse(true, "Abonnement valide")
                 : new ValidationResponse(false, "Vous avez déjà un abonnement actif !");
     }
-
+    // 🔹 HISTORIQUE DE L'UTILISATEUR CONNECTÉ
+    @GetMapping("/my-history")
+    public List<Subscription> getMySubscriptionHistory() {
+        User currentUser = getCurrentUser();
+        return subscriptionServices.getUserSubscriptionHistory(currentUser.getId());
+    }
     // 🔹 Stripe Checkout : création de la session
     @PostMapping("/confirm-checkout")
     public Map<String, String> confirmCheckout(@RequestBody CheckoutRequest request) {

@@ -13,7 +13,7 @@ import java.util.List;
 public interface SubscriptionRepository extends JpaRepository<Subscription,Long> {
     List<Subscription> findByUserIdAndSubscriptionPlan_IdSubscriptionPlanAndStatus(
             Long userId, Long idSubscriptionPlan, SubscriptionStatus status);
-    // ✅ Pour récupérer l'abonnement actif d'un utilisateur
+    // Pour récupérer l'abonnement actif d'un utilisateur
     List<Subscription> findByUser_IdAndStatus(Long userId, SubscriptionStatus status);
     List<Subscription> findByUser_Id(Long userId);
     // Récupérer les abonnements qui expirent bientôt (ex: dans 3 jours)
@@ -21,5 +21,7 @@ public interface SubscriptionRepository extends JpaRepository<Subscription,Long>
             "WHERE s.endDate BETWEEN :now AND :limitDate " +
             "AND s.status = :status")
     List<Subscription> findExpiringSoon(LocalDateTime now, LocalDateTime limitDate, SubscriptionStatus status);
+    //  AJOUT HISTORIQUE
+    List<Subscription> findByUser_IdOrderByStartDateDesc(Long userId);
 }
 

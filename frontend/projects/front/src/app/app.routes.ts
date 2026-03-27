@@ -49,7 +49,13 @@ export const routes: Routes = [
                 (module) => module.MySubscriptionComponent
               ),
           },
-          
+       {
+        path: 'subscription-history',
+        canActivate: [authGuard], // protège l'accès (user connecté seulement)
+        loadComponent: () =>
+          import('./pages/abonnement/subscription-history/subscription-history.component')
+            .then((module) => module.SubscriptionHistoryComponent),
+      },
       {
         path: 'contact',
         loadComponent: () =>
