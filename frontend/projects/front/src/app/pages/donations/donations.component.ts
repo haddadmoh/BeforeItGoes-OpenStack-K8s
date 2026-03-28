@@ -36,7 +36,7 @@ export class DonationsComponent implements OnInit {
   totalElements = signal(0);
   totalPages = signal(0);
 
-  // ── Formulaire ──
+  // ── Formulaire création ──
   showForm = signal(false);
   isSaving = signal(false);
   formSuccess = signal('');
@@ -50,11 +50,22 @@ export class DonationsComponent implements OnInit {
     offerId: null,
   };
 
+  // ── Edit ──
+  editingDonation: DonationDto | null = null;
+  editForm: { quantity: number; associationName: string } = {
+    quantity: 1,
+    associationName: '',
+  };
+  isUpdating = false;
+  editError = '';
+  editSuccess = '';
+
   ngOnInit(): void {
     this.loadDonations();
     this.loadOffers();
   }
 
+  // ── Chargement ──
   loadDonations(): void {
     const vendorId = this.authService.session()?.userId;
     if (!vendorId) return;
@@ -62,20 +73,18 @@ export class DonationsComponent implements OnInit {
     this.isLoading.set(true);
     this.errorMessage.set('');
 
-    this.donationService
-      .getByVendor(vendorId, this.page(), this.pageSize)
-      .subscribe({
-        next: (data) => {
-          this.donations.set(data.content);
-          this.totalElements.set(data.totalElements);
-          this.totalPages.set(data.totalPages);
-          this.isLoading.set(false);
-        },
-        error: () => {
-          this.errorMessage.set('Unable to load donations.');
-          this.isLoading.set(false);
-        },
-      });
+    this.donationService.getByVendor(vendorId, this.page(), this.pageSize).subscribe({
+      next: (data) => {
+        this.donations.set(data.content);
+        this.totalElements.set(data.totalElements);
+        this.totalPages.set(data.totalPages);
+        this.isLoading.set(false);
+      },
+      error: () => {
+        this.errorMessage.set('Unable to load donations.');
+        this.isLoading.set(false);
+      },
+    });
   }
 
   loadOffers(): void {
@@ -89,6 +98,7 @@ export class DonationsComponent implements OnInit {
     });
   }
 
+  // ── Création ──
   toggleForm(): void {
     this.showForm.set(!this.showForm());
     this.formSuccess.set('');
@@ -127,6 +137,58 @@ export class DonationsComponent implements OnInit {
       });
   }
 
+  // ── Edit ──
+  startEdit(d: DonationDto): void {
+    this.editingDonation = d;
+    this.editForm = {
+      quantity: d.quantity,
+      associationName: d.associationName,
+    };
+    this.editError = '';
+    this.editSuccess = '';
+  }
+
+  cancelEdit(): void {
+    this.editingDonation = null;
+    this.editError = '';
+    this.editSuccess = '';
+  }
+
+  submitEdit(): void {
+    if (!this.editingDonation) return;
+    this.isUpdating = true;
+    this.editError = '';
+    this.editSuccess = '';
+
+    this.donationService
+      .update(this.editingDonation.id, {
+        quantity: this.editForm.quantity,
+        associationName: this.editForm.associationName,
+      })
+      .subscribe({
+        next: () => {
+          this.editSuccess = 'Donation updated successfully!';
+          this.isUpdating = false;
+          this.editingDonation = null;
+          this.loadDonations();
+        },
+        error: () => {
+          this.editError = 'Unable to update donation.';
+          this.isUpdating = false;
+        },
+      });
+  }
+
+  // ── Delete ──
+  deleteDonation(id: number): void {
+    if (!confirm('Delete this donation?')) return;
+    this.donationService.delete(id).subscribe({
+      next: () => this.loadDonations(),
+      error: () => alert('Unable to delete donation.'),
+    });
+  }
+
+  // ── Cancel ──
   annuler(id: number): void {
     if (!confirm('Cancel this donation?')) return;
     this.donationService.changerStatus(id, 'ANNULEE').subscribe({
@@ -135,22 +197,61 @@ export class DonationsComponent implements OnInit {
     });
   }
 
+  // ── Pagination ──
   goToPage(p: number): void {
     this.page.set(p);
     this.loadDonations();
   }
 
+  // ── PDF ──
+isExporting = false;
+
+
+ exportPdf(): void {
+  const vendorId = this.authService.session()?.userId;
+  if (!vendorId) return;
+
+  this.isExporting = true;
+  this.donationService.exportPdf(vendorId).subscribe({
+    next: (blob) => {
+      // ✅ Crée un fichier HTML et l'ouvre pour impression
+      const text = blob.text().then(html => {
+        const win = window.open('', '_blank');
+        if (win) {
+          win.document.write(html);
+          win.document.close();
+          setTimeout(() => win.print(), 500);
+        }
+      });
+      this.isExporting = false;
+    },
+    error: () => {
+      alert('Unable to export PDF.');
+      this.isExporting = false;
+    },
+  });
+}
+
+  // ── Helpers ──
   getStatusClass(status: string): string {
     switch (status) {
       case 'EN_ATTENTE': return 'status-pending';
-      case 'ACCEPTEE': return 'status-accepted';
-      case 'LIVREE': return 'status-delivered';
-      case 'ANNULEE': return 'status-cancelled';
+      case 'ACCEPTEE':   return 'status-accepted';
+      case 'LIVREE':     return 'status-delivered';
+      case 'ANNULEE':    return 'status-cancelled';
       default: return '';
     }
   }
 
+  canEdit(status: string): boolean {
+    return status === 'EN_ATTENTE';
+  }
+
   canCancel(status: string): boolean {
+    return status === 'EN_ATTENTE';
+  }
+
+  canDelete(status: string): boolean {
     return status === 'EN_ATTENTE';
   }
 

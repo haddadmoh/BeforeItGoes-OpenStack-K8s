@@ -39,7 +39,11 @@ public class DonationServiceImpl implements DonationService {
     }
 
     @Override
-    public Page<Donation> getAll(Pageable pageable) {
+    public Page<Donation> getAll(String status, Pageable pageable) {
+        if (status != null && !status.isBlank()) {
+            DonationStatus donationStatus = DonationStatus.valueOf(status);
+            return repo.findByStatus(donationStatus, pageable); // ✅
+        }
         return repo.findAll(pageable);
     }
 
@@ -59,7 +63,7 @@ public class DonationServiceImpl implements DonationService {
         Donation existing = getById(id);
         existing.setQuantity(donation.getQuantity());
         existing.setAssociationName(donation.getAssociationName());
-        existing.setStatus(donation.getStatus());
+        // ✅ Ne pas toucher le status — il garde son ancienne valeur
         return repo.save(existing);
     }
 

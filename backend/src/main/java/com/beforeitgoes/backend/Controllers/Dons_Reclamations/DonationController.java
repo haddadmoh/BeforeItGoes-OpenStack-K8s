@@ -31,12 +31,13 @@ public class DonationController {
     public ResponseEntity<Page<Donation>> getAll(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String status, // ✅ ajout
             @RequestParam(defaultValue = "desc") String sort) {
         var direction = "asc".equalsIgnoreCase(sort)
                 ? Sort.Direction.ASC
                 : Sort.Direction.DESC;
         var pageable = PageRequest.of(page, size, Sort.by(direction, "createdAt"));
-        return ResponseEntity.ok(service.getAll(pageable));
+        return ResponseEntity.ok(service.getAll(status, pageable)); // ✅
     }
 
     // ✅ Lister les dons d'un vendor (VENDOR)

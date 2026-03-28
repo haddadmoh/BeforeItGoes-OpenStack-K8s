@@ -1,0 +1,119 @@
+// ── KPI Cards ──
+.stats-kpi-card {
+  border: none;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.1);
+    transform: translateY(-2px);
+  }
+}
+
+.stats-kpi {
+  align-items: center;
+  display: flex;
+  gap: 16px;
+}
+
+.stats-kpi__icon {
+  align-items: center;
+  border-radius: 12px;
+  display: flex;
+  font-size: 1.6rem;
+  height: 52px;
+  justify-content: center;
+  width: 52px;
+  flex-shrink: 0;
+
+  &--primary { background: #e7e7ff; color: #696cff; }
+  &--warning  { background: #fff3cd; color: #f0ad4e; }
+  &--success  { background: #d4edda; color: #5cb85c; }
+  &--danger   { background: #f8d7da; color: #d9534f; }
+}
+
+.stats-kpi__label {
+  color: #8592a3;
+  font-size: 0.82rem;
+  font-weight: 500;
+  margin: 0 0 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.stats-kpi__value {
+  color: #566a7f;
+  font-size: 1.8rem;
+  font-weight: 700;
+  margin: 0;
+  line-height: 1;
+}
+
+// ── Rank ──
+.stats-rank {
+  align-items: center;
+  border-radius: 50%;
+  display: inline-flex;
+  font-size: 0.75rem;
+  font-weight: 700;
+  height: 28px;
+  justify-content: center;
+  width: 28px;
+  background: #f0f2f5;
+  color: #566a7f;
+
+  &--gold   { background: #fff3cd; color: #856404; }
+  &--silver { background: #e9ecef; color: #495057; }
+  &--bronze { background: #fde5d4; color: #b55c38; }
+}
+
+// ── Monthly Chart ──
+.stats-chart {
+  align-items: flex-end;
+  display: flex;
+  gap: 12px;
+  height: 200px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.stats-bar-wrap {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 6px;
+  min-width: 60px;
+}
+
+.stats-bar-col {
+  align-items: center;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 100%;
+  max-height: 160px;
+}
+
+.stats-bar-count {
+  color: #566a7f;
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.stats-bar {
+  background: linear-gradient(180deg, #696cff 0%, #9c9eff 100%);
+  border-radius: 6px 6px 0 0;
+  min-height: 4px;
+  width: 100%;
+  transition: height 0.3s ease;
+}
+
+.stats-bar-label {
+  color: #8592a3;
+  font-size: 0.72rem;
+  text-align: center;
+  white-space: nowrap;
+}

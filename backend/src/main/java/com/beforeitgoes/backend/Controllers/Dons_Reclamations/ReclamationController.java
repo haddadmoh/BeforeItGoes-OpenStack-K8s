@@ -27,14 +27,16 @@ public class ReclamationController {
     public ResponseEntity<org.springframework.data.domain.Page<Reclamation>> getAll(
             @RequestParam(required = false) Long clientId,
             @RequestParam(required = false) String search,
+            @RequestParam(required = false) String status, // ✅ ajout
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "5") int size,
             @RequestParam(defaultValue = "desc") String sort) {
         var direction = "asc".equalsIgnoreCase(sort)
                 ? org.springframework.data.domain.Sort.Direction.ASC
                 : org.springframework.data.domain.Sort.Direction.DESC;
-        var pageable = org.springframework.data.domain.PageRequest.of(page, size, org.springframework.data.domain.Sort.by(direction, "createdAt"));
-        return ResponseEntity.ok(service.search(clientId, search, pageable));
+        var pageable = org.springframework.data.domain.PageRequest.of(
+                page, size, org.springframework.data.domain.Sort.by(direction, "createdAt"));
+        return ResponseEntity.ok(service.search(clientId, search, status, pageable)); // ✅
     }
 
     @GetMapping("/client/{clientId}")

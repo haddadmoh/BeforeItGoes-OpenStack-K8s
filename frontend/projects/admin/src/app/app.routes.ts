@@ -48,36 +48,45 @@ export const routes: Routes = [
             (module) => module.UserDetailsComponent,
           ),
       },
-      // ✅ Reclamations
+      // ── Reclamations ──
       {
         path: 'reclamations',
         loadComponent: () =>
-          import('././pages/reclamations/reclamation-list/reclamation-list.component').then(
+          import('./pages/reclamations/reclamation-list/reclamation-list.component').then(
             (module) => module.ReclamationListComponent,
           ),
       },
       {
         path: 'reclamations/:id',
         loadComponent: () =>
-          import('././pages/reclamations/reclamation-detail/reclamation-detail.component').then(
+          import('./pages/reclamations/reclamation-detail/reclamation-detail.component').then(
             (module) => module.ReclamationDetailComponent,
           ),
       },
-
+      // ── Donations ──
       {
-  path: 'donations',
-  loadComponent: () =>
-    import('./pages/donations/donation-list/donation-list.component').then(
-      (module) => module.DonationListComponent,
-    ),
-},
-{
-  path: 'donations/:id',
-  loadComponent: () =>
-    import('./././pages/donations/donation-detail/donation-detail.component').then(
-      (module) => module.DonationDetailComponent,
-    ),
-},
+        path: 'donations',
+        loadComponent: () =>
+          import('./pages/donations/donation-list/donation-list.component').then(
+            (module) => module.DonationListComponent,
+          ),
+      },
+      // ✅ Stats AVANT :id
+      {
+        path: 'donations/stats',
+        loadComponent: () =>
+          import('./pages/donations/donation-stats/donation-stats.component').then(
+            (m) => m.DonationStatsComponent,
+          ),
+      },
+      // ✅ Detail APRÈS stats
+      {
+        path: 'donations/:id',
+        loadComponent: () =>
+          import('./pages/donations/donation-detail/donation-detail.component').then(
+            (module) => module.DonationDetailComponent,
+          ),
+      },
       {
         path: '**',
         redirectTo: 'dashboard',

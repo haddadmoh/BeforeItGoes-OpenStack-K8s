@@ -91,6 +91,8 @@ public class SecurityConfig {
                         .requestMatchers("/ws/**").permitAll()
                         .requestMatchers("/ws").permitAll()//
                         .requestMatchers("/ws/info/**").permitAll()//
+                        .requestMatchers("/api/donations/stats").permitAll()
+                        .requestMatchers("/api/donations/*/export-pdf").permitAll() // ✅ * au lieu de **
 
                         // 👈 ajoute cette ligne
 

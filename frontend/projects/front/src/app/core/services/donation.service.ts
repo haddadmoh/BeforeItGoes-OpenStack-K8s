@@ -69,4 +69,18 @@ export class DonationService {
       { params }
     );
   }
+  update(id: number, donation: CreateDonationDto): Observable<DonationDto> {
+  return this.http.put<DonationDto>(`${this.baseUrl}/${id}`, donation);
+}
+
+delete(id: number): Observable<void> {
+  return this.http.delete<void>(`${this.baseUrl}/${id}`);
+}
+
+exportPdf(vendorId: number): Observable<Blob> {
+  return this.http.get(
+    `${this.baseUrl}/vendor/${vendorId}/export-pdf`,
+    { responseType: 'blob' }
+  );
+}
 }

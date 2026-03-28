@@ -49,5 +49,9 @@ export class SidebarComponent {
 
   toggleUsersMenu(): void {
     this.usersExpanded.update((expanded) => !expanded);
+
   }
+  isStatsActive(): boolean {
+  return this.router.url.includes('/admin/donations/stats');
+}
 }

@@ -47,8 +47,16 @@ public class ReclamationServiceImpl implements ReclamationService {
     }
 
     @Override
-    public Page<Reclamation> search(Long clientId, String search, Pageable pageable) {
-        return repo.searchReclamations(clientId, search, pageable);
+    public Page<Reclamation> search(Long clientId, String search, String status, Pageable pageable) {
+        ReclamationStatus reclamationStatus = null;
+        if (status != null && !status.isBlank()) {
+            try {
+                reclamationStatus = ReclamationStatus.valueOf(status);
+            } catch (IllegalArgumentException e) {
+                // status invalide — ignore
+            }
+        }
+        return repo.searchReclamations(clientId, search, reclamationStatus, pageable);
     }
 
     @Override
