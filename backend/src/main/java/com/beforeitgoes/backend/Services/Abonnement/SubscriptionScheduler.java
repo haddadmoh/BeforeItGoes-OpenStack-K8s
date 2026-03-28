@@ -67,6 +67,7 @@ public class SubscriptionScheduler {
             Notification savedNotif = notificationRepository.save(notif);
             System.out.println("Notification créée avec ID: " + savedNotif.getId());
 
+
             // 📧 Envoi Email
             try {
                 notificationService.sendEmail(sub.getUser(), message);
@@ -74,10 +75,11 @@ public class SubscriptionScheduler {
             } catch (Exception e) {
                 System.err.println("Erreur envoi Email: " + e.getMessage());
             }
-
+            String smsMessage = "⚠️ Abonnement expire le " + sub.getEndDate()
+                    + ". Consultez notification dans l'application.";
             // 📱 Envoi SMS
             try {
-                notificationService.sendSMS(sub.getUser(), message);
+                notificationService.sendSMS(sub.getUser(), smsMessage);
                 System.out.println("SMS envoyé à l'utilisateur ID: " + sub.getUser().getId());
             } catch (Exception e) {
                 System.err.println("Erreur envoi SMS: " + e.getMessage());
