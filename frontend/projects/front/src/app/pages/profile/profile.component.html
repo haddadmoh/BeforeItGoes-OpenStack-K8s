@@ -156,9 +156,21 @@
                       {{ r.adminResponse }}
                     </div>
 
-                    <!-- ✅ Boutons Edit + Delete — uniquement si OUVERTE -->
-                    <div *ngIf="r.status === 'OUVERTE'" class="recl-item__actions">
-                      <button class="recl-action-btn recl-action-btn--edit" (click)="startEdit(r)">
+                    <!-- Actions -->
+                    <div class="recl-item__actions">
+
+                      <button class="recl-action-btn recl-action-btn--view" (click)="openModal(r)">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13"
+                          viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                          <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                        View
+                      </button>
+
+                      <button *ngIf="r.status === 'OUVERTE'"
+                              class="recl-action-btn recl-action-btn--edit"
+                              (click)="startEdit(r)">
                         <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13"
                           viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                           <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
@@ -166,7 +178,9 @@
                         </svg>
                         Edit
                       </button>
-                      <button class="recl-action-btn recl-action-btn--delete"
+
+                      <button *ngIf="r.status === 'OUVERTE'"
+                              class="recl-action-btn recl-action-btn--delete"
                               (click)="deleteReclamation(r.id)">
                         <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13"
                           viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -177,35 +191,25 @@
                         </svg>
                         Delete
                       </button>
+
                     </div>
 
                   </ng-container>
 
                   <!-- ── Mode édition ── -->
                   <ng-container *ngIf="editingReclamation?.id === r.id">
-
                     <div class="recl-edit-form">
-
                       <div class="recl-field">
                         <label class="recl-label">Subject</label>
-                        <input
-                          type="text"
-                          class="recl-edit-input"
-                          placeholder="Subject"
-                          [(ngModel)]="editForm.sujet"
-                        />
+                        <input type="text" class="recl-edit-input"
+                               placeholder="Subject" [(ngModel)]="editForm.sujet"/>
                       </div>
-
                       <div class="recl-field">
                         <label class="recl-label">Description</label>
-                        <textarea
-                          class="recl-edit-input recl-edit-textarea"
-                          placeholder="Description"
-                          rows="3"
-                          [(ngModel)]="editForm.description"
-                        ></textarea>
+                        <textarea class="recl-edit-input recl-edit-textarea"
+                                  placeholder="Description" rows="3"
+                                  [(ngModel)]="editForm.description"></textarea>
                       </div>
-
                       <div class="recl-field">
                         <label class="recl-label">Type</label>
                         <select class="recl-edit-input" [(ngModel)]="editForm.type">
@@ -215,11 +219,9 @@
                           <option value="AUTRE">Autre</option>
                         </select>
                       </div>
-
                       <div class="recl-edit-actions">
                         <button class="recl-action-btn recl-action-btn--save"
-                                [disabled]="isUpdating"
-                                (click)="submitEdit()">
+                                [disabled]="isUpdating" (click)="submitEdit()">
                           {{ isUpdating ? 'Saving...' : 'Save' }}
                         </button>
                         <button class="recl-action-btn recl-action-btn--cancel"
@@ -227,9 +229,7 @@
                           Cancel
                         </button>
                       </div>
-
                     </div>
-
                   </ng-container>
 
                 </div>
@@ -240,17 +240,13 @@
             <div *ngIf="reclamationTotalPages > 1" class="recl-pagination">
               <button class="recl-page-btn"
                       [disabled]="reclamationPage === 0"
-                      (click)="goToReclamationPage(reclamationPage - 1)">
-                &lt;
-              </button>
+                      (click)="goToReclamationPage(reclamationPage - 1)">&lt;</button>
               <span class="recl-page-info">
                 {{ reclamationPage + 1 }} / {{ reclamationTotalPages }}
               </span>
               <button class="recl-page-btn"
                       [disabled]="reclamationPage >= reclamationTotalPages - 1"
-                      (click)="goToReclamationPage(reclamationPage + 1)">
-                &gt;
-              </button>
+                      (click)="goToReclamationPage(reclamationPage + 1)">&gt;</button>
             </div>
 
           </article>
@@ -280,7 +276,181 @@
         </div>
       </div>
 
+      <!-- ✅ MODAL — à l'intérieur du ng-container -->
+      <div *ngIf="isModalOpen && selectedReclamation"
+           class="recl-modal-overlay"
+           (click)="closeModal()">
+
+        <div class="recl-modal" (click)="$event.stopPropagation()">
+
+          <!-- Header -->
+          <div class="recl-modal__header">
+            <div class="recl-modal__header-left">
+              <h3 class="recl-modal__title">{{ selectedReclamation.sujet }}</h3>
+              <div class="recl-modal__badges">
+                <span [class]="'recl-modal__badge recl-modal__badge--status ' + getStatusClass(selectedReclamation.status)">
+                  {{ selectedReclamation.status }}
+                </span>
+                <span [class]="'recl-modal__badge recl-modal__badge--priority ' + getPriorityClass(selectedReclamation.priority)">
+                  {{ selectedReclamation.priority }}
+                </span>
+              </div>
+            </div>
+            <button class="recl-modal__close" (click)="closeModal()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18"
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Tabs -->
+          <div class="recl-modal__tabs">
+            <button class="recl-modal__tab"
+                    [class.recl-modal__tab--active]="activeTab === 'info'"
+                    (click)="switchTab('info')">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="8" x2="12" y2="12"/>
+                <line x1="12" y1="16" x2="12.01" y2="16"/>
+              </svg>
+              Info
+            </button>
+            <button class="recl-modal__tab"
+                    [class.recl-modal__tab--active]="activeTab === 'history'"
+                    (click)="switchTab('history')">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+              History
+            </button>
+            <button class="recl-modal__tab"
+                    [class.recl-modal__tab--active]="activeTab === 'chat'"
+                    (click)="switchTab('chat')">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              </svg>
+              Chat
+            </button>
+          </div>
+
+          <!-- Tab Info -->
+          <div *ngIf="activeTab === 'info'" class="recl-modal__body">
+            <div class="recl-modal__info-grid">
+              <div class="recl-modal__info-item">
+                <span class="recl-modal__info-label">Description</span>
+                <p class="recl-modal__info-value">{{ selectedReclamation.description }}</p>
+              </div>
+              <div class="recl-modal__info-item">
+                <span class="recl-modal__info-label">Type</span>
+                <span class="recl-modal__info-chip">{{ selectedReclamation.type | titlecase }}</span>
+              </div>
+              <div class="recl-modal__info-item">
+                <span class="recl-modal__info-label">Offer</span>
+                <p class="recl-modal__info-value">{{ selectedReclamation.offer?.title ?? 'N/A' }}</p>
+              </div>
+              <div class="recl-modal__info-item">
+                <span class="recl-modal__info-label">Date</span>
+                <p class="recl-modal__info-value">{{ selectedReclamation.createdAt | date:'dd MMM yyyy' }}</p>
+              </div>
+            </div>
+            <div *ngIf="selectedReclamation.adminResponse" class="recl-modal__response">
+              <div class="recl-modal__response-label">
+                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                </svg>
+                Admin Response
+              </div>
+              <p>{{ selectedReclamation.adminResponse }}</p>
+            </div>
+          </div>
+
+          <!-- Tab History -->
+          <div *ngIf="activeTab === 'history'" class="recl-modal__body">
+            <div *ngIf="isLoadingHistory" class="recl-modal__state">
+              <div class="recl-spinner"></div>
+            </div>
+            <div *ngIf="!isLoadingHistory && history.length === 0" class="recl-modal__empty">
+              No history yet.
+            </div>
+            <div *ngIf="!isLoadingHistory && history.length > 0" class="recl-modal__timeline">
+              <div *ngFor="let h of history" class="recl-modal__timeline-item">
+                <div class="recl-modal__timeline-dot"></div>
+                <div class="recl-modal__timeline-content">
+                  <div class="recl-modal__timeline-statuses">
+                    <span [class]="'recl-modal__badge recl-modal__badge--status recl-modal__badge--sm ' + getStatusClass(h.oldStatus)">
+                      {{ h.oldStatus }}
+                    </span>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"
+                      viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="9 18 15 12 9 6"/>
+                    </svg>
+                    <span [class]="'recl-modal__badge recl-modal__badge--status recl-modal__badge--sm ' + getStatusClass(h.newStatus)">
+                      {{ h.newStatus }}
+                    </span>
+                  </div>
+                  <p *ngIf="h.note" class="recl-modal__timeline-note">{{ h.note }}</p>
+                  <small class="recl-modal__timeline-date">
+                    {{ h.changedAt | date:'dd MMM yyyy, HH:mm' }} — by {{ h.changedBy }}
+                  </small>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab Chat -->
+          <div *ngIf="activeTab === 'chat'" class="recl-modal__chat">
+            <div class="recl-modal__messages">
+              <div *ngIf="isLoadingMessages" class="recl-modal__state">
+                <div class="recl-spinner"></div>
+              </div>
+              <div *ngIf="!isLoadingMessages && messages.length === 0" class="recl-modal__empty">
+                No messages yet. Start the conversation!
+              </div>
+              <div *ngFor="let msg of messages"
+                   class="recl-modal__bubble-wrap"
+                   [class.recl-modal__bubble-wrap--mine]="isMyMessage(msg)">
+                <div [class]="'recl-modal__bubble ' +
+                  (isMyMessage(msg) ? 'recl-modal__bubble--mine' : 'recl-modal__bubble--other')">
+                  <div class="recl-modal__bubble-meta">
+                    <strong>{{ msg.senderFullName }}</strong>
+                    <span class="recl-modal__role-chip">{{ msg.senderRole }}</span>
+                  </div>
+                  <p class="recl-modal__bubble-text">{{ msg.content }}</p>
+                  <small class="recl-modal__bubble-time">
+                    {{ msg.sentAt | date:'HH:mm, dd MMM' }}
+                  </small>
+                </div>
+              </div>
+            </div>
+
+            <div class="recl-modal__input-area">
+              <input type="text" class="recl-modal__input"
+                     placeholder="Type a message..."
+                     [(ngModel)]="newMessage"
+                     (keyup.enter)="sendMessage()"/>
+              <button class="recl-modal__send-btn"
+                      [disabled]="isSending || !newMessage.trim()"
+                      (click)="sendMessage()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="22" y1="2" x2="11" y2="13"/>
+                  <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+      <!-- ✅ FIN MODAL -->
+
     </ng-container>
   </div>
-  
 </section>

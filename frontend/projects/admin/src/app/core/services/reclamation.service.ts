@@ -1,7 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-
 import { environment } from '../../../environments/environment';
 
 export type ReclamationStatus = 'OUVERTE' | 'EN_COURS' | 'RESOLUE' | 'REJETEE';
@@ -13,6 +12,7 @@ export interface ReclamationDto {
   description: string;
   type: ReclamationType;
   status: ReclamationStatus;
+  priority: string;           // ✅
   adminResponse: string | null;
   createdAt: string;
   offer: { id: number; title: string } | null;
@@ -27,22 +27,12 @@ export interface ReclamationPageResponse {
   size: number;
 }
 
-export interface TraiterReclamationRequest {
-  status: ReclamationStatus;
-  adminResponse: string;
-}
-
 @Injectable({ providedIn: 'root' })
 export class ReclamationService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiBaseUrl}/api/reclamations`;
 
-  getAll(
-    page = 0,
-    size = 10,
-    search = '',
-    status = ''
-  ): Observable<ReclamationPageResponse> {
+  getAll(page = 0, size = 10, search = '', status = ''): Observable<ReclamationPageResponse> {
     let params = new HttpParams()
       .set('page', String(page))
       .set('size', String(size));
@@ -55,19 +45,25 @@ export class ReclamationService {
     return this.http.get<ReclamationDto>(`${this.baseUrl}/${id}`);
   }
 
-  traiter(
-    id: number,
-    status: ReclamationStatus,
-    adminResponse: string
-  ): Observable<ReclamationDto> {
+  traiter(id: number, status: ReclamationStatus, adminResponse: string): Observable<ReclamationDto> {
     return this.http.put<ReclamationDto>(
       `${this.baseUrl}/${id}/traiter`,
       null,
-      {
-        params: new HttpParams()
-          .set('status', status)
-          .set('adminResponse', adminResponse)
-      }
+      { params: new HttpParams().set('status', status).set('adminResponse', adminResponse) }
     );
+  }
+
+  // ✅ Historique
+  getHistory(id: number): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/${id}/history`);
+  }
+
+  // ✅ Chat
+  getMessages(id: number): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}/${id}/messages`);
+  }
+
+  sendMessage(id: number, dto: { content: string; senderId: number }): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/${id}/messages`, dto);
   }
 }

@@ -1,28 +1,33 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-
 import {
   AbstractControl,
   FormBuilder,
+  FormsModule,
   ReactiveFormsModule,
   ValidationErrors,
   ValidatorFn,
   Validators,
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 
 import { LinkedAuthProviderDto, UserProfileResponseDto, UserRole } from '../../core/models/auth.model';
 import { AuthService } from '../../core/services/auth.service';
 import { formatOpeningRange, getTimeValueInMinutes } from '../../core/utils/opening-hours.util';
 import { ImageUploadFieldComponent } from '../../shared/components/image-upload-field/image-upload-field.component';
 import { ReclamationService, ReclamationPageResponse } from '../../core/services/reclamation.service';
+import {
+  ReclamationDto,
+  ReclamationHistoryDto,
+  ReclamationMessageDto,
+  ReclamationPriority,
+  ReclamationType,
+  SendMessageDto,
+} from '../../core/models/reclamation.model';
 import { WebsocketService, NotificationDto } from '../../core/services/websocket.service';
 import { ToastService } from '../../core/services/toast.service';
-import { Subscription } from 'rxjs';
-import { ReclamationDto, ReclamationType } from '../../core/models/reclamation.model';
-
 
 const PHONE_PATTERN = /^[+0-9()\-\s]{8,20}$/;
 const POSTAL_CODE_PATTERN = /^[A-Za-z0-9\-\s]{3,12}$/;
@@ -36,7 +41,7 @@ type ProfileField = { label: string; value: string | null | undefined };
 
 @Component({
   selector: 'app-profile',
-  imports: [CommonModule, ReactiveFormsModule,FormsModule,ImageUploadFieldComponent, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule, ImageUploadFieldComponent, RouterLink],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
 })
@@ -75,6 +80,28 @@ export class ProfileComponent implements OnInit, OnDestroy {
   reclamationTotalElements = 0;
   reclamationTotalPages = 0;
 
+  // ── Edit reclamation ──
+  editingReclamation: ReclamationDto | null = null;
+  editForm = { sujet: '', description: '', type: 'AUTRE' as ReclamationType };
+  isUpdating = false;
+  updateError = '';
+  updateSuccess = '';
+
+  // ── Modal ──
+  selectedReclamation: ReclamationDto | null = null;
+  isModalOpen = false;
+
+  // ── Historique ──
+  history: ReclamationHistoryDto[] = [];
+  isLoadingHistory = false;
+
+  // ── Chat ──
+  messages: ReclamationMessageDto[] = [];
+  isLoadingMessages = false;
+  newMessage = '';
+  isSending = false;
+  activeTab: 'info' | 'history' | 'chat' = 'info';
+
   readonly profileForm = this.formBuilder.group({
     fullName: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(120)]],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(190)]],
@@ -105,9 +132,13 @@ export class ProfileComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.notificationSub?.unsubscribe();
     this.websocketService.disconnect();
+    document.body.style.overflow = '';
   }
 
+  // ════════════════════════════════════════
   // ── WebSocket ──
+  // ════════════════════════════════════════
+
   private connectWebSocket(): void {
     this.websocketService.connect();
     this.notificationSub = this.websocketService.notifications$.subscribe(
@@ -115,16 +146,30 @@ export class ProfileComponent implements OnInit, OnDestroy {
         if (notif.type === 'RECLAMATION_STATUS') {
           this.toastService.success(notif.message);
           this.loadReclamations();
+          if (this.selectedReclamation?.id === notif.reclamationId) {
+            this.reclamationService.getById(notif.reclamationId).subscribe(r => {
+              this.selectedReclamation = r;
+            });
+          }
         }
         if (notif.type === 'RECLAMATION_RESPONSE') {
           this.toastService.info(notif.message);
           this.loadReclamations();
         }
+        if (notif.type === 'NEW_MESSAGE') {
+          if (this.isModalOpen && this.selectedReclamation?.id === notif.reclamationId) {
+            this.loadMessages(notif.reclamationId);
+          } else {
+            this.toastService.info(notif.message);
+          }
+        }
       }
     );
   }
 
+  // ════════════════════════════════════════
   // ── Getters Profile ──
+  // ════════════════════════════════════════
 
   get currentRole(): UserRole | null {
     return this.profile?.role ?? null;
@@ -249,12 +294,14 @@ export class ProfileComponent implements OnInit, OnDestroy {
     return formatOpeningRange(this.profile.openingTime, this.profile.closingTime);
   }
 
-  // ── Getters Réclamations ──
+  // ════════════════════════════════════════
+  // ── Réclamations ──
+  // ════════════════════════════════════════
+
   get paginatedReclamations(): ReclamationDto[] {
     return this.reclamations;
   }
 
-  // ── Méthodes Réclamations ──
   loadReclamations(): void {
     if (!this.isClient) return;
     this.isLoadingReclamations = true;
@@ -280,6 +327,145 @@ export class ProfileComponent implements OnInit, OnDestroy {
     this.loadReclamations();
   }
 
+  // ── Edit / Delete ──
+  startEdit(r: ReclamationDto): void {
+    this.editingReclamation = r;
+    this.editForm = {
+      sujet: r.sujet,
+      description: r.description,
+      type: r.type as ReclamationType,
+    };
+    this.updateError = '';
+    this.updateSuccess = '';
+  }
+
+  cancelEdit(): void {
+    this.editingReclamation = null;
+    this.updateError = '';
+    this.updateSuccess = '';
+  }
+
+  submitEdit(): void {
+    if (!this.editingReclamation) return;
+    this.isUpdating = true;
+    this.updateError = '';
+    this.updateSuccess = '';
+
+    this.reclamationService
+      .update(this.editingReclamation.id, {
+        sujet: this.editForm.sujet,
+        description: this.editForm.description,
+        type: this.editForm.type as ReclamationType,
+        priority: this.editingReclamation.priority,
+      })
+      .subscribe({
+        next: () => {
+          this.updateSuccess = 'Reclamation updated successfully.';
+          this.isUpdating = false;
+          this.editingReclamation = null;
+          this.loadReclamations();
+        },
+        error: () => {
+          this.updateError = 'Unable to update reclamation.';
+          this.isUpdating = false;
+        },
+      });
+  }
+
+  deleteReclamation(id: number): void {
+    if (!confirm('Delete this reclamation?')) return;
+    this.reclamationService.delete(id).subscribe({
+      next: () => this.loadReclamations(),
+      error: () => alert('Unable to delete reclamation.'),
+    });
+  }
+
+  // ════════════════════════════════════════
+  // ── Modal ──
+  // ════════════════════════════════════════
+
+openModal(r: ReclamationDto): void {
+  console.log('🔓 openModal called', r);
+  this.selectedReclamation = r;
+  this.isModalOpen = true;
+  this.activeTab = 'info';
+  this.history = [];
+  this.messages = [];
+  this.newMessage = '';
+  document.body.style.overflow = 'hidden';
+  console.log('✅ isModalOpen:', this.isModalOpen);
+  console.log('✅ selectedReclamation:', this.selectedReclamation);
+}
+  closeModal(): void {
+    this.isModalOpen = false;
+    this.selectedReclamation = null;
+    document.body.style.overflow = '';
+  }
+
+  switchTab(tab: 'info' | 'history' | 'chat'): void {
+    this.activeTab = tab;
+    if (tab === 'history' && this.selectedReclamation && this.history.length === 0) {
+      this.loadHistory(this.selectedReclamation.id);
+    }
+    if (tab === 'chat' && this.selectedReclamation && this.messages.length === 0) {
+      this.loadMessages(this.selectedReclamation.id);
+    }
+  }
+
+  loadHistory(id: number): void {
+    this.isLoadingHistory = true;
+    this.reclamationService.getHistory(id).subscribe({
+      next: (data) => {
+        this.history = data;
+        this.isLoadingHistory = false;
+      },
+      error: () => this.isLoadingHistory = false,
+    });
+  }
+
+  loadMessages(id: number): void {
+    this.isLoadingMessages = true;
+    this.reclamationService.getMessages(id).subscribe({
+      next: (data) => {
+        this.messages = data;
+        this.isLoadingMessages = false;
+        this.scrollToBottom();
+      },
+      error: () => this.isLoadingMessages = false,
+    });
+  }
+
+  sendMessage(): void {
+    if (!this.newMessage.trim() || !this.selectedReclamation || !this.authService.session()?.userId) return;
+    this.isSending = true;
+
+    const dto: SendMessageDto = {
+      content: this.newMessage.trim(),
+      senderId: this.authService.session()!.userId,
+    };
+
+    this.reclamationService.sendMessage(this.selectedReclamation.id, dto).subscribe({
+      next: (msg) => {
+        this.messages.push(msg);
+        this.newMessage = '';
+        this.isSending = false;
+        this.scrollToBottom();
+      },
+      error: () => {
+        this.isSending = false;
+        this.toastService.danger('Unable to send message.');
+      },
+    });
+  }
+
+  isMyMessage(msg: ReclamationMessageDto): boolean {
+    return msg.senderEmail === this.authService.session()?.email;
+  }
+
+  // ════════════════════════════════════════
+  // ── Helpers ──
+  // ════════════════════════════════════════
+
   getStatusClass(status: string): string {
     switch (status) {
       case 'OUVERTE': return 'status-open';
@@ -289,64 +475,32 @@ export class ProfileComponent implements OnInit, OnDestroy {
       default: return '';
     }
   }
-// ── Edit ──
-editingReclamation: ReclamationDto | null = null;
-editForm = { sujet: '', description: '', type: 'AUTRE' as ReclamationType };
-isUpdating = false;
-updateError = '';
-updateSuccess = '';
 
-startEdit(r: ReclamationDto): void {
-  this.editingReclamation = r;
-  this.editForm = {
-    sujet: r.sujet,
-    description: r.description,
-    type: r.type as ReclamationType,
-  };
-  this.updateError = '';
-  this.updateSuccess = '';
-}
+  getPriorityClass(priority: string): string {
+    switch (priority) {
+      case 'HAUTE': return 'priority-high';
+      case 'MOYENNE': return 'priority-medium';
+      case 'BASSE': return 'priority-low';
+      default: return '';
+    }
+  }
 
-cancelEdit(): void {
-  this.editingReclamation = null;
-  this.updateError = '';
-  this.updateSuccess = '';
-}
+  private scrollToBottom(): void {
+    setTimeout(() => {
+      const el = document.querySelector('.recl-modal__messages');
+      if (el) el.scrollTop = el.scrollHeight;
+    }, 100);
+  }
 
-submitEdit(): void {
-  if (!this.editingReclamation) return;
-  this.isUpdating = true;
-  this.updateError = '';
-  this.updateSuccess = '';
+  displayValue(value: string | null | undefined, fallback = 'Not provided yet'): string {
+    const normalized = value?.trim();
+    return normalized ? normalized : fallback;
+  }
 
-  this.reclamationService
-    .update(this.editingReclamation.id, {
-      sujet: this.editForm.sujet,
-      description: this.editForm.description,
-      type: this.editForm.type as ReclamationType,
-    })
-    .subscribe({
-      next: () => {
-        this.updateSuccess = 'Reclamation updated successfully.';
-        this.isUpdating = false;
-        this.editingReclamation = null;
-        this.loadReclamations();
-      },
-      error: () => {
-        this.updateError = 'Unable to update reclamation.';
-        this.isUpdating = false;
-      },
-    });
-}
+  // ════════════════════════════════════════
+  // ── Profile Methods ──
+  // ════════════════════════════════════════
 
-deleteReclamation(id: number): void {
-  if (!confirm('Delete this reclamation?')) return;
-  this.reclamationService.delete(id).subscribe({
-    next: () => this.loadReclamations(),
-    error: () => alert('Unable to delete reclamation.'),
-  });
-}
-  // ── Méthodes Profile ──
   enterEditMode(): void {
     if (!this.profile) return;
     this.errorMessage = '';
@@ -494,11 +648,6 @@ deleteReclamation(id: number): void {
     this.photoMessage = '';
     this.selectedPhotoFile = file;
     this.setPreviewUrl(URL.createObjectURL(file));
-  }
-
-  displayValue(value: string | null | undefined, fallback = 'Not provided yet'): string {
-    const normalized = value?.trim();
-    return normalized ? normalized : fallback;
   }
 
   private loadProfile(): void {

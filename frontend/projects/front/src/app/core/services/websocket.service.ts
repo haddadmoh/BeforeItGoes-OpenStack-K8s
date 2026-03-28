@@ -26,6 +26,8 @@ export class WebsocketService implements OnDestroy {
     console.log('🔌 Token:', token ? 'found' : 'NOT FOUND');
     if (!token || this.client?.connected) return;
 
+    
+
     this.client = new Client({
       // ✅ SockJS avec fix global
       webSocketFactory: () =>
@@ -74,4 +76,6 @@ export class WebsocketService implements OnDestroy {
   ngOnDestroy(): void {
     this.disconnect();
   }
+
+  
 }

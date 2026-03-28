@@ -1,12 +1,34 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { Subscription } from 'rxjs';
+
 import {
   ReclamationService,
   ReclamationDto,
   ReclamationStatus,
 } from '../../../core/services/reclamation.service';
+import { AuthService } from '../../../core/services/auth.service';
+
+export interface ReclamationHistoryDto {
+  id: number;
+  oldStatus: string;
+  newStatus: string;
+  changedBy: string;
+  changedAt: string;
+  note: string | null;
+}
+
+export interface ReclamationMessageDto {
+  id: number;
+  reclamationId: number;
+  content: string;
+  senderEmail: string;
+  senderFullName: string;
+  senderRole: string;
+  sentAt: string;
+}
 
 @Component({
   selector: 'app-reclamation-detail',
@@ -15,10 +37,11 @@ import {
   templateUrl: './reclamation-detail.component.html',
   styleUrl: './reclamation-detail.component.scss',
 })
-export class ReclamationDetailComponent implements OnInit {
+export class ReclamationDetailComponent implements OnInit, OnDestroy {
   private readonly reclamationService = inject(ReclamationService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly authService = inject(AuthService);
 
   reclamation: ReclamationDto | null = null;
   isLoading = false;
@@ -32,10 +55,24 @@ export class ReclamationDetailComponent implements OnInit {
 
   readonly statuses: ReclamationStatus[] = ['EN_COURS', 'RESOLUE', 'REJETEE'];
 
+  // ── Historique ──
+  history: ReclamationHistoryDto[] = [];
+  isLoadingHistory = false;
+  showHistory = false;
+
+  // ── Chat ──
+  messages: ReclamationMessageDto[] = [];
+  isLoadingMessages = false;
+  newMessage = '';
+  isSendingMessage = false;
+  showChat = false;
+
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     this.load(id);
   }
+
+  ngOnDestroy(): void {}
 
   load(id: number): void {
     this.isLoading = true;
@@ -70,6 +107,8 @@ export class ReclamationDetailComponent implements OnInit {
           this.reclamation = data;
           this.successMessage = 'Reclamation processed successfully.';
           this.isSaving = false;
+          // Recharge l'historique après traitement
+          if (this.showHistory) this.loadHistory(data.id);
         },
         error: () => {
           this.errorMessage = 'Unable to process reclamation.';
@@ -78,6 +117,71 @@ export class ReclamationDetailComponent implements OnInit {
       });
   }
 
+  // ── Historique ──
+  toggleHistory(): void {
+    this.showHistory = !this.showHistory;
+    if (this.showHistory && this.reclamation && this.history.length === 0) {
+      this.loadHistory(this.reclamation.id);
+    }
+  }
+
+  loadHistory(id: number): void {
+    this.isLoadingHistory = true;
+    this.reclamationService.getHistory(id).subscribe({
+      next: (data) => {
+        this.history = data;
+        this.isLoadingHistory = false;
+      },
+      error: () => this.isLoadingHistory = false,
+    });
+  }
+
+  // ── Chat ──
+  toggleChat(): void {
+    this.showChat = !this.showChat;
+    if (this.showChat && this.reclamation && this.messages.length === 0) {
+      this.loadMessages(this.reclamation.id);
+    }
+  }
+
+  loadMessages(id: number): void {
+    this.isLoadingMessages = true;
+    this.reclamationService.getMessages(id).subscribe({
+      next: (data: ReclamationMessageDto[]) => {
+        this.messages = data;
+        this.isLoadingMessages = false;
+        this.scrollToBottom();
+      },
+      error: () => this.isLoadingMessages = false,
+    });
+  }
+
+  sendMessage(): void {
+    if (!this.newMessage.trim() || !this.reclamation) return;
+
+    const adminId = this.authService.session()?.userId;
+    if (!adminId) return;
+
+    this.isSendingMessage = true;
+    this.reclamationService.sendMessage(this.reclamation.id, {
+      content: this.newMessage.trim(),
+      senderId: adminId,
+    }).subscribe({
+      next: (msg: ReclamationMessageDto) => {
+        this.messages.push(msg);
+        this.newMessage = '';
+        this.isSendingMessage = false;
+        this.scrollToBottom();
+      },
+      error: () => this.isSendingMessage = false,
+    });
+  }
+
+  isMyMessage(msg: ReclamationMessageDto): boolean {
+    return msg.senderRole === 'ADMIN';
+  }
+
+  // ── Helpers ──
   goBack(): void {
     void this.router.navigate(['/admin/reclamations']);
   }
@@ -92,8 +196,34 @@ export class ReclamationDetailComponent implements OnInit {
     }
   }
 
+  getPriorityBadge(priority: string): string {
+    switch (priority) {
+      case 'HAUTE': return 'bg-label-danger';
+      case 'MOYENNE': return 'bg-label-warning';
+      case 'BASSE': return 'bg-label-success';
+      default: return 'bg-label-secondary';
+    }
+  }
+
+  getStatusIcon(status: string): string {
+    switch (status) {
+      case 'OUVERTE': return 'bx-envelope-open';
+      case 'EN_COURS': return 'bx-loader-circle';
+      case 'RESOLUE': return 'bx-check-circle';
+      case 'REJETEE': return 'bx-x-circle';
+      default: return 'bx-circle';
+    }
+  }
+
   isAlreadyProcessed(): boolean {
     return this.reclamation?.status === 'RESOLUE' ||
            this.reclamation?.status === 'REJETEE';
+  }
+
+  private scrollToBottom(): void {
+    setTimeout(() => {
+      const el = document.querySelector('.admin-chat__messages');
+      if (el) el.scrollTop = el.scrollHeight;
+    }, 100);
   }
 }

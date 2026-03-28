@@ -3,7 +3,13 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import { CreateReclamationDto, ReclamationDto } from '../models/reclamation.model';
+import {
+  CreateReclamationDto,
+  ReclamationDto,
+  ReclamationHistoryDto,
+  ReclamationMessageDto,
+  SendMessageDto,
+} from '../models/reclamation.model';
 
 export interface ReclamationPageResponse {
   content: ReclamationDto[];
@@ -35,14 +41,37 @@ export class ReclamationService {
       .set('size', String(size));
     return this.http.get<ReclamationPageResponse>(this.reclamationUrl, { params });
   }
-  update(id: number, reclamation: CreateReclamationDto): Observable<ReclamationDto> {
-  return this.http.put<ReclamationDto>(
-    `${this.reclamationUrl}/${id}`,
-    reclamation
-  );
-}
 
-delete(id: number): Observable<void> {
-  return this.http.delete<void>(`${this.reclamationUrl}/${id}`);
-}
+  getById(id: number): Observable<ReclamationDto> {
+    return this.http.get<ReclamationDto>(`${this.reclamationUrl}/${id}`);
+  }
+
+  update(id: number, reclamation: CreateReclamationDto): Observable<ReclamationDto> {
+    return this.http.put<ReclamationDto>(`${this.reclamationUrl}/${id}`, reclamation);
+  }
+
+  delete(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.reclamationUrl}/${id}`);
+  }
+
+  // ✅ Historique
+  getHistory(id: number): Observable<ReclamationHistoryDto[]> {
+    return this.http.get<ReclamationHistoryDto[]>(
+      `${this.reclamationUrl}/${id}/history`
+    );
+  }
+
+  // ✅ Chat
+  getMessages(id: number): Observable<ReclamationMessageDto[]> {
+    return this.http.get<ReclamationMessageDto[]>(
+      `${this.reclamationUrl}/${id}/messages`
+    );
+  }
+
+  sendMessage(id: number, dto: SendMessageDto): Observable<ReclamationMessageDto> {
+    return this.http.post<ReclamationMessageDto>(
+      `${this.reclamationUrl}/${id}/messages`,
+      dto
+    );
+  }
 }

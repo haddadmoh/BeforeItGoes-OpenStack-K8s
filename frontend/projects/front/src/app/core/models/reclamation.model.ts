@@ -10,7 +10,7 @@ export interface CreateReclamationDto {
   sujet: string;
   description: string;
   type: ReclamationType;
-  priority: ReclamationPriority; // ✅ nouveau
+  priority: ReclamationPriority; 
 }
 
 export interface ReclamationDto {
@@ -19,7 +19,7 @@ export interface ReclamationDto {
   description: string;
   type: string;
   status: string;
-  priority: ReclamationPriority; // ✅ nouveau
+  priority: ReclamationPriority; 
   adminResponse: string | null;
   createdAt: string;
   offer: { id: number; title: string } | null;
@@ -51,4 +51,6 @@ export interface ReclamationMessageDto {
 export interface SendMessageDto {
   content: string;
   senderId: number;
+
+  
 }

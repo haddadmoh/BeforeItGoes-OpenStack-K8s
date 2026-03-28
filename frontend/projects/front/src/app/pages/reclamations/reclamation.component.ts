@@ -5,9 +5,10 @@ import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { AuthService } from '../../core/services/auth.service';
+import { SpeechService, SpeechLang } from '../../core/services/speech.service';
 import { ReclamationService } from '../../core/services/reclamation.service';
 import { OfferService } from '../../core/services/offer.service';
-import { CreateReclamationDto, ReclamationType } from '../../core/models/reclamation.model';
+import { CreateReclamationDto, ReclamationType, ReclamationPriority } from '../../core/models/reclamation.model';
 import { OfferDto } from '../../core/models/offer.model';
 
 interface ReclamationFormModel extends CreateReclamationDto {
@@ -21,10 +22,24 @@ interface ReclamationFormModel extends CreateReclamationDto {
   templateUrl: './reclamation.component.html',
   styleUrl: './reclamation.component.scss',
 })
-export class ReclamationComponent {
+export class ReclamationComponent implements OnInit {
   readonly reclamationTypes: ReclamationType[] = ['PANIER_NON_CONFORME', 'COMMERCE_ABSENT', 'FRAUDE', 'AUTRE'];
+  readonly reclamationPriorities: ReclamationPriority[] = ['BASSE', 'MOYENNE', 'HAUTE'];
+  private readonly speechService = inject(SpeechService);
 
-  reclamation = signal<ReclamationFormModel>({ sujet: '', description: '', type: 'AUTRE', offerId: null });
+readonly isListening = computed(() => this.speechService.isListening());
+readonly isVoiceSupported = computed(() => this.speechService.isSupported());
+readonly langs = this.speechService.langs;
+readonly selectedLang = computed(() => this.speechService.selectedLang());
+
+  reclamation = signal<ReclamationFormModel>({
+    sujet: '',
+    description: '',
+    type: 'AUTRE',
+    priority: 'MOYENNE', // ✅
+    offerId: null,
+  });
+
   offers = signal<OfferDto[]>([]);
   isOffersLoading = signal(false);
   offersError = signal('');
@@ -38,6 +53,25 @@ export class ReclamationComponent {
 
   readonly isAuthenticated = computed(() => this.authService.isAuthenticated());
 
+
+  setLang(lang: SpeechLang): void {
+  this.speechService.setLang(lang);
+}
+
+toggleVoice(): void {
+  if (this.speechService.isListening()) {
+    this.speechService.stopListening();
+  } else {
+    this.speechService.startListening((text) => {
+      // ✅ Ajoute le texte reconnu dans la description
+      const current = this.reclamation().description;
+      this.reclamation.update(r => ({
+        ...r,
+        description: current ? current + ' ' + text : text,
+      }));
+    });
+  }
+}
   ngOnInit(): void {
     this.loadOffers();
   }
@@ -87,6 +121,7 @@ export class ReclamationComponent {
       sujet: form.sujet,
       description: form.description,
       type: form.type,
+      priority: form.priority, // ✅
     };
 
     this.reclamationService
@@ -96,7 +131,13 @@ export class ReclamationComponent {
         next: () => {
           this.message.set('Réclamation envoyée avec succès.');
           this.error.set('');
-          this.reclamation.set({ sujet: '', description: '', type: 'AUTRE', offerId: null });
+          this.reclamation.set({
+            sujet: '',
+            description: '',
+            type: 'AUTRE',
+            priority: 'MOYENNE', // ✅
+            offerId: null,
+          });
         },
         error: (err) => {
           console.error('Reclamation create error', err);

@@ -13,18 +13,17 @@
     <p class="mt-2 text-muted">Loading reclamation...</p>
   </div>
 
-  <!-- Error -->
+  <!-- Alerts -->
   <div *ngIf="errorMessage" class="alert alert-danger">{{ errorMessage }}</div>
   <div *ngIf="successMessage" class="alert alert-success">{{ successMessage }}</div>
 
   <ng-container *ngIf="!isLoading && reclamation">
-
     <div class="row g-4">
 
-      <!-- Left — Reclamation Details -->
+      <!-- ── Left ── -->
       <div class="col-lg-7">
 
-        <!-- Header Card -->
+        <!-- Info Card -->
         <div class="card mb-4">
           <div class="card-body">
             <div class="d-flex justify-content-between align-items-start mb-3">
@@ -34,46 +33,41 @@
                   #{{ reclamation.id }} — {{ reclamation.createdAt | date:'dd MMM yyyy, HH:mm' }}
                 </small>
               </div>
-              <span [class]="'badge ' + getStatusBadge(reclamation.status)">
-                {{ reclamation.status }}
-              </span>
+              <div class="d-flex flex-column gap-1 align-items-end">
+                <span [class]="'badge ' + getStatusBadge(reclamation.status)">
+                  {{ reclamation.status }}
+                </span>
+                <span [class]="'badge ' + getPriorityBadge(reclamation.priority)">
+                  <i class="bx bx-flag me-1"></i>{{ reclamation.priority }}
+                </span>
+              </div>
             </div>
 
-            <hr />
+            <hr/>
 
-            <!-- Description -->
             <div class="mb-3">
               <label class="form-label fw-semibold text-muted">Description</label>
               <p class="mb-0">{{ reclamation.description }}</p>
             </div>
 
-            <!-- Type -->
             <div class="mb-3">
               <label class="form-label fw-semibold text-muted">Type</label>
               <div>
-                <span class="badge bg-label-secondary">
-                  {{ reclamation.type | titlecase }}
-                </span>
+                <span class="badge bg-label-secondary">{{ reclamation.type | titlecase }}</span>
               </div>
             </div>
 
-            <!-- Admin Response -->
             <div *ngIf="reclamation.adminResponse" class="mb-0">
               <label class="form-label fw-semibold text-muted">Admin Response</label>
-              <div class="alert alert-success mb-0">
-                {{ reclamation.adminResponse }}
-              </div>
+              <div class="alert alert-success mb-0">{{ reclamation.adminResponse }}</div>
             </div>
-
           </div>
         </div>
 
         <!-- Client Card -->
         <div class="card mb-4">
           <div class="card-header">
-            <h6 class="mb-0 fw-semibold">
-              <i class="bx bx-user me-2"></i>Client
-            </h6>
+            <h6 class="mb-0 fw-semibold"><i class="bx bx-user me-2"></i>Client</h6>
           </div>
           <div class="card-body">
             <div class="row g-3">
@@ -90,11 +84,9 @@
         </div>
 
         <!-- Offer Card -->
-        <div class="card">
+        <div class="card mb-4">
           <div class="card-header">
-            <h6 class="mb-0 fw-semibold">
-              <i class="bx bx-package me-2"></i>Related Offer
-            </h6>
+            <h6 class="mb-0 fw-semibold"><i class="bx bx-package me-2"></i>Related Offer</h6>
           </div>
           <div class="card-body">
             <div class="row g-3">
@@ -110,11 +102,60 @@
           </div>
         </div>
 
+        <!-- ✅ Historique -->
+        <div class="card">
+          <div class="card-header d-flex justify-content-between align-items-center"
+               style="cursor:pointer" (click)="toggleHistory()">
+            <h6 class="mb-0 fw-semibold">
+              <i class="bx bx-time me-2"></i>Status History
+            </h6>
+            <i [class]="'bx ' + (showHistory ? 'bx-chevron-up' : 'bx-chevron-down')"></i>
+          </div>
+
+          <div *ngIf="showHistory" class="card-body">
+
+            <div *ngIf="isLoadingHistory" class="text-center py-3">
+              <div class="spinner-border spinner-border-sm text-primary"></div>
+            </div>
+
+            <div *ngIf="!isLoadingHistory && history.length === 0"
+                 class="text-center text-muted py-3">
+              No history yet.
+            </div>
+
+            <div *ngIf="!isLoadingHistory && history.length > 0">
+              <div *ngFor="let h of history; let last = last"
+                   class="d-flex gap-3 mb-3">
+                <div class="d-flex flex-column align-items-center">
+                  <div class="rounded-circle bg-primary"
+                       style="width:12px;height:12px;margin-top:4px;flex-shrink:0"></div>
+                  <div *ngIf="!last" class="bg-secondary opacity-25"
+                       style="width:2px;flex:1;margin-top:4px"></div>
+                </div>
+                <div class="pb-3">
+                  <div class="d-flex align-items-center gap-2 mb-1">
+                    <span [class]="'badge ' + getStatusBadge(h.oldStatus)">{{ h.oldStatus }}</span>
+                    <i class="bx bx-right-arrow-alt"></i>
+                    <span [class]="'badge ' + getStatusBadge(h.newStatus)">{{ h.newStatus }}</span>
+                  </div>
+                  <p *ngIf="h.note" class="text-muted small fst-italic mb-1">{{ h.note }}</p>
+                  <small class="text-muted">
+                    {{ h.changedAt | date:'dd MMM yyyy, HH:mm' }} — by {{ h.changedBy }}
+                  </small>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
       </div>
 
-      <!-- Right — Process -->
+      <!-- ── Right ── -->
       <div class="col-lg-5">
-        <div class="card">
+
+        <!-- Process Card -->
+        <div class="card mb-4">
           <div class="card-header">
             <h6 class="mb-0 fw-semibold">
               <i class="bx bx-check-shield me-2"></i>Process Reclamation
@@ -122,52 +163,99 @@
           </div>
           <div class="card-body">
 
-            <!-- Already processed -->
             <div *ngIf="isAlreadyProcessed()" class="alert alert-info">
               <i class="bx bx-info-circle me-2"></i>
               This reclamation has already been processed.
             </div>
 
             <ng-container *ngIf="!isAlreadyProcessed()">
-
-              <!-- Status -->
               <div class="mb-3">
                 <label class="form-label fw-semibold">New Status</label>
                 <select class="form-select" [(ngModel)]="selectedStatus">
                   <option *ngFor="let s of statuses" [value]="s">{{ s }}</option>
                 </select>
               </div>
-
-              <!-- Response -->
               <div class="mb-4">
                 <label class="form-label fw-semibold">Admin Response</label>
-                <textarea
-                  class="form-control"
-                  rows="5"
-                  placeholder="Write your response to the client..."
-                  [(ngModel)]="adminResponse"
-                ></textarea>
+                <textarea class="form-control" rows="5"
+                          placeholder="Write your response to the client..."
+                          [(ngModel)]="adminResponse"></textarea>
                 <small class="text-muted">This response will be visible to the client.</small>
               </div>
-
-              <!-- Submit -->
-              <button
-                class="btn btn-primary w-100"
-                [disabled]="isSaving || !adminResponse.trim()"
-                (click)="traiter()"
-              >
+              <button class="btn btn-primary w-100"
+                      [disabled]="isSaving || !adminResponse.trim()"
+                      (click)="traiter()">
                 <span *ngIf="isSaving" class="spinner-border spinner-border-sm me-2"></span>
                 <i *ngIf="!isSaving" class="bx bx-check me-2"></i>
                 {{ isSaving ? 'Processing...' : 'Process Reclamation' }}
               </button>
-
             </ng-container>
 
           </div>
         </div>
-      </div>
 
+        <!-- ✅ Chat Card -->
+        <div class="card">
+          <div class="card-header d-flex justify-content-between align-items-center"
+               style="cursor:pointer" (click)="toggleChat()">
+            <h6 class="mb-0 fw-semibold">
+              <i class="bx bx-message-dots me-2"></i>Chat with Client
+            </h6>
+            <i [class]="'bx ' + (showChat ? 'bx-chevron-up' : 'bx-chevron-down')"></i>
+          </div>
+
+          <div *ngIf="showChat" class="admin-chat">
+
+            <!-- Messages -->
+            <div class="admin-chat__messages">
+
+              <div *ngIf="isLoadingMessages" class="text-center py-3">
+                <div class="spinner-border spinner-border-sm text-primary"></div>
+              </div>
+
+              <div *ngIf="!isLoadingMessages && messages.length === 0"
+                   class="text-center text-muted py-3 small">
+                No messages yet. Start the conversation!
+              </div>
+
+              <div *ngFor="let msg of messages"
+                   class="admin-chat__bubble-wrap"
+                   [class.admin-chat__bubble-wrap--mine]="isMyMessage(msg)">
+                <div [class]="'admin-chat__bubble ' +
+                  (isMyMessage(msg) ? 'admin-chat__bubble--mine' : 'admin-chat__bubble--other')">
+                  <div class="admin-chat__meta">
+                    <strong>{{ msg.senderFullName }}</strong>
+                    <span class="badge bg-label-secondary ms-1" style="font-size:0.65rem">
+                      {{ msg.senderRole }}
+                    </span>
+                  </div>
+                  <p class="admin-chat__text">{{ msg.content }}</p>
+                  <small class="admin-chat__time">
+                    {{ msg.sentAt | date:'HH:mm, dd MMM' }}
+                  </small>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Input -->
+            <div class="admin-chat__input-area">
+              <input type="text"
+                     class="form-control form-control-sm"
+                     placeholder="Type a message..."
+                     [(ngModel)]="newMessage"
+                     (keyup.enter)="sendMessage()"/>
+              <button class="btn btn-primary btn-sm"
+                      [disabled]="isSendingMessage || !newMessage.trim()"
+                      (click)="sendMessage()">
+                <i class="bx bx-send"></i>
+              </button>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
     </div>
   </ng-container>
-
 </div>
