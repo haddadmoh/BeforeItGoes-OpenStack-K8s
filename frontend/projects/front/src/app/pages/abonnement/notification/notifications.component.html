@@ -1,47 +1,62 @@
-<!-- Badge cloche 🔔 -->
+<!-- src/app/components/notifications/notifications.component.html -->
+
+<!-- Badge cloche 🔔 avec compteur -->
 <div class="text-center mb-3">
   <button class="btn btn-outline-secondary position-relative" (click)="toggleNotifications()">
     🔔 {{ unreadCount() }}
-    <span *ngIf="unreadCount() > 0" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+    <span *ngIf="unreadCount() > 0"
+          class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
       {{ unreadCount() }}
     </span>
   </button>
 </div>
 
-<!-- Loader -->
+<!-- Loader pendant le chargement -->
 <div *ngIf="loading" class="text-center my-3">
   Chargement des notifications...
 </div>
 
-<!-- Aucune notification -->
-<div *ngIf="!loading && notifications.length === 0 && showNotifications" class="alert alert-info text-center">
+<!-- Message si aucune notification -->
+<div *ngIf="!loading && notifications.length === 0 && showNotifications"
+     class="alert alert-info text-center">
   Vous n'avez pas de notifications.
 </div>
 
-<!-- Liste des notifications sous forme d'alerte -->
-<div *ngIf="!loading && notifications.length > 0 && showNotifications" class="notifications-list p-2 border rounded shadow bg-light">
-  <div *ngFor="let notif of notifications"
-       class="alert d-flex justify-content-between align-items-center mb-2"
-       [ngClass]="{'alert-warning': !notif.isRead, 'alert-secondary': notif.isRead}">
+<!-- Liste des notifications -->
+<div *ngIf="!loading && notifications.length > 0 && showNotifications"
+     class="notifications-list p-2 border rounded shadow bg-light">
 
-    <div>
-      <strong>{{ notif.message }}</strong>
-      <br>
-      <small *ngIf="notif.type === 'EXPIRATION'">
-        Expiration : {{ formatDate(notif.dateExpiration) }}
-      </small>
+  <ng-container *ngFor="let notif of notifications">
+
+    <!-- 🔹 Affiche uniquement les notifications non lues -->
+    <div *ngIf="!notif.isRead"
+         class="alert d-flex justify-content-between align-items-center mb-2 alert-warning">
+
+      <div>
+        <strong>{{ notif.message }}</strong>
+        <br>
+        <small *ngIf="notif.type === 'EXPIRATION'">
+          Expiration : {{ formatDate(notif.dateExpiration) }}
+        </small>
+      </div>
+
+      <div class="buttons d-flex">
+        <!-- Bouton marquer lu -->
+        <button class="btn btn-sm btn-outline-success me-2"
+                (click)="markAsRead(notif)">
+          Marquer lu
+        </button>
+
+        <!-- Bouton renouveler abonnement si type EXPIRATION -->
+        <button class="btn btn-sm btn-primary"
+                (click)="renewSubscription(notif)"
+                *ngIf="!notif.type || notif.type === 'EXPIRATION'">
+          Renouveler
+        </button>
+      </div>
+
     </div>
 
-    <div class="buttons">
-      <button *ngIf="!notif.isRead" class="btn btn-sm btn-outline-success me-2" (click)="markAsRead(notif)">
-        Marquer lu
-      </button>
-     <button
-        class="btn btn-sm btn-primary"
-        (click)="renewSubscription(notif)"
-        *ngIf="!notif.type || notif.type === 'EXPIRATION'">
-        Renouveler
-      </button>
-    </div>
-  </div>
+  </ng-container>
+
 </div>

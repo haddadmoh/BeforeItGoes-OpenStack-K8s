@@ -9,7 +9,7 @@ import { NotificationsComponent } from '../../../pages/abonnement/notification/n
 @Component({
   selector: 'app-subscriptions',
   standalone: true,
-  imports: [CommonModule, RouterModule , NotificationsComponent],
+  imports: [CommonModule, RouterModule, NotificationsComponent],
   templateUrl: './subscriptions.component.html',
   styleUrls: ['./subscriptions.component.scss'],
 })
@@ -26,14 +26,23 @@ export class SubscriptionsComponent implements OnInit {
   activeSubscription: Subscription | null = null;
 
   ngOnInit(): void {
+    this.loadActiveSubscription();
+    this.loadPlans();
+  }
 
-    // 🔹 1️⃣ abonnement actif
+  // 🔹 Charger l'abonnement actif de l'utilisateur
+  private loadActiveSubscription(): void {
+    const user = this.authService.session();
+    if (!user?.userId) return;
+
     this.subscriptionService.getActiveSubscription().subscribe({
       next: (sub) => this.activeSubscription = sub,
       error: (err) => console.error("Erreur récupération abonnement actif:", err)
     });
+  }
 
-    // 🔹 2️⃣ plans
+  // 🔹 Charger les plans disponibles
+  private loadPlans(): void {
     this.planService.getAll().subscribe({
       next: (data) => {
         this.plans = data.filter(p => p.status === 'ACTIVE');
@@ -46,7 +55,8 @@ export class SubscriptionsComponent implements OnInit {
     });
   }
 
-  subscribe(plan: SubscriptionPlan) {
+  // 🔹 Souscrire à un plan
+  subscribe(plan: SubscriptionPlan): void {
     if (!this.authService.session()?.token) {
       alert("Connecte-toi !");
       return;
@@ -59,52 +69,53 @@ export class SubscriptionsComponent implements OnInit {
 
     this.buttonLoading = true;
 
-    this.subscriptionService.validateSubscription(plan.idSubscriptionPlan!)
-      .subscribe({
-        next: (validation) => {
-          if (!validation.valid) {
-            alert(validation.message);
-            this.buttonLoading = false;
-            return;
-          }
-
-          this.subscriptionService.createCheckoutSession(plan.idSubscriptionPlan!)
-            .subscribe({
-              next: (res) => window.location.href = res.url,
-              error: () => {
-                alert("Erreur paiement");
-                this.buttonLoading = false;
-              }
-            });
-        },
-        error: () => {
-          alert("Erreur validation");
+    // 1️⃣ Validation du plan
+    this.subscriptionService.validateSubscription(plan.idSubscriptionPlan!).subscribe({
+      next: (validation) => {
+        if (!validation.valid) {
+          alert(validation.message);
           this.buttonLoading = false;
+          return;
         }
-      });
+
+        // 2️⃣ Créer la session Stripe Checkout
+        this.subscriptionService.createCheckoutSession(plan.idSubscriptionPlan!).subscribe({
+          next: (res) => {
+            // 🔹 Redirection vers Stripe (après paiement réussi, backend POST createAfterCheckout)
+            window.location.href = res.url;
+          },
+          error: () => {
+            alert("Erreur paiement");
+            this.buttonLoading = false;
+          }
+        });
+      },
+      error: () => {
+        alert("Erreur validation");
+        this.buttonLoading = false;
+      }
+    });
   }
 
-  // 🔹 navigation
-  goToSubscription() {
+  // 🔹 Navigation vers la page des abonnements
+  goToSubscription(): void {
     this.router.navigate(['/my-subscription']);
   }
 
-  // ✅ 🔥 AJOUT 1 : vérifier expiration proche
+  // 🔹 Vérifier si l'abonnement expire bientôt
   isExpiringSoon(): boolean {
-    if (!this.activeSubscription || !this.activeSubscription.endDate) return false;
+    if (!this.activeSubscription?.endDate) return false;
 
     const endDate = new Date(this.activeSubscription.endDate);
     const now = new Date();
-
-    const diffTime = endDate.getTime() - now.getTime();
-    const diffDays = diffTime / (1000 * 3600 * 24);
+    const diffDays = (endDate.getTime() - now.getTime()) / (1000 * 3600 * 24);
 
     return diffDays <= 3;
   }
 
-  // ✅ 🔥 AJOUT 2 : vérifier plan actuel
+  // 🔹 Vérifier si le plan est l'abonnement actuel
   isCurrentPlan(plan: SubscriptionPlan): boolean {
-    if (!this.activeSubscription || !this.activeSubscription.subscriptionPlan) return false;
+    if (!this.activeSubscription?.subscriptionPlan) return false;
 
     return this.activeSubscription.subscriptionPlan.idSubscriptionPlan === plan.idSubscriptionPlan;
   }

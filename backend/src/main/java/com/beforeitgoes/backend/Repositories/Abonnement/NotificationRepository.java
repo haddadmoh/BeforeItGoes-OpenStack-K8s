@@ -15,8 +15,7 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     List<Notification> findByUserId(Long userId);
     // Vérifier si une notification non lue existe pour un abonnement spécifique
     boolean existsByUserIdAndSubscriptionIdAndTypeAndIsReadFalse(Long userId, Long subscriptionId, NotificationType type);
-
-    // 🔹 Supprimer toutes les notifications liées à un abonnement
+    List<Notification> findByUserIdAndIsReadFalse(Long userId);
     @Transactional
     @Modifying
     @Query("DELETE FROM Notification n WHERE n.user.id = :userId AND n.subscriptionId = :subscriptionId")
