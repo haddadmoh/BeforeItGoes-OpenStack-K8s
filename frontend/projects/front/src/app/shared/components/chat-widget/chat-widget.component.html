@@ -1,0 +1,56 @@
+<div class="chat-widget" [class.is-open]="isOpen">
+  <button
+    type="button"
+    class="chat-widget__toggle"
+    [attr.aria-expanded]="isOpen"
+    [attr.aria-label]="isOpen ? 'Close BeforeItGoes assistant' : 'Open BeforeItGoes assistant'"
+    (click)="toggle()"
+  >
+    {{ isOpen ? 'Close' : 'Ask BeforeItGoes' }}
+  </button>
+
+  <section *ngIf="isOpen" class="chat-widget__panel" aria-label="BeforeItGoes assistant">
+    <header class="chat-widget__header">
+      <div>
+        <span class="chat-widget__eyebrow">BeforeItGoes Assistant</span>
+        <h3>Site Help</h3>
+        <p>I only answer about BeforeItGoes and safe account context.</p>
+      </div>
+      <button type="button" class="chat-widget__clear" [disabled]="isSending" (click)="clearConversation()">Clear</button>
+    </header>
+
+    <div class="chat-widget__quick">
+      <button *ngFor="let question of quickQuestions" type="button" class="chat-widget__chip" [disabled]="isSending" (click)="useQuickQuestion(question)">
+        {{ question }}
+      </button>
+    </div>
+
+    <div #messagesContainer class="chat-widget__messages">
+      <article *ngFor="let message of messages" class="chat-bubble" [class.chat-bubble--assistant]="message.role === 'assistant'" [class.chat-bubble--user]="message.role === 'user'">
+        <span class="chat-bubble__role">{{ message.role === 'assistant' ? 'Assistant' : 'You' }}</span>
+        <p>{{ message.content }}</p>
+      </article>
+
+      <article *ngIf="isSending" class="chat-bubble chat-bubble--assistant chat-bubble--loading">
+        <span class="chat-bubble__role">Assistant</span>
+        <p>Thinking about BeforeItGoes...</p>
+      </article>
+    </div>
+
+    <div *ngIf="errorMessage" class="chat-widget__error">{{ errorMessage }}</div>
+
+    <div class="chat-widget__composer">
+      <textarea
+        [(ngModel)]="draftMessage"
+        rows="3"
+        maxlength="2000"
+        [disabled]="isSending"
+        placeholder="Ask about BeforeItGoes, your profile, vendors, or recycle partners..."
+        (keydown.enter)="handleEnter($event)"
+      ></textarea>
+      <button type="button" class="theme-btn-1 btn btn-effect-1 chat-widget__send" [disabled]="isSending || !draftMessage.trim()" (click)="send()">
+        {{ isSending ? 'Sending...' : 'Send' }}
+      </button>
+    </div>
+  </section>
+</div>

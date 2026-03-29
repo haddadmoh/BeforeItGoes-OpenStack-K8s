@@ -107,6 +107,28 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, "File upload failed", exception.getMessage(), null, null);
     }
 
+    @ExceptionHandler(ChatUnavailableException.class)
+    public ResponseEntity<ApiErrorResponse> handleChatUnavailable(ChatUnavailableException exception) {
+        return build(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "Chat unavailable",
+                "The BeforeItGoes assistant is temporarily unavailable. Please try again in a moment.",
+                null,
+                null
+        );
+    }
+
+    @ExceptionHandler(ChatUpstreamException.class)
+    public ResponseEntity<ApiErrorResponse> handleChatUpstream(ChatUpstreamException exception) {
+        return build(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "Chat request failed",
+                "The BeforeItGoes assistant is temporarily unavailable. Please try again in a moment.",
+                null,
+                null
+        );
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ApiErrorResponse> handleIllegalArgument(IllegalArgumentException exception) {
         return build(HttpStatus.BAD_REQUEST, "Bad request", exception.getMessage(), null, null);
