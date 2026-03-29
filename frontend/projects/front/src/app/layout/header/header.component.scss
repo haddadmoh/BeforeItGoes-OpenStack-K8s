@@ -83,6 +83,38 @@
   color: var(--ltn__secondary-color, #80b500);
 }
 
+.top-bar-right {
+  align-items: center;
+  display: flex;
+  gap: 14px;
+  justify-content: flex-end;
+}
+
+.header-weather-chip {
+  align-items: flex-start;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  color: #fff;
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 14px;
+  text-align: left;
+}
+
+.header-weather-chip strong {
+  color: inherit;
+  font-size: 0.84rem;
+  line-height: 1.2;
+}
+
+.header-weather-chip span {
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.72rem;
+  line-height: 1.2;
+}
+
 @media (max-width: 1199.98px) {
   .ltn__header-middle-area {
     padding-bottom: 14px;
@@ -96,5 +128,15 @@
   :host.is-sticky .ltn__header-middle-area {
     padding-bottom: 12px;
     padding-top: 12px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .top-bar-right {
+    justify-content: center;
+  }
+
+  .header-weather-chip {
+    display: none;
   }
 }

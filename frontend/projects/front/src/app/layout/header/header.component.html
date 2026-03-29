@@ -12,6 +12,10 @@
         </div>
         <div class="col-md-5">
           <div class="top-bar-right text-end">
+            <div *ngIf="currentUserWeather() as userWeather" class="header-weather-chip">
+              <strong>{{ userWeatherLabel() }}</strong>
+              <span>{{ userWeatherHint() }}</span>
+            </div>
             <div class="ltn__social-media">
               <ul>
                 <li><a href="#" title="Facebook"><i class="fab fa-facebook-f"></i></a></li>

@@ -4,9 +4,11 @@ import {
   computed,
   DestroyRef,
   ElementRef,
+  effect,
   HostBinding,
   NgZone,
   inject,
+  signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { auditTime, fromEvent } from 'rxjs';
@@ -15,6 +17,8 @@ import { CommonModule } from '@angular/common';
 
 import { FrontLayoutService } from '../../core/services/front-layout.service';
 import { AuthService } from '../../core/services/auth.service';
+import { CurrentUserWeatherDto } from '../../core/models/weather.model';
+import { WeatherService } from '../../core/services/weather.service';
 
 const STICKY_THRESHOLD = 445;
 
@@ -29,12 +33,38 @@ export class HeaderComponent implements AfterViewInit {
   private readonly ngZone = inject(NgZone);
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
+  private readonly weatherService = inject(WeatherService);
+  private lastWeatherSessionKey: string | null = null;
   readonly layoutService = inject(FrontLayoutService);
   readonly authService = inject(AuthService);
   readonly mobileMenuOpen = computed(() => this.layoutService.mobileMenuOpen());
   readonly isAuthenticated = computed(() => this.authService.isAuthenticated());
   readonly canAccessAdmin = computed(() => this.authService.canAccessAdmin());
+  readonly currentUserWeather = signal<CurrentUserWeatherDto | null>(null);
   @HostBinding('class.is-sticky') isSticky = false;
+
+  constructor() {
+    effect(
+      () => {
+        const session = this.authService.session();
+        const sessionKey = session ? `${session.userId}:${session.token}` : null;
+
+        if (!sessionKey) {
+          this.lastWeatherSessionKey = null;
+          this.currentUserWeather.set(null);
+          return;
+        }
+
+        if (sessionKey === this.lastWeatherSessionKey) {
+          return;
+        }
+
+        this.lastWeatherSessionKey = sessionKey;
+        this.loadCurrentUserWeather();
+      },
+      { allowSignalWrites: true },
+    );
+  }
 
   ngAfterViewInit(): void {
     const headerElement = this.host.nativeElement.querySelector('header');
@@ -67,6 +97,30 @@ export class HeaderComponent implements AfterViewInit {
   openAdminPortal(): void {
     this.authService.redirectToAdminPortal();
     this.closeMobileMenu();
+  }
+
+  userWeatherLabel(): string {
+    const weather = this.currentUserWeather()?.weather;
+    if (!weather || weather.temperature == null || weather.windSpeed == null) {
+      return '';
+    }
+
+    const city = this.currentUserWeather()?.city ?? weather.city ?? 'Local weather';
+    const temperature = `${Math.round(weather.temperature)}°C`;
+    return [city, temperature].filter(Boolean).join(' ');
+  }
+
+  userWeatherHint(): string | null {
+    const weather = this.currentUserWeather()?.weather;
+    if (!weather || weather.temperature == null || weather.windSpeed == null) {
+      return null;
+    }
+
+    if (!weather.favorable) {
+      return 'Weather caution';
+    }
+
+    return weather.conditionLabel;
   }
 
   private bindHeaderResize(headerElement: HTMLElement): void {
@@ -112,5 +166,20 @@ export class HeaderComponent implements AfterViewInit {
     if (!shouldStick) {
       this.updateHeaderHeight(headerElement);
     }
+  }
+
+  private loadCurrentUserWeather(): void {
+    this.weatherService.getCurrentUserWeather()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (weather) => {
+          this.currentUserWeather.set(
+            weather.weather.temperature != null && weather.weather.windSpeed != null ? weather : null,
+          );
+        },
+        error: () => {
+          this.currentUserWeather.set(null);
+        },
+      });
   }
 }
