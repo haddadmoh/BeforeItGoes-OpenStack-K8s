@@ -32,7 +32,7 @@ export class SubscriptionsComponent implements OnInit {
     this.loadPlans();
   }
 
-  // 🔹 Charger l'abonnement actif
+  // 🔹 Charger abonnement actif
   private loadActiveSubscription(): void {
     const user = this.authService.session();
 
@@ -53,11 +53,16 @@ export class SubscriptionsComponent implements OnInit {
     });
   }
 
-  // 🔹 Charger les plans
+  // 🔥 IMPORTANT : utiliser WITH COUNT
   private loadPlans(): void {
-    this.planService.getAll().subscribe({
+    this.planService.getAllWithCount().subscribe({
       next: (data) => {
+        // Filtrer plans actifs
         this.plans = data.filter(p => p.status === 'ACTIVE');
+
+        // 🔥 Tri par popularité (BEST SELLER)
+        this.plans.sort((a, b) => (b.subscribersCount ?? 0) - (a.subscribersCount ?? 0));
+
         this.isLoading = false;
       },
       error: (err) => {
@@ -82,17 +87,14 @@ export class SubscriptionsComponent implements OnInit {
 
     this.buttonLoading = true;
 
-    // 1️⃣ Validation
     this.subscriptionService.validateSubscription(plan.idSubscriptionPlan!).subscribe({
       next: (validation) => {
-
         if (!validation.valid) {
           alert(validation.message);
           this.buttonLoading = false;
           return;
         }
 
-        // 2️⃣ Stripe
         this.subscriptionService.createCheckoutSession(plan.idSubscriptionPlan!).subscribe({
           next: (res) => {
             window.location.href = res.url;
@@ -112,12 +114,10 @@ export class SubscriptionsComponent implements OnInit {
     });
   }
 
-  // 🔹 Navigation
   goToSubscription(): void {
     this.router.navigate(['/my-subscription']);
   }
 
-  // 🔹 Expiration proche
   isExpiringSoon(): boolean {
     if (!this.activeSubscription?.endDate) return false;
 
@@ -128,14 +128,12 @@ export class SubscriptionsComponent implements OnInit {
     return diffDays <= 3;
   }
 
-  // 🔹 Plan actuel
   isCurrentPlan(plan: SubscriptionPlan): boolean {
     if (!this.activeSubscription?.subscriptionPlan) return false;
 
     return this.activeSubscription.subscriptionPlan.idSubscriptionPlan === plan.idSubscriptionPlan;
   }
 
-  // 🔹 Loader global (IMPORTANT 🔥)
   isPageLoading(): boolean {
     return this.isLoading || this.isLoadingSubscription;
   }

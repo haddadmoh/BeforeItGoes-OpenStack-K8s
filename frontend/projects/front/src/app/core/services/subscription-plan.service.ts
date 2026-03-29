@@ -10,6 +10,8 @@ export interface SubscriptionPlan {
   price: number;
   durationInDays: number;
   status: 'ACTIVE' | 'INACTIVE';
+    subscribersCount?: number;
+
 }
 
 @Injectable({ providedIn: 'root' })
@@ -22,8 +24,13 @@ export class SubscriptionPlanService {
     return this.http.get<SubscriptionPlan[]>(this.apiUrl);
   }
 
+
   // 🔹 Récupérer un plan par ID
   getById(id: number): Observable<SubscriptionPlan> {
     return this.http.get<SubscriptionPlan>(`${this.apiUrl}/${id}`);
+  }
+
+  getAllWithCount(): Observable<SubscriptionPlan[]> {
+    return this.http.get<SubscriptionPlan[]>(`${this.apiUrl}/withCount`);
   }
 }

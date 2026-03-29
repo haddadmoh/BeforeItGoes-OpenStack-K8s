@@ -46,4 +46,9 @@ public class SubscriptionPlanController {
     void deleteSubscriptionPlan(@PathVariable("idP") long idSubscriptionPlan){
         subscriptionPlanServices.supprimerSubscriptionPlan(idSubscriptionPlan);
     }
+    @GetMapping("/withCount")
+    public List<com.beforeitgoes.backend.Dto.SubscriptionPlanDto> getSubscriptionPlansAvecCount() {
+        return subscriptionPlanServices.afficherSubscriptionPlansAvecCount();
+    }
+
 }

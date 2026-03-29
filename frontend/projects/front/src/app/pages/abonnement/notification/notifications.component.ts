@@ -22,8 +22,6 @@ export class NotificationsComponent implements OnInit, OnDestroy {
   private subscriptionService = inject(SubscriptionService);
   private datePipe = inject(DatePipe);
   private realtimeService = inject(RealtimeNotificationService);
-
-  // 🔥 AJOUT IMPORTANT
   private ngZone = inject(NgZone);
 
   notifications: Notification[] = [];
@@ -36,15 +34,15 @@ export class NotificationsComponent implements OnInit, OnDestroy {
     const userId = this.authService.session()?.userId;
     if (!userId) return;
 
-    // 🔹 Charger les notifications au démarrage
+    // 🔹 Charger notifications existantes
     this.loadNotifications(userId);
 
-    // 🔥 TEMPS RÉEL FIX
+    // 🔹 Connexion au WebSocket temps réel
     const sub = this.realtimeService.notifications$.subscribe({
       next: (notif) => {
         console.log("🔔 Notification reçue temps réel :", notif);
 
-        // 🔥 TRÈS IMPORTANT : forcer Angular à détecter
+        // 🔹 Angular doit détecter les changements
         this.ngZone.run(() => {
           this.notifications.unshift(notif);
         });

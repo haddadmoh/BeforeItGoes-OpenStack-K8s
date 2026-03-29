@@ -10,4 +10,6 @@ public interface ISubscriptionPlanServices {
     SubscriptionPlan afficherSubscriptionPlanSelonID(Long idSubscriptionPlan);
     SubscriptionPlan modifierSubscriptionPlan(SubscriptionPlan subscriptionPlan);
     void supprimerSubscriptionPlan(Long idSubscriptionPlan);
+    List<com.beforeitgoes.backend.Dto.SubscriptionPlanDto> afficherSubscriptionPlansAvecCount();
+
 }

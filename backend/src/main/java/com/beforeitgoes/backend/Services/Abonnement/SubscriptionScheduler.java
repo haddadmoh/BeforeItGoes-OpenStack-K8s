@@ -24,7 +24,8 @@ public class SubscriptionScheduler {
     private final RealtimeNotificationService realtimeNotificationService;
 
     // Scheduler exécuté toutes les 2 minutes pour test
-    @Scheduled(cron = "0 */2 * * * *")
+    //"0 0 8 * * *"     "0 */2 * * * *"
+    @Scheduled(cron = "0 */2 * * * *" )
     @Transactional // nécessaire pour les requêtes @Modifying
     public void notifyExpiringSubscriptions() {
 

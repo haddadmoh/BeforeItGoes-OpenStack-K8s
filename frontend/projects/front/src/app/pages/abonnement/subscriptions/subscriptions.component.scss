@@ -2,81 +2,92 @@
 .container {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 2rem 20px; /* padding horizontal et vertical conservé */
+  padding: 2rem 20px;
 }
 
 /* Breadcrumb / Header */
 .ltn__breadcrumb-area {
-  padding: 120px 0 80px; /* plus d’espace en haut et en bas */
+  padding: 120px 0 80px;
   position: relative;
   background-size: cover;
   background-position: center;
   color: #fff;
-  margin-bottom: 3rem; /* espace après le breadcrumb */
+  margin-bottom: 3rem;
 }
 
-.ltn__breadcrumb-inner h1.page-title {
+/* ✅ Correction : ton HTML utilise directement .page-title */
+.page-title {
   font-size: 2.8rem;
   font-weight: 700;
   color: #095825;
   margin: 0;
+  text-align: center;
 }
 
 @media (max-width: 768px) {
-  .ltn__breadcrumb-inner h1.page-title {
+  .page-title {
     font-size: 2.2rem;
-    text-align: center;
   }
 }
 
-/* Bouton “Voir mon abonnement actif” */
-.container .btn-primary.w-50 {
+/* Boutons haut */
+.text-center .btn {
   max-width: 350px;
-  margin: 2rem auto; /* plus d’espace vertical */
-  display: inline-block;
+  margin: 1rem auto;
 }
 
 /* Section abonnements / titres */
 h2.text-center {
-  margin-bottom: 2.5rem; /* espace avant les cartes */
+  margin-bottom: 2.5rem;
 }
 
-/* Section abonnements / cartes */
+/* Cartes */
 .ltn__product-item {
   border-radius: 15px;
   overflow: hidden;
   background: #fff;
-  border: none;
+  border: 2px solid transparent;
   transition: transform 0.3s, box-shadow 0.3s;
-  margin-bottom: 2.5rem; /* plus d’espace entre les cartes */
+  margin-bottom: 2.5rem;
 }
 
+/* Hover */
 .ltn__product-item:hover {
   transform: translateY(-10px);
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
 }
 
+/* ✅ Plan actif (compatible avec ton ngClass) */
+.border-success {
+  border: 2px solid #28a745 !important;
+}
+
+/* Contenu carte */
 .ltn__product-item .product-info {
-  padding: 2.5rem 2rem; /* padding interne conservé */
+  padding: 2.5rem 2rem;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   height: 100%;
+  text-align: center;
 }
 
-.ltn__product-item h2.product-title {
+/* ✅ Correction : ton HTML utilise <h2> simple */
+.ltn__product-item h2 {
   font-size: 1.8rem;
   font-weight: 700;
   margin-bottom: 0.8rem;
   color: #333;
 }
 
+/* Texte */
 .ltn__product-item p {
   color: #666;
   font-size: 1rem;
   margin-bottom: 0.8rem;
 }
 
+/* Prix */
 .ltn__product-item h3 {
   font-size: 2.2rem;
   font-weight: 700;
@@ -100,26 +111,48 @@ h2.text-center {
   transform: scale(1.05);
 }
 
-/* Icône à côté du nom du plan */
-.product-title {
+/* Bouton désactivé */
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Badges */
+.badge {
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  border-radius: 10px;
+  margin-bottom: 5px;
+}
+
+/* Alert */
+.alert {
+  max-width: 600px;
+  margin: 20px auto;
+  font-weight: 500;
+}
+.top-actions {
   display: flex;
+  justify-content: center; /* centre horizontal */
   align-items: center;
-  justify-content: center;
-  gap: 10px;
+  gap: 20px; /* espace entre boutons */
+  margin: 2rem 0;
 }
 
-.plan-icon {
-  font-size: 2rem;
-  color: #37a340;
+/* Taille des boutons */
+.top-actions .btn {
+  min-width: 260px;
+  max-width: 320px;
+  text-align: center;
 }
 
-/* Responsiveness */
+/* Responsive */
 @media (max-width: 768px) {
   .ltn__product-item .product-info {
     padding: 2rem 1.5rem;
   }
 
-  .ltn__product-item h2.product-title {
+  .ltn__product-item h2 {
     font-size: 1.5rem;
   }
 
@@ -127,13 +160,13 @@ h2.text-center {
     font-size: 1.7rem;
   }
 
-  .container .btn-primary.w-50 {
-    width: 90%;
+  .text-center .btn {
+    width: 90% !important;
     padding: 0.8rem 1.2rem;
-    margin: 2rem auto; /* conserve l’espace vertical pour mobile */
   }
 
   h2.text-center {
     margin-bottom: 2rem;
   }
+
 }

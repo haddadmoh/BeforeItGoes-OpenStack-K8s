@@ -29,5 +29,8 @@ public interface SubscriptionRepository extends JpaRepository<Subscription,Long>
     int markExpiredSubscriptions(@Param("now") LocalDateTime now);
     //historique 
     List<Subscription> findByUser_IdOrderByStartDateDesc(Long userId);
+
+    @Query("SELECT COUNT(s) FROM Subscription s WHERE s.subscriptionPlan.idSubscriptionPlan = :planId")
+    int countBySubscriptionPlanId(@Param("planId") Long planId);
 }
 

@@ -2,9 +2,12 @@ package com.beforeitgoes.backend.Services.Abonnement;
 
 import com.beforeitgoes.backend.Entities.Abonnement.SubscriptionPlan;
 import com.beforeitgoes.backend.Repositories.Abonnement.SubscriptionPlanRepository;
+import com.beforeitgoes.backend.Repositories.Abonnement.SubscriptionRepository;
 import lombok.AllArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import com.beforeitgoes.backend.Dto.SubscriptionPlanDto;
+import java.util.stream.Collectors;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -15,6 +18,8 @@ public class SubscriptionPlanServiceImp implements ISubscriptionPlanServices{
     @Autowired
     //injection par champ
     private SubscriptionPlanRepository subscriptionPlanRepository;
+    @Autowired
+    private SubscriptionRepository subscriptionRepository;
 
     @Override
     public SubscriptionPlan ajouterSubscriptionPlan(SubscriptionPlan subscriptionPlan) {
@@ -67,5 +72,25 @@ public class SubscriptionPlanServiceImp implements ISubscriptionPlanServices{
     @Override
     public void supprimerSubscriptionPlan(Long idSubscriptionPlan) {
         subscriptionPlanRepository.deleteById(idSubscriptionPlan);
+    }
+
+    // MÉTHODE (Best Seller)
+
+    public List<SubscriptionPlanDto> afficherSubscriptionPlansAvecCount() {
+        return subscriptionPlanRepository.findAll()
+                .stream()
+                .map(plan -> {
+                    int count = subscriptionRepository.countBySubscriptionPlanId(plan.getIdSubscriptionPlan());
+
+                    return new SubscriptionPlanDto(
+                            plan.getIdSubscriptionPlan(),
+                            plan.getName(),
+                            plan.getDescription(),
+                            plan.getPrice(), // ✅ PLUS D’ERREUR
+                            plan.getDurationInDays(),
+                            plan.getStatus(),
+                            count
+                    );
+                }).collect(Collectors.toList());
     }
 }

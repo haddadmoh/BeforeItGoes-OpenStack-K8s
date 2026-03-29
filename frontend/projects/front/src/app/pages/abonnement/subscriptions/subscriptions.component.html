@@ -7,24 +7,24 @@
     <h1 class="page-title">Les Plans d'abonnement disponibles</h1>
   </div>
 </section>
-<div class="text-center mb-4">
-  <button class="btn btn-primary w-50" [routerLink]="['/subscription-history']">
-    📜 Voir l’historique des abonnements
+
+<div class="top-actions">
+  <button class="btn btn-primary" [routerLink]="['/subscription-history']">
+    📜 L'Historique des abonnements
   </button>
-</div>
-<!-- 🔥 AJOUT : bouton voir abonnement -->
-<div class="text-center mb-4">
-  <button class="btn btn-primary w-50" [routerLink]="['/my-subscription']">
-    Voir mon abonnement actif
+
+  <button class="btn btn-primary" [routerLink]="['/my-subscription']">
+    Voir mon abonnement actuel actif
   </button>
 </div>
 
-<!-- 🔥 AJOUT : message abonnement actif -->
+<!-- 🔹 Message abonnement actif -->
 <div *ngIf="!isLoadingSubscription && activeSubscription" class="alert alert-success text-center">
   ✅ Vous avez déjà un abonnement actif :
   <strong>{{ activeSubscription.subscriptionPlan.name }}</strong>
 </div>
-<!-- subscriptions.component.html -->
+
+<!-- Notifications -->
 <app-notifications></app-notifications>
 
 <div class="container mt-4">
@@ -37,9 +37,8 @@
 
   <!-- Plans -->
   <div class="row">
-    <div class="col-xl-4 col-lg-4 col-sm-6 mb-4" *ngFor="let plan of plans">
+    <div class="col-xl-4 col-lg-4 col-sm-6 mb-4" *ngFor="let plan of plans; let i = index">
 
-      <!-- 🔥 AJOUT : classe dynamique -->
       <div class="ltn__product-item text-center h-100 shadow"
            [ngClass]="{'border-success': isCurrentPlan(plan)}">
 
@@ -50,10 +49,18 @@
           <p>{{ plan.description }}</p>
           <h3>{{ plan.price }} TND</h3>
           <p>{{ plan.durationInDays }} jours</p>
+          <p class="text-muted" *ngIf="plan.subscribersCount !== undefined">
+                  👥 {{ plan.subscribersCount }} abonnés
+                </p>
 
-          <!-- 🔥 AJOUT : badge actif -->
+          <!-- 🔹 Badge abonnement actif -->
           <div *ngIf="isCurrentPlan(plan)" class="badge bg-success mb-2">
             Votre abonnement actuel
+          </div>
+
+          <!-- 🔹 Badge Best Seller (plan le plus populaire) -->
+          <div *ngIf="i === 0" class="badge bg-warning text-dark mb-2">
+            ⭐ Best Seller
           </div>
 
           <button
