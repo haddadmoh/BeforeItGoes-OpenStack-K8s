@@ -1,0 +1,120 @@
+<section class="recyclage-page">
+  <div class="container">
+    <div class="recyclage-box">
+
+      <!-- HEADER -->
+      <div class="page-header">
+        <div>
+          <span class="section-badge">Recycling Partner</span>
+          <h1>Available Waste Lots</h1>
+          <p>Browse declared waste lots and claim the ones you want to handle.</p>
+        </div>
+
+        <div class="header-actions">
+          <a routerLink="/recyclage/dechets-assignes" class="action-link">
+            Voir mes déchets
+          </a>
+
+          <button class="refresh-btn" type="button" (click)="loadAvailableWasteLots()">
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      <!-- STATES -->
+      <div *ngIf="loading" class="state-box">
+        Loading available waste lots...
+      </div>
+
+      <div *ngIf="errorMessage && !loading" class="state-box error">
+        {{ errorMessage }}
+      </div>
+
+      <div *ngIf="successMessage && !loading" class="state-box success">
+        {{ successMessage }}
+      </div>
+
+      <div *ngIf="!loading && !errorMessage && wasteLots.length === 0" class="state-box empty">
+        No available waste lots found.
+      </div>
+
+      <!-- TABLE -->
+      <div *ngIf="!loading && wasteLots.length > 0" class="table-wrap">
+        <table class="available-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Type</th>
+              <th>Quantity</th>
+              <th>Description</th>
+              <th>Vendor</th>
+              <th>Status</th>
+              <th>Created At</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngFor="let lot of wasteLots">
+              <td>#{{ lot.id }}</td>
+
+              <td>{{ lot.wasteType }}</td>
+
+              <td>{{ lot.quantity }}</td>
+
+              <td>{{ lot.description || '-' }}</td>
+
+              <td>
+                <div class="person-cell">
+                  <span class="person-name">
+                    {{ lot.vendor?.fullName || 'Unknown Vendor' }}
+                  </span>
+                  <span class="person-sub">
+                    {{ lot.vendor?.email || '-' }}
+                  </span>
+                </div>
+              </td>
+
+              <td>
+                <span [class]="getStatusClass(lot.status)">
+                  {{ getStatusLabel(lot.status) }}
+                </span>
+              </td>
+
+              <td>
+                {{ lot.createdAt ? (lot.createdAt | date:'short') : '-' }}
+              </td>
+
+              <!-- ACTIONS -->
+              <td>
+                <div class="action-group">
+
+                  <!-- Messages -->
+                  <a
+                    class="action-link message"
+                    [routerLink]="['/recyclage/messages', lot.id]"
+                  >
+                    Messages
+                  </a>
+
+                  <!-- Claim -->
+                  <button
+                    class="action-btn claim"
+                    type="button"
+                    (click)="claimWasteLot(lot.id)"
+                    [disabled]="claimingLotId === lot.id"
+                  >
+                    {{ claimingLotId === lot.id ? 'Claiming...' : 'Claim' }}
+                  </button>
+
+                </div>
+              </td>
+
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+</section>

@@ -1,0 +1,266 @@
+.recyclage-page {
+  padding: 70px 0;
+  background: #f7f5ee;
+  min-height: 100vh;
+}
+
+.container {
+  width: min(1100px, calc(100% - 32px));
+  margin: 0 auto;
+}
+
+.recyclage-box {
+  background: #ffffff;
+  border-radius: 28px;
+  padding: 38px 34px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+}
+
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 26px;
+
+  h1 {
+    margin: 10px 0 8px;
+    font-size: clamp(2rem, 3vw, 2.7rem);
+    line-height: 1.1;
+    color: #08244a;
+    font-weight: 800;
+  }
+
+  p {
+    margin: 0;
+    color: #6c7a92;
+    max-width: 760px;
+    line-height: 1.7;
+  }
+}
+
+.section-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: #eef5de;
+  color: #8db600;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.refresh-btn {
+  border: 1px solid #dbe3d1;
+  background: #f8fbf2;
+  color: #08244a;
+  border-radius: 14px;
+  padding: 12px 18px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
+
+  &:hover {
+    background: #eef5de;
+    border-color: #cddcb3;
+  }
+}
+
+.state-box {
+  border-radius: 18px;
+  padding: 16px 18px;
+  margin-bottom: 20px;
+  font-weight: 500;
+  border: 1px solid transparent;
+}
+
+.state-box.error {
+  background: #fff2f0;
+  color: #d9412c;
+  border-color: #ffd2cb;
+}
+
+.state-box.success {
+  background: #edf9f1;
+  color: #1f9d55;
+  border-color: #cdeed8;
+}
+
+.state-box.empty {
+  background: #fafafa;
+  color: #7a8699;
+  border-color: #ececec;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid #edf0ea;
+  border-radius: 20px;
+}
+
+.available-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 980px;
+
+  thead th {
+    text-align: left;
+    padding: 18px 16px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: #8a94a6;
+    background: #fafbf8;
+    border-bottom: 1px solid #edf0ea;
+  }
+
+  tbody td {
+    padding: 18px 16px;
+    border-bottom: 1px solid #f1f3ef;
+    color: #4f5d73;
+    vertical-align: top;
+  }
+
+  tbody tr:hover {
+    background: #fcfdf9;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+}
+
+.person-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.person-name {
+  font-weight: 700;
+  color: #08244a;
+}
+
+.person-sub {
+  font-size: 0.88rem;
+  color: #8a94a6;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.status-badge.declared {
+  background: #fff3df;
+  color: #f08a00;
+}
+
+.action-btn {
+  border: none;
+  border-radius: 14px;
+  padding: 11px 18px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.action-btn.claim {
+  background: #edf5ff;
+  color: #2d6cdf;
+  border: 1px solid #d9e7ff;
+}
+
+.action-btn.claim:hover:not(:disabled) {
+  background: #2d6cdf;
+  color: #ffffff;
+  border-color: #2d6cdf;
+}
+
+.action-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.action-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 18px;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  text-decoration: none;
+  background: #edf5ff;
+  color: #2d6cdf;
+  border: 1px solid #d9e7ff;
+  transition: 0.2s ease;
+}
+
+.action-link:hover {
+  background: #2d6cdf;
+  color: #ffffff;
+  border-color: #2d6cdf;
+}
+
+.action-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Bouton Messages */
+.action-link.message {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  text-decoration: none;
+  background: #f8fbf2;
+  color: #08244a;
+  border: 1px solid #dbe3d1;
+  transition: all 0.2s ease;
+}
+
+.action-link.message:hover {
+  background: #eef5de;
+}
+
+/* Bouton Claim */
+.action-btn.claim {
+  padding: 10px 14px;
+  border-radius: 12px;
+}
+@media (max-width: 992px) {
+  .recyclage-page {
+    padding: 50px 0;
+  }
+
+  .recyclage-box {
+    padding: 26px 18px;
+    border-radius: 22px;
+  }
+
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

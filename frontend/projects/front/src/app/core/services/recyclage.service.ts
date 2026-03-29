@@ -88,4 +88,20 @@ getProcessableWasteLots() {
 getMyCollections() {
   return this.http.get<any[]>(`${this.apiUrl}/collections/my`);
 }
+
+getAvailableWasteLots() {
+  return this.http.get<any[]>(`${this.apiUrl}/waste-lots/available`);
+}
+
+claimWasteLot(wasteLotId: number) {
+  return this.http.post(`${this.apiUrl}/waste-lots/${wasteLotId}/claim`, {});
+}
+
+getWasteLotConversation(wasteLotId: number) {
+  return this.http.get<any[]>(`${this.apiUrl}/waste-lot-messages/${wasteLotId}`);
+}
+
+sendWasteLotMessage(wasteLotId: number, content: string) {
+  return this.http.post(`${this.apiUrl}/waste-lot-messages/${wasteLotId}`, { content });
+}
 }

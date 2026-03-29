@@ -1,0 +1,75 @@
+<section class="chat-page">
+  <div class="chat-shell">
+    <div class="chat-header">
+      <div class="chat-user">
+        <div class="avatar main-avatar">
+          {{ (messages.length > 0 ? (isOwnMessage(messages[0]) ? 'P' : 'V') : 'M') }}
+        </div>
+
+        <div class="chat-user-meta">
+          <h2>Conversation - Lot #{{ wasteLotId }}</h2>
+          <span>Messagerie vendor ↔ partner</span>
+        </div>
+      </div>
+
+      <div class="chat-header-actions">
+<a [routerLink]="backLink" class="header-btn ghost">Retour</a>      </div>
+    </div>
+
+    <div *ngIf="loading" class="state-box">
+      Chargement de la conversation...
+    </div>
+
+    <div *ngIf="errorMessage && !loading" class="state-box error">
+      {{ errorMessage }}
+    </div>
+
+    <div class="chat-body" *ngIf="!loading">
+      <div *ngIf="messages.length === 0" class="empty-chat">
+        Aucun message pour ce lot. Commencez la conversation.
+      </div>
+
+      <div
+        *ngFor="let message of messages"
+        class="message-row"
+        [class.own]="isOwnMessage(message)"
+      >
+        <div class="message-avatar">
+          {{
+            isOwnMessage(message)
+              ? 'Y'
+              : ((getSenderLabel(message) || 'U').charAt(0) | uppercase)
+          }}
+        </div>
+
+        <div class="message-bubble">
+          <div class="message-author">
+            {{ getSenderLabel(message) }}
+          </div>
+
+          <div class="message-content">
+            {{ message.content }}
+          </div>
+
+          <div class="message-time">
+            {{ message.sentAt | date:'HH:mm' }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-composer">
+      <textarea
+        [(ngModel)]="messageContent"
+        rows="3"
+        placeholder="Écrire un message..."
+      ></textarea>
+
+      <div class="composer-actions">
+        <button type="button" class="send-btn" (click)="sendMessage()">
+          Envoyer
+        </button>
+      </div>
+    </div>
+  </div>
+</section>

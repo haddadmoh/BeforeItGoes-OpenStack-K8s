@@ -136,4 +136,25 @@ public class WasteLotController {
 
         return wasteLotService.getProcessableWasteLotsByRecyclePartner(partner.getId());
     }
+
+    @PostMapping("/{id}/claim")
+    @PreAuthorize("isAuthenticated()")
+    public WasteLot claimWasteLot(@PathVariable Long id, Principal principal) {
+        if (principal == null) {
+            throw new RuntimeException("Authenticated user not found");
+        }
+
+        String email = principal.getName();
+
+        User partner = userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new RuntimeException("Recycle partner not found"));
+
+        return wasteLotService.claimWasteLot(id, partner.getId());
+    }
+
+    @GetMapping("/available")
+    @PreAuthorize("isAuthenticated()")
+    public List<WasteLot> getAvailableWasteLots() {
+        return wasteLotService.getWasteLotsByStatus(WasteLotStatus.DECLARED);
+    }
 }

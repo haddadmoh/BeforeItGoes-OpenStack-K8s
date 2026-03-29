@@ -126,24 +126,60 @@ public class WasteLotServiceImpl implements WasteLotService {
         User partner = userRepository.findById(partnerId)
                 .orElseThrow(() -> new RuntimeException("Recycle partner not found"));
 
-        if (wasteLot.getStatus() != WasteLotStatus.DECLARED &&
-                wasteLot.getStatus() != WasteLotStatus.ASSIGNED) {
-            throw new RuntimeException("Only DECLARED or ASSIGNED waste lots can be assigned");
+        if (wasteLot.getStatus() != WasteLotStatus.DECLARED) {
+            throw new RuntimeException("Only DECLARED waste lots can be assigned");
         }
+
+        collectionRepository.findByWasteLotId(wasteLotId).ifPresent(existing -> {
+            throw new RuntimeException("A collection already exists for this waste lot");
+        });
 
         wasteLot.setRecyclePartner(partner);
         wasteLot.setStatus(WasteLotStatus.COLLECTION_PLANNED);
         WasteLot savedWasteLot = wasteLotRepository.save(wasteLot);
 
-        collectionRepository.findByWasteLotId(wasteLotId).orElseGet(() -> {
-            Collection collection = Collection.builder()
-                    .wasteLot(savedWasteLot)
-                    .recyclePartner(partner)
-                    .status(CollectionStatus.PLANNED)
-                    .build();
+        Collection collection = Collection.builder()
+                .wasteLot(savedWasteLot)
+                .recyclePartner(partner)
+                .status(CollectionStatus.PLANNED)
+                .build();
 
-            return collectionRepository.save(collection);
+        collectionRepository.save(collection);
+
+        return savedWasteLot;
+    }
+
+    @Override
+    public WasteLot claimWasteLot(Long wasteLotId, Long partnerId) {
+        WasteLot wasteLot = wasteLotRepository.findById(wasteLotId)
+                .orElseThrow(() -> new RuntimeException("Waste lot not found"));
+
+        User partner = userRepository.findById(partnerId)
+                .orElseThrow(() -> new RuntimeException("Recycle partner not found"));
+
+        if (wasteLot.getStatus() != WasteLotStatus.DECLARED) {
+            throw new RuntimeException("Only DECLARED waste lots can be claimed");
+        }
+
+        if (wasteLot.getRecyclePartner() != null) {
+            throw new RuntimeException("This waste lot is already claimed");
+        }
+
+        collectionRepository.findByWasteLotId(wasteLotId).ifPresent(existing -> {
+            throw new RuntimeException("A collection already exists for this waste lot");
         });
+
+        wasteLot.setRecyclePartner(partner);
+        wasteLot.setStatus(WasteLotStatus.COLLECTION_PLANNED);
+        WasteLot savedWasteLot = wasteLotRepository.save(wasteLot);
+
+        Collection collection = Collection.builder()
+                .wasteLot(savedWasteLot)
+                .recyclePartner(partner)
+                .status(CollectionStatus.PLANNED)
+                .build();
+
+        collectionRepository.save(collection);
 
         return savedWasteLot;
     }

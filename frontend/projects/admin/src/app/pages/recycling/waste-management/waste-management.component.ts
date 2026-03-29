@@ -48,6 +48,17 @@ export class WasteManagementComponent implements OnInit {
   selectedStatus = signal<string>('ALL');
   searchTerm = signal<string>('');
 
+  readonly statuses = [
+    'ALL',
+    'DECLARED',
+    'COLLECTION_PLANNED',
+    'COLLECTED',
+    'PROCESSING',
+    'RECYCLED',
+    'DELIVERED',
+    'CANCELLED',
+  ];
+
   filteredWasteLots = computed(() => {
     const status = this.selectedStatus();
     const term = this.searchTerm().trim().toLowerCase();
@@ -71,22 +82,14 @@ export class WasteManagementComponent implements OnInit {
     });
   });
 
-  readonly statuses = [
-    'ALL',
-    'DECLARED',
-    'ASSIGNED',
-    'COLLECTION_PLANNED',
-    'COLLECTED',
-    'PROCESSING',
-    'RECYCLED',
-    'DELIVERED',
-    'CANCELLED',
-  ];
-
   constructor(private http: HttpClient) {}
 
   ngOnInit(): void {
     this.loadWasteLots();
+  }
+
+  canDelete(status?: string): boolean {
+    return status === 'DECLARED' || status === 'CANCELLED';
   }
 
   loadWasteLots(): void {
@@ -111,28 +114,28 @@ export class WasteManagementComponent implements OnInit {
   }
 
   deleteWasteLot(id?: number): void {
-  if (!id) return;
+    if (!id) return;
 
-  const confirmed = window.confirm('Are you sure you want to delete this waste lot?');
-  if (!confirmed) return;
+    const confirmed = window.confirm('Are you sure you want to delete this waste lot?');
+    if (!confirmed) return;
 
-  this.errorMessage.set('');
+    this.errorMessage.set('');
 
-  this.http.delete(`${this.apiUrl}/${id}`).subscribe({
-    next: () => {
-      this.loadWasteLots();
-    },
-    error: (error) => {
-      console.error('Delete error:', error);
+    this.http.delete(`${this.apiUrl}/${id}`).subscribe({
+      next: () => {
+        this.loadWasteLots();
+      },
+      error: (error) => {
+        console.error('Delete error:', error);
 
-      this.errorMessage.set(
-        error?.error?.message ||
-        error?.error?.error ||
-        'Cannot delete this waste lot. It may already be processed.'
-      );
-    }
-  });
-}
+        this.errorMessage.set(
+          error?.error?.message ||
+            error?.error?.error ||
+            'Cannot delete this waste lot. It may already be processed.'
+        );
+      },
+    });
+  }
 
   onStatusChange(value: string): void {
     this.selectedStatus.set(value);
@@ -146,8 +149,6 @@ export class WasteManagementComponent implements OnInit {
     switch (status) {
       case 'DECLARED':
         return 'status-badge declared';
-      case 'ASSIGNED':
-        return 'status-badge assigned';
       case 'COLLECTION_PLANNED':
         return 'status-badge planned';
       case 'COLLECTED':
@@ -160,6 +161,8 @@ export class WasteManagementComponent implements OnInit {
         return 'status-badge delivered';
       case 'CANCELLED':
         return 'status-badge cancelled';
+      case 'ASSIGNED':
+        return 'status-badge assigned';
       default:
         return 'status-badge';
     }
@@ -169,8 +172,6 @@ export class WasteManagementComponent implements OnInit {
     switch (status) {
       case 'DECLARED':
         return 'Declared';
-      case 'ASSIGNED':
-        return 'Assigned';
       case 'COLLECTION_PLANNED':
         return 'Collection Planned';
       case 'COLLECTED':
@@ -183,6 +184,8 @@ export class WasteManagementComponent implements OnInit {
         return 'Delivered';
       case 'CANCELLED':
         return 'Cancelled';
+      case 'ASSIGNED':
+        return 'Assigned';
       default:
         return status || '-';
     }

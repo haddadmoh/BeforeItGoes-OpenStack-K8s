@@ -82,15 +82,16 @@
             </span>
           </td>
           <td>{{ lot.createdAt ? (lot.createdAt | date : 'short') : '-' }}</td>
-<td>
-  <button
-    class="action-btn delete"
-    (click)="deleteWasteLot(lot.id)"
-    [disabled]="lot.status !== 'DECLARED' && lot.status !== 'ASSIGNED'"
-  >
-    Delete
-  </button>
-</td>
+          <td>
+            <button
+              class="action-btn delete"
+              type="button"
+              (click)="deleteWasteLot(lot.id)"
+              [disabled]="!canDelete(lot.status)"
+            >
+              Delete
+            </button>
+          </td>
         </tr>
       </tbody>
     </table>

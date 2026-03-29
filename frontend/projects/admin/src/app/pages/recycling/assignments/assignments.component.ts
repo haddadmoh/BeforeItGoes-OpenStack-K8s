@@ -20,16 +20,14 @@ export class AssignmentsComponent implements OnInit {
   errorMessage = signal('');
   successMessage = signal('');
 
-  wasteLots = signal<AdminWasteLot[]>([]);
-  partners = signal<AdminUser[]>([]);
+wasteLots = signal<AdminWasteLot[]>([]);
+partners = signal<AdminUser[]>([]);
 
-  selectedPartnerByLot = signal<Record<number, string>>({});
+selectedPartnerByLot = signal<Record<number, string>>({});
 
-  assignableWasteLots = computed(() =>
-    this.wasteLots().filter(
-      (lot: AdminWasteLot) => lot.status === 'DECLARED' || lot.status === 'ASSIGNED'
-    )
-  );
+assignableWasteLots = computed(() =>
+  this.wasteLots().filter((lot: AdminWasteLot) => lot.status === 'DECLARED')
+);
 
   constructor(private adminRecyclingService: AdminRecyclingService) {}
 

@@ -61,24 +61,43 @@
             <span class="value">{{ waste.recyclePartner.fullName || waste.recyclePartner.email }}</span>
           </div>
         </div>
+<div class="actions-row">
 
-        <div class="actions-row">
-          <button
-            class="action-btn edit"
-            (click)="openEditModal(waste)"
-            [disabled]="!canEditOrDelete(waste.status)"
-          >
-            Modifier
-          </button>
+  <!-- Messages (toujours disponible) -->
+  <a
+    class="action-btn message"
+    [routerLink]="['/recyclage/messages', waste.id]"
+  >
+    Messages
+  </a>
 
-          <button
-            class="action-btn delete"
-            (click)="openDeleteModal(waste)"
-            [disabled]="!canEditOrDelete(waste.status)"
-          >
-            Supprimer
-          </button>
-        </div>
+  <!-- Info si pas encore assigné -->
+  <span
+    *ngIf="!waste.recyclePartner && waste.status === 'DECLARED'"
+    class="info-text"
+  >
+    En attente de partenaire
+  </span>
+
+  <!-- Modifier -->
+  <button
+    class="action-btn edit"
+    (click)="openEditModal(waste)"
+    [disabled]="!canEditOrDelete(waste.status)"
+  >
+    Modifier
+  </button>
+
+  <!-- Supprimer -->
+  <button
+    class="action-btn delete"
+    (click)="openDeleteModal(waste)"
+    [disabled]="!canEditOrDelete(waste.status)"
+  >
+    Supprimer
+  </button>
+
+</div>
       </div>
     </div>
   </div>

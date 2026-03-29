@@ -392,7 +392,43 @@
 .toast.error {
   background: #ef4444;
 }
+.action-btn.message {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  background: #f8fbf2;
+  border: 1px solid #dbe3d1;
+  color: #08244a;
+}
 
+.action-btn.message:hover {
+  background: #eef5de;
+}
+.actions-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.action-btn.message {
+  background: #f8fbf2;
+  border: 1px solid #dbe3d1;
+  color: #08244a;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.action-btn.message:hover {
+  background: #eef5de;
+}
+
+.info-text {
+  font-size: 0.8rem;
+  color: #9aa6b2;
+  font-style: italic;
+}
 @media (max-width: 900px) {
   .waste-grid {
     grid-template-columns: 1fr;

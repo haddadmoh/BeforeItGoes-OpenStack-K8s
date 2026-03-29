@@ -40,7 +40,19 @@ export const routes: Routes = [
         path: 'recyclage',
         loadComponent: () =>
           import('./pages/recyclage-home/recyclage-home.component').then((module) => module.RecyclageHomeComponent,),
-      },
+      },{
+  path: 'recyclage/available-waste',
+  loadComponent: () =>
+    import('./pages/available-waste/available-waste.component').then(
+      (m) => m.AvailableWasteComponent
+    ),
+},{
+  path: 'recyclage/messages/:wasteLotId',
+  loadComponent: () =>
+    import('./pages/messages/messages.component').then(
+      (m) => m.MessagesComponent
+    ),
+},
       {
   path: 'recyclage/declarer',
   loadComponent: () =>
@@ -81,6 +93,7 @@ export const routes: Routes = [
       (module) => module.ProcessingComponent,
     ),
 },
+
       {
         path: 'sign-in',
         canActivate: [guestGuard],
@@ -123,5 +136,5 @@ export const routes: Routes = [
         redirectTo: 'home',
       },
     ],
-  },
+  }
 ];

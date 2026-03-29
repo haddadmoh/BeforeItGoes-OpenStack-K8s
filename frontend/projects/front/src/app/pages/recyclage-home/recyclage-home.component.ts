@@ -58,8 +58,14 @@ export class RecyclageHomeComponent implements OnInit {
 
   partnerActions = [
     {
+      title: 'Déchets disponibles',
+      text: 'Parcourez les lots déclarés disponibles et choisissez ceux que vous souhaitez prendre en charge.',
+      link: '/recyclage/available-waste',
+      button: 'Voir',
+    },
+    {
       title: 'Déchets assignés',
-      text: 'Consultez les lots à prendre en charge.',
+      text: 'Consultez les lots déjà pris en charge ou liés à votre activité.',
       link: '/recyclage/dechets-assignes',
       button: 'Voir',
     },
