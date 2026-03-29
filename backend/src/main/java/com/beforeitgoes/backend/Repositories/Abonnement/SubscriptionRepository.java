@@ -3,7 +3,9 @@ package com.beforeitgoes.backend.Repositories.Abonnement;
 import com.beforeitgoes.backend.Entities.Abonnement.Subscription;
 import com.beforeitgoes.backend.Entities.Abonnement.SubscriptionStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
@@ -22,7 +24,9 @@ public interface SubscriptionRepository extends JpaRepository<Subscription,Long>
             "WHERE s.endDate BETWEEN :now AND :limitDate " +
             "AND s.status = :status")
     List<Subscription> findExpiringSoon(LocalDateTime now, LocalDateTime limitDate, SubscriptionStatus status);
-
+    @Modifying
+    @Query("UPDATE Subscription s SET s.status = 'EXPIRED' WHERE s.endDate < :now AND s.status != 'EXPIRED'")
+    int markExpiredSubscriptions(@Param("now") LocalDateTime now);
     //historique 
     List<Subscription> findByUser_IdOrderByStartDateDesc(Long userId);
 }

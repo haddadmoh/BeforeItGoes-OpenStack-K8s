@@ -20,7 +20,7 @@
 </div>
 
 <!-- 🔥 AJOUT : message abonnement actif -->
-<div *ngIf="activeSubscription" class="alert alert-success text-center">
+<div *ngIf="!isLoadingSubscription && activeSubscription" class="alert alert-success text-center">
   ✅ Vous avez déjà un abonnement actif :
   <strong>{{ activeSubscription.subscriptionPlan.name }}</strong>
 </div>

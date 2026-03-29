@@ -1,9 +1,7 @@
-<!-- src/app/components/notifications/notifications.component.html -->
-
 <!-- Badge cloche 🔔 avec compteur -->
 <div class="text-center mb-3">
   <button class="btn btn-outline-secondary position-relative" (click)="toggleNotifications()">
-    🔔 {{ unreadCount() }}
+    🔔
     <span *ngIf="unreadCount() > 0"
           class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
       {{ unreadCount() }}
@@ -28,8 +26,8 @@
 
   <ng-container *ngFor="let notif of notifications">
 
-    <!-- 🔹 Affiche uniquement les notifications non lues -->
     <div *ngIf="!notif.isRead"
+         [ngClass]="{'notification-animate': notif.animate}"
          class="alert d-flex justify-content-between align-items-center mb-2 alert-warning">
 
       <div>
@@ -41,13 +39,11 @@
       </div>
 
       <div class="buttons d-flex">
-        <!-- Bouton marquer lu -->
         <button class="btn btn-sm btn-outline-success me-2"
                 (click)="markAsRead(notif)">
           Marquer lu
         </button>
 
-        <!-- Bouton renouveler abonnement si type EXPIRATION -->
         <button class="btn btn-sm btn-primary"
                 (click)="renewSubscription(notif)"
                 *ngIf="!notif.type || notif.type === 'EXPIRATION'">

@@ -9,6 +9,7 @@ import com.beforeitgoes.backend.Repositories.Abonnement.SubscriptionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -20,9 +21,11 @@ public class SubscriptionScheduler {
     private final SubscriptionRepository subscriptionRepository;
     private final NotificationRepository notificationRepository;
     private final NotificationService notificationService;
+    private final RealtimeNotificationService realtimeNotificationService;
 
-    // Scheduler exécuté toutes les 2 minutes pour test (remplace par 0 0 8 * * * pour production)
+    // Scheduler exécuté toutes les 2 minutes pour test
     @Scheduled(cron = "0 */2 * * * *")
+    @Transactional // nécessaire pour les requêtes @Modifying
     public void notifyExpiringSubscriptions() {
 
         LocalDateTime now = LocalDateTime.now();
@@ -30,11 +33,15 @@ public class SubscriptionScheduler {
 
         System.out.println("Scheduler démarré - now: " + now + ", limitDate: " + limitDate);
 
-        // 🔹 Récupérer tous les abonnements actifs qui expirent bientôt
+        // 🔹 1️⃣ Mettre à jour toutes les subscriptions expirées dans la base
+        int updated = subscriptionRepository.markExpiredSubscriptions(now);
+        System.out.println("Subscriptions mises à jour en EXPIRED: " + updated);
+
+        // 🔹 2️⃣ Récupérer tous les abonnements actifs qui expirent bientôt
         List<Subscription> expiringSubs =
                 subscriptionRepository.findExpiringSoon(now, limitDate, SubscriptionStatus.ACTIVE);
 
-        System.out.println("Abonnements trouvés: " + expiringSubs.size());
+        System.out.println("Abonnements trouvés pour notification: " + expiringSubs.size());
 
         for (Subscription sub : expiringSubs) {
 
@@ -67,6 +74,13 @@ public class SubscriptionScheduler {
             Notification savedNotif = notificationRepository.save(notif);
             System.out.println("Notification créée avec ID: " + savedNotif.getId());
 
+            // 🔹 Envoi notification temps réel via WebSocket
+            try {
+                realtimeNotificationService.sendNotification(savedNotif);
+                System.out.println("Notification envoyée en temps réel à l'utilisateur ID: " + sub.getUser().getId());
+            } catch (Exception e) {
+                System.err.println("Erreur WebSocket Notification: " + e.getMessage());
+            }
 
             // 📧 Envoi Email
             try {
@@ -75,9 +89,10 @@ public class SubscriptionScheduler {
             } catch (Exception e) {
                 System.err.println("Erreur envoi Email: " + e.getMessage());
             }
+
+            // 📱 Envoi SMS
             String smsMessage = "⚠️ Abonnement expire le " + sub.getEndDate()
                     + ". Consultez notification dans l'application.";
-            // 📱 Envoi SMS
             try {
                 notificationService.sendSMS(sub.getUser(), smsMessage);
                 System.out.println("SMS envoyé à l'utilisateur ID: " + sub.getUser().getId());

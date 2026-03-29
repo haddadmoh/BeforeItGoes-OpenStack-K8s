@@ -22,7 +22,9 @@ export class SubscriptionsComponent implements OnInit {
 
   plans: SubscriptionPlan[] = [];
   isLoading = true;
+  isLoadingSubscription = true;
   buttonLoading = false;
+
   activeSubscription: Subscription | null = null;
 
   ngOnInit(): void {
@@ -30,32 +32,43 @@ export class SubscriptionsComponent implements OnInit {
     this.loadPlans();
   }
 
-  // 🔹 Charger l'abonnement actif de l'utilisateur
+  // 🔹 Charger l'abonnement actif
   private loadActiveSubscription(): void {
     const user = this.authService.session();
-    if (!user?.userId) return;
+
+    if (!user?.userId) {
+      this.isLoadingSubscription = false;
+      return;
+    }
 
     this.subscriptionService.getActiveSubscription().subscribe({
-      next: (sub) => this.activeSubscription = sub,
-      error: (err) => console.error("Erreur récupération abonnement actif:", err)
+      next: (sub) => {
+        this.activeSubscription = sub;
+        this.isLoadingSubscription = false;
+      },
+      error: (err) => {
+        console.error("Erreur récupération abonnement actif:", err);
+        this.isLoadingSubscription = false;
+      }
     });
   }
 
-  // 🔹 Charger les plans disponibles
+  // 🔹 Charger les plans
   private loadPlans(): void {
     this.planService.getAll().subscribe({
       next: (data) => {
         this.plans = data.filter(p => p.status === 'ACTIVE');
         this.isLoading = false;
       },
-      error: () => {
+      error: (err) => {
+        console.error(err);
         alert("Erreur chargement plans");
         this.isLoading = false;
       }
     });
   }
 
-  // 🔹 Souscrire à un plan
+  // 🔹 Souscription
   subscribe(plan: SubscriptionPlan): void {
     if (!this.authService.session()?.token) {
       alert("Connecte-toi !");
@@ -69,40 +82,42 @@ export class SubscriptionsComponent implements OnInit {
 
     this.buttonLoading = true;
 
-    // 1️⃣ Validation du plan
+    // 1️⃣ Validation
     this.subscriptionService.validateSubscription(plan.idSubscriptionPlan!).subscribe({
       next: (validation) => {
+
         if (!validation.valid) {
           alert(validation.message);
           this.buttonLoading = false;
           return;
         }
 
-        // 2️⃣ Créer la session Stripe Checkout
+        // 2️⃣ Stripe
         this.subscriptionService.createCheckoutSession(plan.idSubscriptionPlan!).subscribe({
           next: (res) => {
-            // 🔹 Redirection vers Stripe (après paiement réussi, backend POST createAfterCheckout)
             window.location.href = res.url;
           },
-          error: () => {
+          error: (err) => {
+            console.error(err);
             alert("Erreur paiement");
             this.buttonLoading = false;
           }
         });
       },
-      error: () => {
+      error: (err) => {
+        console.error(err);
         alert("Erreur validation");
         this.buttonLoading = false;
       }
     });
   }
 
-  // 🔹 Navigation vers la page des abonnements
+  // 🔹 Navigation
   goToSubscription(): void {
     this.router.navigate(['/my-subscription']);
   }
 
-  // 🔹 Vérifier si l'abonnement expire bientôt
+  // 🔹 Expiration proche
   isExpiringSoon(): boolean {
     if (!this.activeSubscription?.endDate) return false;
 
@@ -113,10 +128,15 @@ export class SubscriptionsComponent implements OnInit {
     return diffDays <= 3;
   }
 
-  // 🔹 Vérifier si le plan est l'abonnement actuel
+  // 🔹 Plan actuel
   isCurrentPlan(plan: SubscriptionPlan): boolean {
     if (!this.activeSubscription?.subscriptionPlan) return false;
 
     return this.activeSubscription.subscriptionPlan.idSubscriptionPlan === plan.idSubscriptionPlan;
+  }
+
+  // 🔹 Loader global (IMPORTANT 🔥)
+  isPageLoading(): boolean {
+    return this.isLoading || this.isLoadingSubscription;
   }
 }
