@@ -104,4 +104,7 @@ getWasteLotConversation(wasteLotId: number) {
 sendWasteLotMessage(wasteLotId: number, content: string) {
   return this.http.post(`${this.apiUrl}/waste-lot-messages/${wasteLotId}`, { content });
 }
+getWasteLotReport(wasteLotId: number) {
+  return this.http.get<any>(`${this.apiUrl}/waste-lots/${wasteLotId}/report`);
+}
 }

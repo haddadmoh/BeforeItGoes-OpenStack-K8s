@@ -5,6 +5,7 @@ import com.beforeitgoes.backend.Entities.recyclage.WasteLot;
 import com.beforeitgoes.backend.Entities.recyclage.WasteLotStatus;
 import com.beforeitgoes.backend.Repositories.UserRepository;
 import com.beforeitgoes.backend.Services.recyclage.WasteLotService;
+import com.beforeitgoes.backend.dto.recyclage.WasteLotReportDTO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -92,6 +93,11 @@ public class WasteLotController {
         return wasteLotService.getAllWasteLots();
     }
 
+    @GetMapping("/{id}/report")
+    public WasteLotReportDTO getWasteLotReport(@PathVariable Long id) {
+        return wasteLotService.getWasteLotReport(id);
+    }
+
     @GetMapping("/{id:\\d+}")
     public WasteLot getWasteLotById(@PathVariable Long id) {
         return wasteLotService.getWasteLotById(id);
@@ -157,4 +163,6 @@ public class WasteLotController {
     public List<WasteLot> getAvailableWasteLots() {
         return wasteLotService.getWasteLotsByStatus(WasteLotStatus.DECLARED);
     }
+
+
 }

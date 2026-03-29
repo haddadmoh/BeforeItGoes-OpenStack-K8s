@@ -46,7 +46,8 @@ export const routes: Routes = [
     import('./pages/available-waste/available-waste.component').then(
       (m) => m.AvailableWasteComponent
     ),
-},{
+},
+{
   path: 'recyclage/messages/:wasteLotId',
   loadComponent: () =>
     import('./pages/messages/messages.component').then(

@@ -12,6 +12,12 @@ import com.beforeitgoes.backend.Services.recyclage.WasteLotService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import com.beforeitgoes.backend.Entities.recyclage.CompostDelivery;
+import com.beforeitgoes.backend.Entities.recyclage.RecyclingRecord;
+import com.beforeitgoes.backend.dto.recyclage.WasteLotReportDTO;
+import com.beforeitgoes.backend.Repositories.recyclage.CompostDeliveryRepository;
+import com.beforeitgoes.backend.Repositories.recyclage.RecyclingRecordRepository;
+
 import java.util.List;
 
 @Service
@@ -21,6 +27,8 @@ public class WasteLotServiceImpl implements WasteLotService {
     private final WasteLotRepository wasteLotRepository;
     private final UserRepository userRepository;
     private final CollectionRepository collectionRepository;
+    private final RecyclingRecordRepository recyclingRecordRepository;
+    private final CompostDeliveryRepository compostDeliveryRepository;
 
     @Override
     public WasteLot createWasteLot(WasteLot wasteLot, Long vendorId) {
@@ -182,5 +190,50 @@ public class WasteLotServiceImpl implements WasteLotService {
         collectionRepository.save(collection);
 
         return savedWasteLot;
+    }
+
+    @Override
+    public WasteLotReportDTO getWasteLotReport(Long wasteLotId) {
+        WasteLot wasteLot = wasteLotRepository.findById(wasteLotId)
+                .orElseThrow(() -> new RuntimeException("Waste lot not found"));
+
+        RecyclingRecord recyclingRecord = recyclingRecordRepository.findByWasteLotId(wasteLotId)
+                .orElse(null);
+
+        CompostDelivery compostDelivery = compostDeliveryRepository
+                .findTopByWasteLotIdOrderByDeliveredAtDesc(wasteLotId)
+                .orElse(null);
+
+        return WasteLotReportDTO.builder()
+                .wasteLotId(wasteLot.getId())
+                .wasteType(wasteLot.getWasteType() != null ? wasteLot.getWasteType().name() : null)
+                .inputQuantity(
+                        recyclingRecord != null
+                                ? recyclingRecord.getInputQuantity()
+                                : wasteLot.getQuantity()
+                )
+                .outputQuantity(
+                        recyclingRecord != null
+                                ? recyclingRecord.getOutputQuantity()
+                                : null
+                )
+                .compostProduced(wasteLot.getCompostProduced())
+                .processType(
+                        recyclingRecord != null
+                                ? recyclingRecord.getProcessType()
+                                : null
+                )
+                .finalStatus(wasteLot.getStatus() != null ? wasteLot.getStatus().name() : null)
+
+                .vendorName(wasteLot.getVendor() != null ? wasteLot.getVendor().getFullName() : null)
+                .vendorEmail(wasteLot.getVendor() != null ? wasteLot.getVendor().getEmail() : null)
+
+                .partnerName(wasteLot.getRecyclePartner() != null ? wasteLot.getRecyclePartner().getFullName() : null)
+                .partnerEmail(wasteLot.getRecyclePartner() != null ? wasteLot.getRecyclePartner().getEmail() : null)
+
+                .declaredAt(wasteLot.getCreatedAt())
+                .processedAt(recyclingRecord != null ? recyclingRecord.getProcessedAt() : null)
+                .deliveredAt(compostDelivery != null ? compostDelivery.getDeliveredAt() : null)
+                .build();
     }
 }

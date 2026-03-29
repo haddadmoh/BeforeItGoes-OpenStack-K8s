@@ -2,7 +2,7 @@ package com.beforeitgoes.backend.Services.recyclage;
 
 import com.beforeitgoes.backend.Entities.recyclage.WasteLot;
 import com.beforeitgoes.backend.Entities.recyclage.WasteLotStatus;
-
+import com.beforeitgoes.backend.dto.recyclage.WasteLotReportDTO;
 import java.util.List;
 
 public interface WasteLotService {
@@ -19,4 +19,6 @@ public interface WasteLotService {
 
     WasteLot claimWasteLot(Long wasteLotId, Long partnerId);
     WasteLot assignPartner(Long wasteLotId, Long partnerId);
+
+    WasteLotReportDTO getWasteLotReport(Long wasteLotId);
 }

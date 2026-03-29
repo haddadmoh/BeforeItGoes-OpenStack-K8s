@@ -1,0 +1,101 @@
+<section class="report-page">
+  <div class="container">
+    <div class="report-card">
+      <div class="report-header">
+        <div>
+          <span class="section-badge">Final Recycling Report</span>
+          <h1>Rapport du lot #{{ wasteLotId }}</h1>
+          <p>Consultez les détails finaux du cycle de recyclage de ce lot.</p>
+        </div>
+
+        <a routerLink="/recyclage" class="back-btn">Retour</a>
+      </div>
+
+      <div *ngIf="loading" class="state-box">
+        Chargement du rapport...
+      </div>
+
+      <div *ngIf="errorMessage && !loading" class="state-box error">
+        {{ errorMessage }}
+      </div>
+
+      <div *ngIf="!loading && report" class="report-content">
+        <div class="report-top">
+          <div class="report-grid">
+            <div class="info-card">
+              <h3>Waste Lot ID</h3>
+              <p>#{{ report.wasteLotId }}</p>
+            </div>
+
+            <div class="info-card">
+              <h3>Waste Type</h3>
+              <p>{{ report.wasteType || '-' }}</p>
+            </div>
+
+            <div class="info-card">
+              <h3>Final Status</h3>
+              <p>{{ getStatusLabel(report.finalStatus) }}</p>
+            </div>
+
+            <div class="info-card">
+              <h3>Input Quantity</h3>
+              <p>{{ report.inputQuantity ?? '-' }}</p>
+            </div>
+
+            <div class="info-card">
+              <h3>Output Quantity</h3>
+              <p>{{ report.outputQuantity ?? '-' }}</p>
+            </div>
+
+            <div class="info-card">
+              <h3>Compost Produced</h3>
+              <p>{{ report.compostProduced ?? '-' }}</p>
+            </div>
+
+            <div class="info-card">
+              <h3>Process Type</h3>
+              <p>{{ report.processType || '-' }}</p>
+            </div>
+
+            <div class="info-card">
+              <h3>Processed At</h3>
+              <p>{{ report.processedAt ? (report.processedAt | date:'short') : '-' }}</p>
+            </div>
+
+            <div class="info-card">
+              <h3>Delivered At</h3>
+              <p>{{ report.deliveredAt ? (report.deliveredAt | date:'short') : '-' }}</p>
+            </div>
+
+            <div class="info-card">
+              <h3>Vendor</h3>
+              <p>{{ report.vendorName || '-' }}</p>
+              <small>{{ report.vendorEmail || '' }}</small>
+            </div>
+
+            <div class="info-card">
+              <h3>Recycle Partner</h3>
+              <p>{{ report.partnerName || '-' }}</p>
+              <small>{{ report.partnerEmail || '' }}</small>
+            </div>
+          </div>
+
+          <div class="qr-card" *ngIf="canShowQr()">
+            <h3>QR Code</h3>
+            <p>Scannez pour ouvrir ce rapport de traçabilité.</p>
+
+            <qrcode
+              [qrdata]="qrValue"
+              [width]="180"
+              [errorCorrectionLevel]="'M'">
+            </qrcode>
+
+            <div class="qr-link">
+              {{ qrValue }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
