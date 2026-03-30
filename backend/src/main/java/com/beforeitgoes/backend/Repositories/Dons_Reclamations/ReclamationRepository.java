@@ -38,4 +38,13 @@ public interface ReclamationRepository extends JpaRepository<Reclamation, Long> 
             @Param("clientId") Long clientId,
             @Param("startOfDay") java.time.LocalDateTime startOfDay
     );
+    @Query("""
+    SELECT r FROM Reclamation r
+    WHERE r.offer.vendor.id = :vendorId
+    ORDER BY r.createdAt DESC
+""")
+    Page<Reclamation> findByOffer_Vendor_Id(
+            @Param("vendorId") Long vendorId,
+            Pageable pageable
+    );
 }

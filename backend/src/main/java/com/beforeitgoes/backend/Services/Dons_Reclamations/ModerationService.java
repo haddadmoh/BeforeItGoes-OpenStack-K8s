@@ -18,9 +18,7 @@ public class ModerationService {
             String lower = text.toLowerCase();
             for (String word : bannedWords) {
                 if (lower.contains(word)) {
-                    throw new RuntimeException(
-                            "MODERATION: Your message contains inappropriate content."
-                    );
+                    throw new RuntimeException("MODERATION:" + word);
                 }
             }
         }

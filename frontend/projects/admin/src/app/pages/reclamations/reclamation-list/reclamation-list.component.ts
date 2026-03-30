@@ -2,11 +2,20 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../../environments/environment';
 import {
   ReclamationService,
   ReclamationDto,
   ReclamationStatus,
 } from '../../../core/services/reclamation.service';
+
+interface BannedWord {
+  id: number;
+  word: string;
+  addedBy: string;
+  addedAt: string;
+}
 
 @Component({
   selector: 'app-reclamation-list',
@@ -18,6 +27,9 @@ import {
 export class ReclamationListComponent implements OnInit {
   private readonly reclamationService = inject(ReclamationService);
   private readonly router = inject(Router);
+  private readonly http = inject(HttpClient);
+
+  private readonly bannedWordsUrl = `${environment.apiBaseUrl}/api/banned-words`;
 
   reclamations: ReclamationDto[] = [];
   isLoading = false;
@@ -34,6 +46,16 @@ export class ReclamationListComponent implements OnInit {
   selectedStatus = '';
 
   readonly statuses: ReclamationStatus[] = ['OUVERTE', 'EN_COURS', 'RESOLUE', 'REJETEE'];
+
+  // ✅ Banned Words Modal
+  isBannedModalOpen = false;
+  bannedWords: BannedWord[] = [];
+  isLoadingBanned = false;
+  bannedError = '';
+  newWord = '';
+  isAddingWord = false;
+  addWordError = '';
+  addWordSuccess = '';
 
   ngOnInit(): void {
     this.load();
@@ -89,15 +111,85 @@ export class ReclamationListComponent implements OnInit {
     }
   }
 
+  getPriorityBadge(priority: string): string {
+    switch (priority) {
+      case 'HAUTE':   return 'bg-label-danger';
+      case 'MOYENNE': return 'bg-label-warning';
+      case 'BASSE':   return 'bg-label-success';
+      default:        return 'bg-label-secondary';
+    }
+  }
+
   get pages(): number[] {
     return Array.from({ length: this.totalPages }, (_, i) => i);
   }
-  getPriorityBadge(priority: string): string {
-  switch (priority) {
-    case 'HAUTE':   return 'bg-label-danger';
-    case 'MOYENNE': return 'bg-label-warning';
-    case 'BASSE':   return 'bg-label-success';
-    default:        return 'bg-label-secondary';
+
+  // ════════════════════════════════════════
+  // ✅ Banned Words
+  // ════════════════════════════════════════
+
+  openBannedModal(): void {
+    this.isBannedModalOpen = true;
+    this.newWord = '';
+    this.addWordError = '';
+    this.addWordSuccess = '';
+    this.loadBannedWords();
   }
-}
+
+  closeBannedModal(): void {
+    this.isBannedModalOpen = false;
+    this.bannedWords = [];
+    this.newWord = '';
+    this.addWordError = '';
+    this.addWordSuccess = '';
+  }
+
+  loadBannedWords(): void {
+    this.isLoadingBanned = true;
+    this.bannedError = '';
+    this.http.get<BannedWord[]>(this.bannedWordsUrl).subscribe({
+      next: (data) => {
+        this.bannedWords = data;
+        this.isLoadingBanned = false;
+      },
+      error: () => {
+        this.bannedError = 'Unable to load banned words.';
+        this.isLoadingBanned = false;
+      },
+    });
+  }
+
+  addWord(): void {
+    if (!this.newWord.trim()) return;
+    this.isAddingWord = true;
+    this.addWordError = '';
+    this.addWordSuccess = '';
+
+    this.http.post<BannedWord>(this.bannedWordsUrl, {
+      word: this.newWord.trim().toLowerCase(),
+      addedBy: 'ADMIN',
+    }).subscribe({
+      next: (word) => {
+        this.bannedWords.push(word);
+        this.newWord = '';
+        this.addWordSuccess = 'Word added successfully!';
+        this.isAddingWord = false;
+        setTimeout(() => this.addWordSuccess = '', 3000);
+      },
+      error: (err) => {
+        this.addWordError = err?.error ?? 'Word already exists or invalid.';
+        this.isAddingWord = false;
+      },
+    });
+  }
+
+  deleteWord(id: number): void {
+    if (!confirm('Delete this word?')) return;
+    this.http.delete(`${this.bannedWordsUrl}/${id}`).subscribe({
+      next: () => {
+        this.bannedWords = this.bannedWords.filter(w => w.id !== id);
+      },
+      error: () => alert('Unable to delete word.'),
+    });
+  }
 }

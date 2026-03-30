@@ -68,7 +68,7 @@
         <!-- GRID -->
         <div class="profile-grid">
 
-          <!-- ✅ PROFILE OVERVIEW -->
+          <!-- PROFILE OVERVIEW -->
           <article class="profile-card">
             <h3>{{ isVendor ? 'Store Overview' : isRecyclePartner ? 'Partner Overview' : 'Profile Overview' }}</h3>
             <div class="profile-info-grid">
@@ -81,14 +81,11 @@
 
           <!-- CLIENT RECLAMATIONS -->
           <article *ngIf="isClient" class="recl-card">
-
             <div class="recl-card__head">
               <div class="recl-card__title-area">
                 <span class="recl-card__icon">
-                  <svg width="18" height="18" viewBox="0 0 24 24"
-                       fill="none" stroke="currentColor"
-                       stroke-width="1.8" stroke-linecap="round"
-                       stroke-linejoin="round">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
                   </svg>
                 </span>
@@ -103,27 +100,18 @@
               <a routerLink="/reclamations" class="recl-card__new-btn">New</a>
             </div>
 
-            <!-- Update alerts -->
-            <div *ngIf="updateSuccess" class="recl-alert recl-alert--success mx-28">
-              {{ updateSuccess }}
-            </div>
-            <div *ngIf="updateError" class="recl-alert recl-alert--danger mx-28">
-              {{ updateError }}
-            </div>
+            <div *ngIf="updateSuccess" class="recl-alert recl-alert--success mx-28">{{ updateSuccess }}</div>
+            <div *ngIf="updateError" class="recl-alert recl-alert--danger mx-28">{{ updateError }}</div>
 
-            <!-- LOADING -->
             <div *ngIf="isLoadingReclamations" class="recl-state">
               <div class="recl-spinner"></div>
               <span>Loading…</span>
             </div>
 
-            <!-- ERROR -->
-            <div *ngIf="reclamationError && !isLoadingReclamations"
-                 class="recl-state recl-state--error">
+            <div *ngIf="reclamationError && !isLoadingReclamations" class="recl-state recl-state--error">
               {{ reclamationError }}
             </div>
 
-            <!-- EMPTY -->
             <div *ngIf="!isLoadingReclamations && !reclamationError && reclamations.length === 0"
                  class="recl-state recl-state--empty">
               <p>No reclamations yet</p>
@@ -132,35 +120,22 @@
               </a>
             </div>
 
-            <!-- LIST -->
             <div *ngIf="!isLoadingReclamations && reclamations.length > 0" class="recl-list">
               <div *ngFor="let r of reclamations" class="recl-item">
                 <span class="recl-item__bar" [ngClass]="getStatusClass(r.status)"></span>
                 <div class="recl-item__body">
-
-                  <!-- ── Mode lecture ── -->
                   <ng-container *ngIf="editingReclamation?.id !== r.id">
                     <div class="recl-item__top">
                       <strong class="recl-item__subject">{{ r.sujet }}</strong>
-                      <span class="recl-item__badge" [ngClass]="getStatusClass(r.status)">
-                        {{ r.status }}
-                      </span>
+                      <span class="recl-item__badge" [ngClass]="getStatusClass(r.status)">{{ r.status }}</span>
                     </div>
                     <p class="recl-item__desc">{{ r.description }}</p>
                     <div class="recl-item__meta">
                       <span class="recl-item__meta-chip">{{ r.type | titlecase }}</span>
-                      <span *ngIf="r.offer?.title" class="recl-item__meta-chip">
-                        {{ r.offer?.title }}
-                      </span>
-                      <span class="recl-item__meta-chip">
-                        {{ r.createdAt | date:'dd MMM yyyy' }}
-                      </span>
+                      <span *ngIf="r.offer?.title" class="recl-item__meta-chip">{{ r.offer?.title }}</span>
+                      <span class="recl-item__meta-chip">{{ r.createdAt | date:'dd MMM yyyy' }}</span>
                     </div>
-                    <div *ngIf="r.adminResponse" class="recl-item__response">
-                      {{ r.adminResponse }}
-                    </div>
-
-                    <!-- Actions -->
+                    <div *ngIf="r.adminResponse" class="recl-item__response">{{ r.adminResponse }}</div>
                     <div class="recl-item__actions">
                       <button class="recl-action-btn recl-action-btn--view" (click)="openModal(r)">
                         <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13"
@@ -170,9 +145,7 @@
                         </svg>
                         View
                       </button>
-                      <button *ngIf="r.status === 'OUVERTE'"
-                              class="recl-action-btn recl-action-btn--edit"
-                              (click)="startEdit(r)">
+                      <button *ngIf="r.status === 'OUVERTE'" class="recl-action-btn recl-action-btn--edit" (click)="startEdit(r)">
                         <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13"
                           viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                           <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
@@ -180,9 +153,7 @@
                         </svg>
                         Edit
                       </button>
-                      <button *ngIf="r.status === 'OUVERTE'"
-                              class="recl-action-btn recl-action-btn--delete"
-                              (click)="deleteReclamation(r.id)">
+                      <button *ngIf="r.status === 'OUVERTE'" class="recl-action-btn recl-action-btn--delete" (click)="deleteReclamation(r.id)">
                         <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13"
                           viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                           <polyline points="3 6 5 6 21 6"/>
@@ -195,19 +166,16 @@
                     </div>
                   </ng-container>
 
-                  <!-- ── Mode édition ── -->
                   <ng-container *ngIf="editingReclamation?.id === r.id">
                     <div class="recl-edit-form">
                       <div class="recl-field">
                         <label class="recl-label">Subject</label>
-                        <input type="text" class="recl-edit-input"
-                               placeholder="Subject" [(ngModel)]="editForm.sujet"/>
+                        <input type="text" class="recl-edit-input" placeholder="Subject" [(ngModel)]="editForm.sujet"/>
                       </div>
                       <div class="recl-field">
                         <label class="recl-label">Description</label>
-                        <textarea class="recl-edit-input recl-edit-textarea"
-                                  placeholder="Description" rows="3"
-                                  [(ngModel)]="editForm.description"></textarea>
+                        <textarea class="recl-edit-input recl-edit-textarea" placeholder="Description"
+                                  rows="3" [(ngModel)]="editForm.description"></textarea>
                       </div>
                       <div class="recl-field">
                         <label class="recl-label">Type</label>
@@ -223,29 +191,131 @@
                                 [disabled]="isUpdating" (click)="submitEdit()">
                           {{ isUpdating ? 'Saving...' : 'Save' }}
                         </button>
-                        <button class="recl-action-btn recl-action-btn--cancel"
-                                (click)="cancelEdit()">
+                        <button class="recl-action-btn recl-action-btn--cancel" (click)="cancelEdit()">
                           Cancel
                         </button>
                       </div>
                     </div>
                   </ng-container>
+                </div>
+              </div>
+            </div>
+
+            <div *ngIf="reclamationTotalPages > 1" class="recl-pagination">
+              <button class="recl-page-btn" [disabled]="reclamationPage === 0"
+                      (click)="goToReclamationPage(reclamationPage - 1)">&lt;</button>
+              <span class="recl-page-info">{{ reclamationPage + 1 }} / {{ reclamationTotalPages }}</span>
+              <button class="recl-page-btn" [disabled]="reclamationPage >= reclamationTotalPages - 1"
+                      (click)="goToReclamationPage(reclamationPage + 1)">&gt;</button>
+            </div>
+          </article>
+
+          <!-- ✅ VENDOR RECLAMATIONS — lecture seule -->
+          <article *ngIf="isVendor" class="recl-card">
+            <div class="recl-card__head">
+              <div class="recl-card__title-area">
+                <span class="recl-card__icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                  </svg>
+                </span>
+                <div>
+                  <h3 class="recl-card__title">Reclamations on my offers</h3>
+                  <p class="recl-card__subtitle">
+                    {{ vendorReclamationTotalElements }}
+                    reclamation{{ vendorReclamationTotalElements !== 1 ? 's' : '' }} received
+                  </p>
+                </div>
+              </div>
+              <!-- ✅ Badge lecture seule -->
+              <span class="recl-readonly-badge">
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+                Read only
+              </span>
+            </div>
+
+            <!-- LOADING -->
+            <div *ngIf="isLoadingVendorReclamations" class="recl-state">
+              <div class="recl-spinner"></div>
+              <span>Loading…</span>
+            </div>
+
+            <!-- ERROR -->
+            <div *ngIf="vendorReclamationError && !isLoadingVendorReclamations"
+                 class="recl-state recl-state--error">
+              {{ vendorReclamationError }}
+            </div>
+
+            <!-- EMPTY -->
+            <div *ngIf="!isLoadingVendorReclamations && !vendorReclamationError && vendorReclamations.length === 0"
+                 class="recl-state recl-state--empty">
+              <p>No reclamations on your offers yet 🎉</p>
+            </div>
+
+            <!-- LIST -->
+            <div *ngIf="!isLoadingVendorReclamations && vendorReclamations.length > 0" class="recl-list">
+              <div *ngFor="let r of vendorReclamations" class="recl-item">
+                <span class="recl-item__bar" [ngClass]="getStatusClass(r.status)"></span>
+                <div class="recl-item__body">
+
+                  <div class="recl-item__top">
+                    <strong class="recl-item__subject">{{ r.sujet }}</strong>
+                    <div class="recl-item__badges-group">
+                      <span class="recl-item__badge" [ngClass]="getStatusClass(r.status)">
+                        {{ r.status }}
+                      </span>
+                      <span [class]="'recl-item__priority-badge ' + getPriorityClass(r.priority)">
+                        {{ r.priority }}
+                      </span>
+                    </div>
+                  </div>
+
+                  <p class="recl-item__desc">{{ r.description }}</p>
+
+                  <div class="recl-item__meta">
+                    <span class="recl-item__meta-chip">{{ r.type | titlecase }}</span>
+                    <span *ngIf="r.offer?.title" class="recl-item__meta-chip">
+                      {{ r.offer?.title }}
+                    </span>
+                    <span class="recl-item__meta-chip">
+                      {{ r.createdAt | date:'dd MMM yyyy' }}
+                    </span>
+                    <!-- ✅ Client anonyme ou non -->
+                    <span class="recl-item__meta-chip recl-item__meta-chip--client">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11"
+                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                        <circle cx="12" cy="7" r="4"/>
+                      </svg>
+                      {{ r.anonymous ? 'Anonyme' : (r.client?.fullName ?? 'N/A') }}
+                    </span>
+                  </div>
+
+                  <!-- Admin response -->
+                  <div *ngIf="r.adminResponse" class="recl-item__response">
+                    <strong>Admin:</strong> {{ r.adminResponse }}
+                  </div>
 
                 </div>
               </div>
             </div>
 
             <!-- PAGINATION -->
-            <div *ngIf="reclamationTotalPages > 1" class="recl-pagination">
+            <div *ngIf="vendorReclamationTotalPages > 1" class="recl-pagination">
               <button class="recl-page-btn"
-                      [disabled]="reclamationPage === 0"
-                      (click)="goToReclamationPage(reclamationPage - 1)">&lt;</button>
+                      [disabled]="vendorReclamationPage === 0"
+                      (click)="goToVendorReclamationPage(vendorReclamationPage - 1)">&lt;</button>
               <span class="recl-page-info">
-                {{ reclamationPage + 1 }} / {{ reclamationTotalPages }}
+                {{ vendorReclamationPage + 1 }} / {{ vendorReclamationTotalPages }}
               </span>
               <button class="recl-page-btn"
-                      [disabled]="reclamationPage >= reclamationTotalPages - 1"
-                      (click)="goToReclamationPage(reclamationPage + 1)">&gt;</button>
+                      [disabled]="vendorReclamationPage >= vendorReclamationTotalPages - 1"
+                      (click)="goToVendorReclamationPage(vendorReclamationPage + 1)">&gt;</button>
             </div>
 
           </article>
@@ -261,7 +331,7 @@
             </div>
           </article>
 
-          <!-- ✅ STORE DESCRIPTION -->
+          <!-- STORE DESCRIPTION -->
           <article *ngIf="showBusinessProfileFields" class="profile-card">
             <h3>{{ isVendor ? 'Store Description' : 'Partner Description' }}</h3>
             <p class="profile-copy">{{ displayValue(profile.description, 'Add a short introduction to make this profile easier to understand.') }}</p>
@@ -278,7 +348,7 @@
             </div>
           </article>
 
-          <!-- ✅ SIGN-IN METHODS -->
+          <!-- SIGN-IN METHODS -->
           <article *ngIf="linkedProviders.length > 0 || !hasLocalPassword" class="profile-card">
             <h3>Sign-In Methods</h3>
             <p class="profile-copy" *ngIf="!hasLocalPassword">
@@ -292,13 +362,12 @@
             </div>
           </article>
 
-          <!-- ✅ DANGER ZONE -->
+          <!-- DANGER ZONE -->
           <article class="profile-card profile-card--danger">
             <h3>Danger Zone</h3>
             <p class="profile-copy">Account removal is handled as a logical block. Your session will end immediately.</p>
             <button class="btn btn-danger" type="button"
-                    [disabled]="isDeactivating"
-                    (click)="deactivateAccount()">
+                    [disabled]="isDeactivating" (click)="deactivateAccount()">
               {{ isDeactivating ? 'Blocking Account...' : 'Block My Account' }}
             </button>
           </article>
@@ -306,7 +375,7 @@
         </div>
       </div>
 
-      <!-- ✅ EDIT FORM -->
+      <!-- EDIT FORM -->
       <article *ngIf="showEditForm" class="profile-panel">
         <div class="profile-panel__head">
           <div>
@@ -315,7 +384,6 @@
             <p>Update your details, then save to return to the read-only profile view.</p>
           </div>
         </div>
-
         <form [formGroup]="profileForm" (ngSubmit)="submitProfile()" class="profile-form">
           <div class="profile-field">
             <label for="profile-fullName">Full Name</label>
@@ -341,7 +409,6 @@
             <label for="profile-postalCode">Postal Code</label>
             <input id="profile-postalCode" type="text" formControlName="postalCode"/>
           </div>
-
           <ng-container *ngIf="showBusinessProfileFields">
             <div class="profile-field">
               <label for="profile-openingTime">Opening Time</label>
@@ -363,7 +430,6 @@
               <textarea id="profile-description" rows="5" formControlName="description"></textarea>
             </div>
           </ng-container>
-
           <div *ngIf="isVendor" class="profile-field profile-field--full">
             <app-image-upload-field
               label="Store Photo"
@@ -378,7 +444,6 @@
             />
             <small *ngIf="photoMessage">{{ photoMessage }}</small>
           </div>
-
           <div class="profile-form__actions">
             <button class="theme-btn-1 btn btn-effect-1" type="submit"
                     [disabled]="isSavingProfile || profileForm.invalid">
@@ -390,7 +455,7 @@
         </form>
       </article>
 
-      <!-- ✅ PASSWORD FORM -->
+      <!-- PASSWORD FORM -->
       <article *ngIf="showPasswordForm" class="profile-panel">
         <div class="profile-panel__head">
           <div>
@@ -399,7 +464,6 @@
             <p>Keep password changes isolated from the rest of your account details.</p>
           </div>
         </div>
-
         <ng-container *ngIf="hasLocalPassword; else externalOnlyPassword">
           <form [formGroup]="passwordForm" (ngSubmit)="submitPasswordChange()"
                 class="profile-form profile-form--single">
@@ -431,7 +495,6 @@
             </div>
           </form>
         </ng-container>
-
         <ng-template #externalOnlyPassword>
           <p class="profile-copy">This account currently uses external sign-in only, so a local password cannot be changed here.</p>
           <div *ngIf="linkedProviders.length > 0" class="profile-provider-list">
@@ -447,12 +510,11 @@
         </ng-template>
       </article>
 
-      <!-- ✅ MODAL -->
+      <!-- MODAL -->
       <div *ngIf="isModalOpen && selectedReclamation"
            class="recl-modal-overlay"
            (click)="closeModal()">
         <div class="recl-modal" (click)="$event.stopPropagation()">
-
           <div class="recl-modal__header">
             <div class="recl-modal__header-left">
               <h3 class="recl-modal__title">{{ selectedReclamation.sujet }}</h3>
@@ -473,7 +535,6 @@
               </svg>
             </button>
           </div>
-
           <div class="recl-modal__tabs">
             <button class="recl-modal__tab"
                     [class.recl-modal__tab--active]="activeTab === 'info'"

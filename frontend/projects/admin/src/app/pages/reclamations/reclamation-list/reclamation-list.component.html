@@ -6,7 +6,13 @@
       <h4 class="fw-bold mb-1">Reclamations</h4>
       <p class="mb-0 text-muted">Manage and process client reclamations.</p>
     </div>
-    <span class="badge bg-label-primary">{{ totalElements }} total</span>
+    <div class="d-flex gap-2 align-items-center">
+      <span class="badge bg-label-primary">{{ totalElements }} total</span>
+      <!-- ✅ Bouton Banned Words -->
+      <button class="btn btn-outline-danger btn-sm" (click)="openBannedModal()">
+        <i class="bx bx-block me-1"></i> Banned Words
+      </button>
+    </div>
   </div>
 
   <!-- Filters -->
@@ -93,7 +99,7 @@
                 <small class="text-muted">{{ r.description | slice:0:60 }}...</small>
               </td>
 
-              <!-- ✅ Client — anonyme si nécessaire -->
+              <!-- Client — anonyme si nécessaire -->
               <td>
                 <div class="d-flex align-items-center gap-2">
                   <span class="fw-semibold">
@@ -114,7 +120,7 @@
                 <span class="badge bg-label-secondary">{{ r.type | titlecase }}</span>
               </td>
 
-              <!-- ✅ Priority badge -->
+              <!-- Priority badge -->
               <td>
                 <span [class]="'badge ' + getPriorityBadge(r.priority)">
                   {{ r.priority }}
@@ -166,4 +172,101 @@
     </div>
 
   </div>
+
+  <!-- ✅ BANNED WORDS MODAL -->
+  <div *ngIf="isBannedModalOpen"
+       class="bw-overlay"
+       (click)="closeBannedModal()">
+    <div class="bw-modal" (click)="$event.stopPropagation()">
+
+      <!-- Header -->
+      <div class="bw-modal__header">
+        <div>
+          <h5 class="bw-modal__title">
+            <i class="bx bx-block me-2 text-danger"></i>
+            Banned Words
+          </h5>
+          <p class="bw-modal__subtitle">
+            Words added here will be blocked in reclamation forms and chat messages.
+          </p>
+        </div>
+        <button class="bw-modal__close" (click)="closeBannedModal()">
+          <i class="bx bx-x"></i>
+        </button>
+      </div>
+
+      <!-- Add word -->
+      <div class="bw-modal__add">
+        <div *ngIf="addWordSuccess" class="alert alert-success py-2 mb-2">
+          {{ addWordSuccess }}
+        </div>
+        <div *ngIf="addWordError" class="alert alert-danger py-2 mb-2">
+          {{ addWordError }}
+        </div>
+        <div class="d-flex gap-2">
+          <input
+            type="text"
+            class="form-control"
+            placeholder="Add a new banned word..."
+            [(ngModel)]="newWord"
+            (keyup.enter)="addWord()"
+          />
+          <button
+            class="btn btn-danger"
+            [disabled]="isAddingWord || !newWord.trim()"
+            (click)="addWord()"
+          >
+            <span *ngIf="isAddingWord" class="spinner-border spinner-border-sm me-1"></span>
+            <i *ngIf="!isAddingWord" class="bx bx-plus me-1"></i>
+            Add
+          </button>
+        </div>
+      </div>
+
+      <!-- List -->
+      <div class="bw-modal__body">
+
+        <div *ngIf="isLoadingBanned" class="text-center py-4">
+          <div class="spinner-border text-danger" role="status"></div>
+          <p class="mt-2 text-muted small">Loading...</p>
+        </div>
+
+        <div *ngIf="bannedError" class="alert alert-danger">{{ bannedError }}</div>
+
+        <div *ngIf="!isLoadingBanned && bannedWords.length === 0"
+             class="text-center text-muted py-4">
+          <i class="bx bx-check-shield fs-1 text-success"></i>
+          <p class="mt-2">No banned words yet.</p>
+        </div>
+
+        <div *ngIf="!isLoadingBanned && bannedWords.length > 0" class="bw-list">
+          <div *ngFor="let w of bannedWords" class="bw-item">
+            <div class="bw-item__left">
+              <span class="bw-item__word">{{ w.word }}</span>
+              <small class="bw-item__meta">
+                Added by {{ w.addedBy }} — {{ w.addedAt | date:'dd MMM yyyy' }}
+              </small>
+            </div>
+            <button class="bw-item__delete" (click)="deleteWord(w.id)">
+              <i class="bx bx-trash"></i>
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Footer -->
+      <div class="bw-modal__footer">
+        <small class="text-muted">
+          <i class="bx bx-info-circle me-1"></i>
+          {{ bannedWords.length }} word{{ bannedWords.length !== 1 ? 's' : '' }} blocked
+        </small>
+        <button class="btn btn-outline-secondary btn-sm" (click)="closeBannedModal()">
+          Close
+        </button>
+      </div>
+
+    </div>
+  </div>
+
 </div>

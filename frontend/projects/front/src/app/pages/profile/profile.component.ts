@@ -71,7 +71,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
   selectedPhotoPreview = '';
   private initialProfileValue = '';
 
-  // ── Réclamations ──
+  // ── Réclamations CLIENT ──
   reclamations: ReclamationDto[] = [];
   isLoadingReclamations = false;
   reclamationError = '';
@@ -101,6 +101,15 @@ export class ProfileComponent implements OnInit, OnDestroy {
   newMessage = '';
   isSending = false;
   activeTab: 'info' | 'history' | 'chat' = 'info';
+
+  // ✅ ── Réclamations VENDOR (lecture seule) ──
+  vendorReclamations: ReclamationDto[] = [];
+  isLoadingVendorReclamations = false;
+  vendorReclamationError = '';
+  vendorReclamationPage = 0;
+  vendorReclamationPageSize = 5;
+  vendorReclamationTotalElements = 0;
+  vendorReclamationTotalPages = 0;
 
   readonly profileForm = this.formBuilder.group({
     fullName: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(120)]],
@@ -295,33 +304,37 @@ export class ProfileComponent implements OnInit, OnDestroy {
   }
 
   // ════════════════════════════════════════
-  // ── Réclamations ──
+  // ── Réclamations CLIENT ──
   // ════════════════════════════════════════
 
   get paginatedReclamations(): ReclamationDto[] {
     return this.reclamations;
   }
 
-  loadReclamations(): void {
-    if (!this.isClient) return;
-    this.isLoadingReclamations = true;
-    this.reclamationError = '';
-    this.reclamationService
-      .getAll(this.reclamationPage, this.reclamationPageSize)
-      .subscribe({
-        next: (data: ReclamationPageResponse) => {
-          this.reclamations = data.content;
-          this.reclamationTotalElements = data.totalElements;
-          this.reclamationTotalPages = data.totalPages;
-          this.isLoadingReclamations = false;
-        },
-        error: () => {
-          this.reclamationError = 'Unable to load reclamations.';
-          this.isLoadingReclamations = false;
-        }
-      });
-  }
+ loadReclamations(): void {
+  if (!this.isClient) return;
 
+  const clientId = this.authService.session()?.userId;
+  if (!clientId) return; // ✅ sécurité
+
+  this.isLoadingReclamations = true;
+  this.reclamationError = '';
+
+  this.reclamationService
+    .getAllByClient(clientId, this.reclamationPage, this.reclamationPageSize) // ✅
+    .subscribe({
+      next: (data: ReclamationPageResponse) => {
+        this.reclamations = data.content;
+        this.reclamationTotalElements = data.totalElements;
+        this.reclamationTotalPages = data.totalPages;
+        this.isLoadingReclamations = false;
+      },
+      error: () => {
+        this.reclamationError = 'Unable to load reclamations.';
+        this.isLoadingReclamations = false;
+      }
+    });
+}
   goToReclamationPage(page: number): void {
     this.reclamationPage = page;
     this.loadReclamations();
@@ -357,8 +370,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
         description: this.editForm.description,
         type: this.editForm.type as ReclamationType,
         priority: this.editingReclamation.priority,
-        anonymous: this.editingReclamation.anonymous, // ✅
-
+        anonymous: this.editingReclamation.anonymous,
       })
       .subscribe({
         next: () => {
@@ -383,21 +395,55 @@ export class ProfileComponent implements OnInit, OnDestroy {
   }
 
   // ════════════════════════════════════════
+  // ✅ ── Réclamations VENDOR ──
+  // ════════════════════════════════════════
+
+  loadVendorReclamations(): void {
+    const vendorId = this.authService.session()?.userId;
+    if (!vendorId || !this.isVendor) return;
+
+    this.isLoadingVendorReclamations = true;
+    this.vendorReclamationError = '';
+
+    this.reclamationService
+      .getByVendorOffers(vendorId, this.vendorReclamationPage, this.vendorReclamationPageSize)
+      .subscribe({
+        next: (data: ReclamationPageResponse) => {
+          this.vendorReclamations = data.content;
+          this.vendorReclamationTotalElements = data.totalElements;
+          this.vendorReclamationTotalPages = data.totalPages;
+          this.isLoadingVendorReclamations = false;
+        },
+        error: () => {
+          this.vendorReclamationError = 'Unable to load reclamations.';
+          this.isLoadingVendorReclamations = false;
+        }
+      });
+  }
+
+  goToVendorReclamationPage(page: number): void {
+    this.vendorReclamationPage = page;
+    this.loadVendorReclamations();
+  }
+
+  get vendorReclamationPages(): number[] {
+    return Array.from({ length: this.vendorReclamationTotalPages }, (_, i) => i);
+  }
+
+  // ════════════════════════════════════════
   // ── Modal ──
   // ════════════════════════════════════════
 
-openModal(r: ReclamationDto): void {
-  console.log('🔓 openModal called', r);
-  this.selectedReclamation = r;
-  this.isModalOpen = true;
-  this.activeTab = 'info';
-  this.history = [];
-  this.messages = [];
-  this.newMessage = '';
-  document.body.style.overflow = 'hidden';
-  console.log('✅ isModalOpen:', this.isModalOpen);
-  console.log('✅ selectedReclamation:', this.selectedReclamation);
-}
+  openModal(r: ReclamationDto): void {
+    this.selectedReclamation = r;
+    this.isModalOpen = true;
+    this.activeTab = 'info';
+    this.history = [];
+    this.messages = [];
+    this.newMessage = '';
+    document.body.style.overflow = 'hidden';
+  }
+
   closeModal(): void {
     this.isModalOpen = false;
     this.selectedReclamation = null;
@@ -664,7 +710,9 @@ openModal(r: ReclamationDto): void {
         this.captureProfileSnapshot();
         this.handlePhotoSelection(null);
         this.isLoading = false;
+        // ✅ Charge selon le rôle
         this.loadReclamations();
+        this.loadVendorReclamations();
       },
       error: (error) => {
         this.isLoading = false;

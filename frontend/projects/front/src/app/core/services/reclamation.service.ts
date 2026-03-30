@@ -34,14 +34,13 @@ export class ReclamationService {
       .set('offerId', String(offerId));
     return this.http.post<ReclamationDto>(this.reclamationUrl, reclamation, { params });
   }
-
-  getAll(page = 0, size = 5): Observable<ReclamationPageResponse> {
-    const params = new HttpParams()
-      .set('page', String(page))
-      .set('size', String(size));
-    return this.http.get<ReclamationPageResponse>(this.reclamationUrl, { params });
-  }
-
+getAll(page = 0, size = 5): Observable<ReclamationPageResponse> {
+  // ✅ clientId récupéré depuis le token — à injecter dans le service
+  const params = new HttpParams()
+    .set('page', String(page))
+    .set('size', String(size));
+  return this.http.get<ReclamationPageResponse>(this.reclamationUrl, { params });
+}
   getById(id: number): Observable<ReclamationDto> {
     return this.http.get<ReclamationDto>(`${this.reclamationUrl}/${id}`);
   }
@@ -72,6 +71,25 @@ export class ReclamationService {
     return this.http.post<ReclamationMessageDto>(
       `${this.reclamationUrl}/${id}/messages`,
       dto
+    );
+  }
+
+getAllByClient(clientId: number, page = 0, size = 5): Observable<ReclamationPageResponse> {
+  const params = new HttpParams()
+    .set('clientId', String(clientId)) // ✅
+    .set('page', String(page))
+    .set('size', String(size));
+  return this.http.get<ReclamationPageResponse>(this.reclamationUrl, { params });
+}
+
+  // ✅ Réclamations sur les offres du vendor — lecture seule
+  getByVendorOffers(vendorId: number, page = 0, size = 5): Observable<ReclamationPageResponse> {
+    const params = new HttpParams()
+      .set('page', String(page))
+      .set('size', String(size));
+    return this.http.get<ReclamationPageResponse>(
+      `${this.reclamationUrl}/vendor/${vendorId}`,
+      { params }
     );
   }
 }

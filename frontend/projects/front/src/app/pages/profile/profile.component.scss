@@ -918,3 +918,42 @@
   .recl-modal__info-grid { grid-template-columns: 1fr; }
   .recl-modal__chat { height: 300px; }
 }
+// ── Vendor Reclamations ──
+.recl-readonly-badge {
+  align-items: center;
+  background: #f3faf6;
+  border: 1px solid #d4e8db;
+  border-radius: 999px;
+  color: #3d6b5e;
+  display: inline-flex;
+  font-size: 0.75rem;
+  font-weight: 600;
+  gap: 5px;
+  padding: 4px 10px;
+}
+
+.recl-item__badges-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-end;
+}
+
+.recl-item__priority-badge {
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 2px 8px;
+  text-transform: uppercase;
+
+  &.priority-high   { background: #f8d7da; color: #721c24; }
+  &.priority-medium { background: #fff3cd; color: #856404; }
+  &.priority-low    { background: #d4edda; color: #155724; }
+}
+
+.recl-item__meta-chip--client {
+  background: #eef3ff;
+  border-color: #b3c6f5;
+  color: #1a3a8f;
+}

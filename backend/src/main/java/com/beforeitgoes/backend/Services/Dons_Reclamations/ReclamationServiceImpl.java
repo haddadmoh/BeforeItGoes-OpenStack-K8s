@@ -34,11 +34,11 @@ public class ReclamationServiceImpl implements ReclamationService {
     @Override
     public Reclamation create(Reclamation reclamation, Long clientId, Long offerId) {
 
-        // ✅ Anti-spam — max 3 réclamations par jour
+        // ✅ Anti-spam
         LocalDateTime startOfDay = LocalDateTime.now().toLocalDate().atStartOfDay();
         Long todayCount = repo.countTodayByClient(clientId, startOfDay);
         if (todayCount >= 3) {
-            throw new RuntimeException("SPAM_LIMIT: You have reached the maximum of 3 reclamations per day.");
+            throw new RuntimeException("SPAM_LIMIT");
         }
 
         // ✅ Modération
@@ -125,6 +125,10 @@ public class ReclamationServiceImpl implements ReclamationService {
         }
 
         return saved;
+    }
+    @Override
+    public Page<Reclamation> getByVendorOffers(Long vendorId, Pageable pageable) {
+        return repo.findByOffer_Vendor_Id(vendorId, pageable);
     }
 
     @Override

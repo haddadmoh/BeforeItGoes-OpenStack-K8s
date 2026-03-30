@@ -144,10 +144,12 @@ toggleVoice(): void {
           });
         },
         error: (err) => {
-          console.error('Reclamation create error', err);
-          const backend = err?.error?.message || err?.error?.error || err?.message || 'Erreur serveur';
-          this.error.set(`Erreur envoi : ${backend}`);
-        },
+  const backend = err?.error?.message
+    || err?.error?.error
+    || err?.message
+    || 'Unable to submit reclamation.';
+  this.error.set(backend); // ✅ message précis du backend
+},
       });
   }
 }

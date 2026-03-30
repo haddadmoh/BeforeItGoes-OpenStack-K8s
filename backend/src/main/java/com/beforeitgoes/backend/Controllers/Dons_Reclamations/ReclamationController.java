@@ -16,29 +16,50 @@ public class ReclamationController {
     private final ReclamationService service;
 
     @PostMapping
-    public ResponseEntity<Reclamation> create(
+    public ResponseEntity<?> create(
             @RequestBody Reclamation reclamation,
             @RequestParam Long clientId,
-            @RequestParam Long offerId) {  // 👈 ajout offerId
-        return ResponseEntity.ok(service.create(reclamation, clientId, offerId));
+            @RequestParam Long offerId) {
+        try {
+            return ResponseEntity.ok(service.create(reclamation, clientId, offerId));
+        } catch (RuntimeException e) {
+            String msg = e.getMessage();
+            if (msg != null && msg.startsWith("SPAM_LIMIT")) {
+                return ResponseEntity.badRequest()
+                        .body(java.util.Map.of("message",
+                                "You have reached the maximum of 3 reclamations per day. Please try again tomorrow."));
+            }
+            if (msg != null && msg.startsWith("MODERATION:")) {
+                String word = msg.replace("MODERATION:", "");
+                return ResponseEntity.badRequest()
+                        .body(java.util.Map.of("message",
+                                "Your message contains an inappropriate word: \"" + word + "\". Please rephrase."));
+            }
+            return ResponseEntity.badRequest()
+                    .body(java.util.Map.of("message", "Unable to submit reclamation."));
+        }
     }
 
     @GetMapping
     public ResponseEntity<org.springframework.data.domain.Page<Reclamation>> getAll(
             @RequestParam(required = false) Long clientId,
             @RequestParam(required = false) String search,
-            @RequestParam(required = false) String status, // ✅ ajout
+            @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "5") int size,
             @RequestParam(defaultValue = "desc") String sort) {
+
         var direction = "asc".equalsIgnoreCase(sort)
                 ? org.springframework.data.domain.Sort.Direction.ASC
                 : org.springframework.data.domain.Sort.Direction.DESC;
         var pageable = org.springframework.data.domain.PageRequest.of(
-                page, size, org.springframework.data.domain.Sort.by(direction, "createdAt"));
-        return ResponseEntity.ok(service.search(clientId, search, status, pageable)); // ✅
-    }
+                page, size,
+                org.springframework.data.domain.Sort.by(direction, "createdAt"));
 
+        // ✅ Si clientId présent → filtre par client (CLIENT)
+        // ✅ Si clientId absent → retourne tout (ADMIN)
+        return ResponseEntity.ok(service.search(clientId, search, status, pageable));
+    }
     @GetMapping("/client/{clientId}")
     public ResponseEntity<org.springframework.data.domain.Page<Reclamation>> getByClient(
             @PathVariable Long clientId,
@@ -76,5 +97,18 @@ public class ReclamationController {
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         service.delete(id);
         return ResponseEntity.noContent().build();
+    }
+    @GetMapping("/vendor/{vendorId}")
+    public ResponseEntity<org.springframework.data.domain.Page<Reclamation>> getByVendorOffers(
+            @PathVariable Long vendorId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size) {
+        var pageable = org.springframework.data.domain.PageRequest.of(
+                page, size,
+                org.springframework.data.domain.Sort.by(
+                        org.springframework.data.domain.Sort.Direction.DESC, "createdAt"
+                )
+        );
+        return ResponseEntity.ok(service.getByVendorOffers(vendorId, pageable));
     }
 }
