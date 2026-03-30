@@ -12,7 +12,8 @@ export interface ReclamationDto {
   description: string;
   type: ReclamationType;
   status: ReclamationStatus;
-  priority: string;           // ✅
+  priority: string;
+  anonymous: boolean; // ✅
   adminResponse: string | null;
   createdAt: string;
   offer: { id: number; title: string } | null;

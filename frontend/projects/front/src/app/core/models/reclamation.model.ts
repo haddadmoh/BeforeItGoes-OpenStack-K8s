@@ -10,7 +10,8 @@ export interface CreateReclamationDto {
   sujet: string;
   description: string;
   type: ReclamationType;
-  priority: ReclamationPriority; 
+  priority: ReclamationPriority;
+  anonymous: boolean;
 }
 
 export interface ReclamationDto {
@@ -19,14 +20,14 @@ export interface ReclamationDto {
   description: string;
   type: string;
   status: string;
-  priority: ReclamationPriority; 
+  priority: ReclamationPriority;
+  anonymous: boolean; 
   adminResponse: string | null;
   createdAt: string;
   offer: { id: number; title: string } | null;
   client: { id: number; fullName: string } | null;
 }
 
-// ✅ Historique
 export interface ReclamationHistoryDto {
   id: number;
   oldStatus: string;
@@ -36,7 +37,6 @@ export interface ReclamationHistoryDto {
   note: string | null;
 }
 
-// ✅ Messages chat
 export interface ReclamationMessageDto {
   id: number;
   reclamationId: number;
@@ -47,10 +47,7 @@ export interface ReclamationMessageDto {
   sentAt: string;
 }
 
-// ✅ Envoi message
 export interface SendMessageDto {
   content: string;
   senderId: number;
-
-  
 }

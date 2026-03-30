@@ -93,6 +93,7 @@ public class SecurityConfig {
                         .requestMatchers("/ws/info/**").permitAll()//
                         .requestMatchers("/api/donations/stats").permitAll()
                         .requestMatchers("/api/donations/*/export-pdf").permitAll() // ✅ * au lieu de **
+                        .requestMatchers("/api/banned-words/**").permitAll()
 
                         // 👈 ajoute cette ligne
 

@@ -29,4 +29,13 @@ public interface ReclamationRepository extends JpaRepository<Reclamation, Long> 
             @Param("status") ReclamationStatus status, // ✅ enum au lieu de String
             Pageable pageable
     );
+    @Query("""
+    SELECT COUNT(r) FROM Reclamation r
+    WHERE r.client.id = :clientId
+    AND r.createdAt >= :startOfDay
+""")
+    Long countTodayByClient(
+            @Param("clientId") Long clientId,
+            @Param("startOfDay") java.time.LocalDateTime startOfDay
+    );
 }

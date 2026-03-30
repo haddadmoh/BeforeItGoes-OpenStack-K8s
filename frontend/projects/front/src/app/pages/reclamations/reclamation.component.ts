@@ -13,6 +13,7 @@ import { OfferDto } from '../../core/models/offer.model';
 
 interface ReclamationFormModel extends CreateReclamationDto {
   offerId: number | null;
+  
 }
 
 @Component({
@@ -37,6 +38,7 @@ readonly selectedLang = computed(() => this.speechService.selectedLang());
     description: '',
     type: 'AUTRE',
     priority: 'MOYENNE', // ✅
+    anonymous: false,
     offerId: null,
   });
 
@@ -121,7 +123,8 @@ toggleVoice(): void {
       sujet: form.sujet,
       description: form.description,
       type: form.type,
-      priority: form.priority, // ✅
+      priority: form.priority, // 
+      anonymous: form.anonymous,
     };
 
     this.reclamationService
@@ -136,6 +139,7 @@ toggleVoice(): void {
             description: '',
             type: 'AUTRE',
             priority: 'MOYENNE', // ✅
+            anonymous: false,
             offerId: null,
           });
         },

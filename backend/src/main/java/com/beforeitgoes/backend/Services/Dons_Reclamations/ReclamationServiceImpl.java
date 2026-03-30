@@ -17,6 +17,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+
 @Service
 @RequiredArgsConstructor
 public class ReclamationServiceImpl implements ReclamationService {
@@ -24,13 +26,24 @@ public class ReclamationServiceImpl implements ReclamationService {
     private final ReclamationRepository repo;
     private final UserRepository userRepository;
     private final OfferRepository offerRepository;
-    @Qualifier("donsReclamationsNotificationService") // 👈
+    @Qualifier("donsReclamationsNotificationService")
     private final NotificationService notificationService;
     private final ReclamationHistoryRepository historyRepo;
-
+    private final ModerationService moderationService;
 
     @Override
     public Reclamation create(Reclamation reclamation, Long clientId, Long offerId) {
+
+        // ✅ Anti-spam — max 3 réclamations par jour
+        LocalDateTime startOfDay = LocalDateTime.now().toLocalDate().atStartOfDay();
+        Long todayCount = repo.countTodayByClient(clientId, startOfDay);
+        if (todayCount >= 3) {
+            throw new RuntimeException("SPAM_LIMIT: You have reached the maximum of 3 reclamations per day.");
+        }
+
+        // ✅ Modération
+        moderationService.checkContent(reclamation.getSujet(), reclamation.getDescription());
+
         User client = userRepository.findById(clientId)
                 .orElseThrow(() -> new RuntimeException("User not found: " + clientId));
 
@@ -48,6 +61,7 @@ public class ReclamationServiceImpl implements ReclamationService {
 
     @Override
     public Page<Reclamation> search(Long clientId, String search, String status, Pageable pageable) {
+        // ✅ Conversion status String → enum
         ReclamationStatus reclamationStatus = null;
         if (status != null && !status.isBlank()) {
             try {
@@ -112,8 +126,6 @@ public class ReclamationServiceImpl implements ReclamationService {
 
         return saved;
     }
-
-
 
     @Override
     public void delete(Long id) {

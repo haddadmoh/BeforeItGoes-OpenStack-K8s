@@ -357,6 +357,8 @@ export class ProfileComponent implements OnInit, OnDestroy {
         description: this.editForm.description,
         type: this.editForm.type as ReclamationType,
         priority: this.editingReclamation.priority,
+        anonymous: this.editingReclamation.anonymous, // ✅
+
       })
       .subscribe({
         next: () => {

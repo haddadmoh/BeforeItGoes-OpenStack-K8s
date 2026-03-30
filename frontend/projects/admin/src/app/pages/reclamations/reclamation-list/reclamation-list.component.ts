@@ -92,4 +92,12 @@ export class ReclamationListComponent implements OnInit {
   get pages(): number[] {
     return Array.from({ length: this.totalPages }, (_, i) => i);
   }
+  getPriorityBadge(priority: string): string {
+  switch (priority) {
+    case 'HAUTE':   return 'bg-label-danger';
+    case 'MOYENNE': return 'bg-label-warning';
+    case 'BASSE':   return 'bg-label-success';
+    default:        return 'bg-label-secondary';
+  }
+}
 }

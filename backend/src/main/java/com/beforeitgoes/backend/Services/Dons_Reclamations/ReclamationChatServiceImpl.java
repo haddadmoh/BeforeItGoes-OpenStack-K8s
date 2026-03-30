@@ -25,9 +25,13 @@ public class ReclamationChatServiceImpl implements ReclamationChatService {
     private final ReclamationRepository reclamationRepo;
     private final UserRepository userRepo;
     private final NotificationService notificationService;
+    private final ModerationService moderationService;
+
 
     @Override
     public ReclamationMessageDto sendMessage(Long reclamationId, Long senderId, String content) {
+        // ✅ Modération
+        moderationService.checkContent(content);
         Reclamation reclamation = reclamationRepo.findById(reclamationId)
                 .orElseThrow(() -> new RuntimeException("Reclamation not found: " + reclamationId));
 

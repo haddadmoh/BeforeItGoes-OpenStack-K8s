@@ -32,6 +32,9 @@ public class Reclamation {
     @Column(nullable = false)
     private ReclamationPriority priority = ReclamationPriority.MOYENNE;
 
+    @Column(nullable = false)
+    private boolean anonymous = false;
+
     private LocalDateTime createdAt;
 
     @Column(columnDefinition = "TEXT")

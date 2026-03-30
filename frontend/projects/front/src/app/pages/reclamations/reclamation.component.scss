@@ -389,3 +389,99 @@
   0%, 100% { transform: scale(1); }
   50%       { transform: scale(1.2); }
 }
+// ── Anonymous Toggle ──
+.recl-anonymous-wrap {
+  background: #f8fbf9;
+  border: 1.5px solid #dbe8df;
+  border-radius: 14px;
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+}
+
+.recl-anonymous-label {
+  align-items: flex-start;
+  cursor: pointer;
+  display: flex;
+  gap: 14px;
+  margin: 0;
+}
+
+.recl-toggle-wrap {
+  flex-shrink: 0;
+  height: 24px;
+  position: relative;
+  width: 44px;
+  margin-top: 2px;
+}
+
+.recl-toggle-input {
+  height: 0;
+  opacity: 0;
+  width: 0;
+
+  &:checked + .recl-toggle-slider {
+    background: #0b5d4b;
+  }
+
+  &:checked + .recl-toggle-slider::before {
+    transform: translateX(20px);
+  }
+}
+
+.recl-toggle-slider {
+  background: #ccc;
+  border-radius: 24px;
+  bottom: 0;
+  cursor: pointer;
+  left: 0;
+  position: absolute;
+  right: 0;
+  top: 0;
+  transition: background 0.2s ease;
+
+  &::before {
+    background: #fff;
+    border-radius: 50%;
+    bottom: 3px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+    content: '';
+    height: 18px;
+    left: 3px;
+    position: absolute;
+    transition: transform 0.2s ease;
+    width: 18px;
+  }
+}
+
+.recl-anonymous-text {
+  display: grid;
+  gap: 4px;
+}
+
+.recl-anonymous-title {
+  align-items: center;
+  color: #163432;
+  display: flex;
+  font-size: 0.88rem;
+  font-weight: 600;
+  gap: 6px;
+}
+
+.recl-anonymous-hint {
+  color: #6b7f7c;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.recl-anonymous-badge {
+  align-items: center;
+  background: #eef3ff;
+  border: 1px solid #b3c6f5;
+  border-radius: 8px;
+  color: #1a3a8f;
+  display: flex;
+  font-size: 0.8rem;
+  gap: 6px;
+  padding: 8px 12px;
+}
