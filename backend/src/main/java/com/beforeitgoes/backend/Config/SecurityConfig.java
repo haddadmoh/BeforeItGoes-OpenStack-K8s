@@ -95,6 +95,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/donations/*/export-pdf").permitAll() // ✅ * au lieu de **
                         .requestMatchers("/api/banned-words/**").permitAll()
                         .requestMatchers("/api/reclamations/vendor/**").permitAll()
+                        .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        .requestMatchers("/api/reclamations/classify").permitAll()
 
 
                         // 👈 ajoute cette ligne

@@ -30,13 +30,14 @@ public class ReclamationChatServiceImpl implements ReclamationChatService {
 
     @Override
     public ReclamationMessageDto sendMessage(Long reclamationId, Long senderId, String content) {
-        // ✅ Modération
-        moderationService.checkContent(content);
         Reclamation reclamation = reclamationRepo.findById(reclamationId)
                 .orElseThrow(() -> new RuntimeException("Reclamation not found: " + reclamationId));
 
         User sender = userRepo.findById(senderId)
                 .orElseThrow(() -> new RuntimeException("User not found: " + senderId));
+
+        // ✅ Modération
+        moderationService.checkContent(content);
 
         ReclamationMessage message = ReclamationMessage.builder()
                 .reclamation(reclamation)
@@ -47,21 +48,23 @@ public class ReclamationChatServiceImpl implements ReclamationChatService {
 
         ReclamationMessage saved = messageRepo.save(message);
 
-        // ✅ Notification WebSocket
-        String targetEmail = sender.getRole().name().equals("CLIENT")
-                ? reclamation.getClient().getEmail() // notif à l'admin via topic
-                : reclamation.getClient().getEmail(); // notif au client
-
         NotificationDto notification = NotificationDto.builder()
                 .type("NEW_MESSAGE")
                 .message(sender.getFullName() + " sent a message on reclamation #" + reclamationId)
                 .reclamationId(reclamationId)
                 .status(sender.getRole().name())
-                .timestamp(LocalDateTime.now())
+                .timestamp(java.time.LocalDateTime.now())
                 .build();
 
-        // Notifie le client
-        notificationService.sendToUser(reclamation.getClient().getEmail(), notification);
+        if (sender.getRole().name().equals("CLIENT")) {
+            // ✅ Client envoie → notifie le client lui-même (confirmation)
+            notificationService.sendToUser(reclamation.getClient().getEmail(), notification);
+            // ✅ Notifie aussi TOUS les admins via topic
+            notificationService.sendToAdmins(notification);
+        } else {
+            // ✅ Admin envoie → notifie seulement le client
+            notificationService.sendToUser(reclamation.getClient().getEmail(), notification);
+        }
 
         return toDto(saved);
     }

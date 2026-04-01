@@ -98,7 +98,7 @@
               />
             </div>
 
-            <!-- Description + Voice -->
+            <!-- Description + Voice + IA -->
             <div class="recl-field">
               <label class="recl-label">
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
@@ -115,10 +115,12 @@
                   placeholder="Describe your issue in detail... or use voice 🎙️"
                   name="description"
                   rows="5"
-                  [(ngModel)]="reclamation().description"
+                  [ngModel]="reclamation().description"
+                  (ngModelChange)="reclamation.update(r => ({ ...r, description: $event })); onDescriptionChange($event)"
                   required
                 ></textarea>
 
+                <!-- Voice controls -->
                 <div *ngIf="isVoiceSupported()" class="recl-voice-controls">
                   <div class="recl-voice-langs">
                     <button
@@ -132,13 +134,11 @@
                       {{ lang.flag }}
                     </button>
                   </div>
-
                   <button
                     type="button"
                     class="recl-voice-btn"
                     [class.recl-voice-btn--listening]="isListening()"
                     (click)="toggleVoice()"
-                    [title]="isListening() ? 'Stop recording' : 'Start voice input'"
                   >
                     <svg *ngIf="!isListening()" xmlns="http://www.w3.org/2000/svg"
                       width="18" height="18" viewBox="0 0 24 24"
@@ -168,6 +168,58 @@
                   Voice input not supported in this browser. Use Chrome.
                 </p>
               </div>
+
+              <!-- ✅ IA Loading -->
+              <div *ngIf="isClassifying()" class="recl-ai-loading">
+                <div class="recl-ai-spinner"></div>
+                <span>AI is analyzing your complaint...</span>
+              </div>
+
+              <!-- ✅ IA Result -->
+              <div *ngIf="classification() && !isClassifying()" class="recl-ai-result">
+                <div class="recl-ai-result__header">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15"
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <path d="M12 8v4l3 3"/>
+                  </svg>
+                  AI suggestion
+                  <span class="recl-ai-confidence">
+                    {{ classification()!.confidence }}% confidence
+                  </span>
+                </div>
+
+                <p class="recl-ai-reason">{{ classification()!.reason }}</p>
+
+                <div class="recl-ai-badges">
+                  <span class="recl-ai-badge recl-ai-badge--type">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11"
+                      viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="10"/>
+                      <line x1="12" y1="8" x2="12" y2="16"/>
+                      <line x1="8" y1="12" x2="16" y2="12"/>
+                    </svg>
+                    Type: {{ classification()!.type }}
+                  </span>
+                  <span [class]="'recl-ai-badge recl-ai-badge--priority recl-ai-badge--' + classification()!.priority.toLowerCase()">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11"
+                      viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/>
+                      <line x1="4" y1="22" x2="4" y2="15"/>
+                    </svg>
+                    Priority: {{ classification()!.priority }}
+                  </span>
+                </div>
+
+                <button type="button" class="recl-ai-apply-btn" (click)="applyClassification()">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13"
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <polyline points="20 6 9 17 4 12"/>
+                  </svg>
+                  Apply suggestion
+                </button>
+              </div>
+
             </div>
 
             <!-- Type + Priority -->
@@ -253,7 +305,7 @@
               </div>
             </div>
 
-            <!-- ✅ Anonymous toggle -->
+            <!-- Anonymous toggle -->
             <div class="recl-anonymous-wrap">
               <label class="recl-anonymous-label">
                 <div class="recl-toggle-wrap">
@@ -283,7 +335,6 @@
                 </div>
               </label>
 
-              <!-- Badge anonyme actif -->
               <div *ngIf="reclamation().anonymous" class="recl-anonymous-badge">
                 <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13"
                   viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -294,11 +345,7 @@
             </div>
 
             <!-- Submit -->
-            <button
-              type="submit"
-              class="recl-submit-btn"
-              [disabled]="isSaving()"
-            >
+            <button type="submit" class="recl-submit-btn" [disabled]="isSaving()">
               <svg *ngIf="!isSaving()" xmlns="http://www.w3.org/2000/svg"
                 width="16" height="16" viewBox="0 0 24 24"
                 fill="none" stroke="currentColor" stroke-width="2">

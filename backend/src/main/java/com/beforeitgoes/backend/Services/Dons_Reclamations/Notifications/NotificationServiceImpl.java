@@ -54,4 +54,8 @@ public class NotificationServiceImpl implements NotificationService {
                 .build();
         sendToUser(clientEmail, notification);
     }
+    @Override
+    public void sendToAdmins(NotificationDto notification) {
+        messagingTemplate.convertAndSend("/topic/admin-notifications", notification);
+    }
 }

@@ -6,4 +6,5 @@ public interface NotificationService {
     void sendToUser(String userEmail, NotificationDto notification);
     void notifyReclamationStatus(String clientEmail, Long reclamationId, String newStatus);
     void notifyReclamationResponse(String clientEmail, Long reclamationId, String adminResponse);
+    void sendToAdmins(NotificationDto notification);
 }

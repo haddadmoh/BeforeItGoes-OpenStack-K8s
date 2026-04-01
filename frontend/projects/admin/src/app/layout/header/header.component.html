@@ -10,18 +10,90 @@
 
   <div class="navbar-nav-right d-flex align-items-center" id="navbar-collapse">
     <ul class="navbar-nav flex-row align-items-center ms-auto">
+
       <li class="nav-item lh-1 me-3 d-none d-md-block">
         <span class="badge bg-label-success">Admin Session</span>
       </li>
+
       <li class="nav-item me-3 d-none d-md-flex align-items-center text-muted">
         {{ currentUserName() || 'Admin' }}
       </li>
+
+      <!-- ✅ Notifications Bell -->
+      <li class="nav-item me-3 position-relative">
+        <button
+          class="btn btn-sm btn-outline-secondary position-relative"
+          type="button"
+          (click)="toggleNotifications()"
+        >
+          <i class="bx bx-bell"></i>
+          <span
+            *ngIf="unreadCount > 0"
+            class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+            style="font-size:0.6rem"
+          >
+            {{ unreadCount > 9 ? '9+' : unreadCount }}
+          </span>
+        </button>
+
+        <!-- Dropdown -->
+        <div *ngIf="isNotifOpen()"
+             class="notif-dropdown"
+             (click)="$event.stopPropagation()">
+
+          <div class="notif-dropdown__header">
+            <span class="fw-semibold">Notifications</span>
+            <button
+              *ngIf="unreadCount > 0"
+              class="btn btn-link btn-sm text-muted p-0"
+              (click)="clearNotifications()"
+            >
+              Clear all
+            </button>
+          </div>
+
+          <div *ngIf="notifications().length === 0" class="notif-dropdown__empty">
+            <i class="bx bx-bell-off fs-4 text-muted"></i>
+            <p class="mb-0 small text-muted">No notifications</p>
+          </div>
+
+          <div
+            *ngFor="let n of notifications()"
+            class="notif-dropdown__item"
+            (click)="goToReclamation(n.reclamationId)"
+          >
+            <div class="notif-dropdown__icon">
+              <i class="bx bx-message-dots text-primary"></i>
+            </div>
+            <div class="notif-dropdown__content">
+              <p class="notif-dropdown__message">{{ n.message }}</p>
+              <small class="notif-dropdown__time text-muted">
+                Reclamation #{{ n.reclamationId }}
+              </small>
+            </div>
+          </div>
+
+        </div>
+      </li>
+
       <li class="nav-item me-2">
-        <button class="btn btn-sm btn-outline-primary" type="button" (click)="openFrontPortal()">Open Storefront</button>
+        <button class="btn btn-sm btn-outline-primary" type="button" (click)="openFrontPortal()">
+          Open Storefront
+        </button>
       </li>
+
       <li class="nav-item">
-        <button class="btn btn-sm btn-outline-danger" type="button" (click)="logout()">Logout</button>
+        <button class="btn btn-sm btn-outline-danger" type="button" (click)="logout()">
+          Logout
+        </button>
       </li>
+
     </ul>
   </div>
 </nav>
+
+<!-- ✅ Overlay pour fermer le dropdown -->
+<div *ngIf="isNotifOpen()"
+     class="notif-overlay"
+     (click)="isNotifOpen.set(false)">
+</div>
