@@ -12,16 +12,24 @@ import com.beforeitgoes.backend.Repositories.repositoriesMarketPlace.OfferReposi
 import com.beforeitgoes.backend.dto.dtoMarketPlace.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.*;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.RestTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -30,10 +38,14 @@ import java.util.stream.Collectors;
 @Transactional
 public class OfferService {
 
-    private final OfferRepository   offerRepository;
-    private final UserRepository    userRepository;
-    private final CloudinaryService cloudinaryService;
+    private final OfferRepository     offerRepository;
+    private final UserRepository      userRepository;
+    private final CloudinaryService   cloudinaryService;
     private final OfferItemRepository offerItemRepository;
+    private final RestTemplate        restTemplate;
+
+    @Value("${ai.validation.url:http://localhost:8000/validate-image}")
+    private String aiValidationUrl;
 
     // ──────────────────────────────────────────────
     // CREATE
@@ -54,6 +66,16 @@ public class OfferService {
         if (image == null || image.isEmpty())
             throw new IllegalArgumentException("Offer image is required.");
 
+        // ✅ Validation IA — vérifier que l'image correspond à la description
+        String description = dto.getTitle() + " " + dto.getDescription();
+        boolean isImageValid = validateImageWithAI(image, description);
+        if (!isImageValid) {
+            throw new IllegalArgumentException(
+                    "The uploaded image does not match the offer description. " +
+                            "Please upload a relevant food image."
+            );
+        }
+
         if (dto.getPickupStartTime() != null &&
                 dto.getPickupStartTime().isBefore(LocalDateTime.now()))
             throw new IllegalArgumentException("Pickup start time cannot be in the past.");
@@ -70,6 +92,63 @@ public class OfferService {
         offer.setImageUrl(cloudinaryService.uploadImage(image));
 
         return mapToResponseDTO(offerRepository.save(offer));
+    }
+
+    // ──────────────────────────────────────────────
+    // ✅ VALIDATION IMAGE IA
+    // ──────────────────────────────────────────────
+
+    private boolean validateImageWithAI(MultipartFile image, String description) {
+        try {
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+            headers.set("ngrok-skip-browser-warning", "true");  // ✅ déjà présent
+
+            MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+
+            ByteArrayResource imageResource = new ByteArrayResource(image.getBytes()) {
+                @Override
+                public String getFilename() {
+                    return image.getOriginalFilename() != null
+                            ? image.getOriginalFilename() : "offer.jpg";
+                }
+            };
+
+            body.add("image",       imageResource);
+            body.add("description", description);
+
+            HttpEntity<MultiValueMap<String, Object>> request = new HttpEntity<>(body, headers);
+
+            // ✅ Ajouter timeout explicite
+            RestTemplate restTemplateWithTimeout = new RestTemplate();
+            restTemplateWithTimeout.setRequestFactory(
+                    new SimpleClientHttpRequestFactory() {{
+                        setConnectTimeout(15000);
+                        setReadTimeout(15000);
+                    }}
+            );
+
+            ResponseEntity<Map> response = restTemplateWithTimeout.postForEntity(
+                    aiValidationUrl, request, Map.class
+            );
+
+            if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
+                Map<String, Object> result  = response.getBody();
+                Boolean             isValid = (Boolean) result.get("is_valid");
+                Double              score   = ((Number) result.get("similarity_score")).doubleValue();
+                log.info("🤖 AI validation: score={}, valid={}", score, isValid);
+                return Boolean.TRUE.equals(isValid);
+            }
+
+            log.warn("⚠️ AI validation returned unexpected response, allowing image.");
+            return true;
+
+        } catch (Exception e) {
+            log.warn("⚠️ AI validation failed: {}", e.getMessage());
+            throw new IllegalStateException(
+                    "Image validation service unavailable. Please try again."
+            );
+        }
     }
 
     // ──────────────────────────────────────────────
@@ -225,7 +304,19 @@ public class OfferService {
             }
         }
 
+        // ✅ Validation IA si nouvelle image uploadée
         if (image != null && !image.isEmpty()) {
+            String description = (dto.getTitle()       != null ? dto.getTitle()       : offer.getTitle()) + " "
+                    + (dto.getDescription() != null ? dto.getDescription() : offer.getDescription());
+
+            boolean isImageValid = validateImageWithAI(image, description);
+            if (!isImageValid) {
+                throw new IllegalArgumentException(
+                        "The uploaded image does not match the offer description. " +
+                                "Please upload a relevant food image."
+                );
+            }
+
             if (offer.getImageUrl() != null)
                 cloudinaryService.deleteImage(offer.getImageUrl());
             offer.setImageUrl(cloudinaryService.uploadImage(image));
@@ -270,7 +361,6 @@ public class OfferService {
     public void expireOverdueOffers() {
         LocalDateTime now = LocalDateTime.now();
 
-        // Récupérer toutes les offres ACTIVE dont pickupEndTime est dépassé
         List<Offer> toExpire = offerRepository.findExpiredOffers(OfferStatus.ACTIVE, now);
 
         if (toExpire.isEmpty()) {
@@ -287,12 +377,11 @@ public class OfferService {
         });
 
         offerRepository.saveAll(toExpire);
-
         log.info("✅ {} offer(s) successfully marked as EXPIRED.", toExpire.size());
     }
 
     // ──────────────────────────────────────────────
-    // HELPER — Build paginated response
+    // HELPER
     // ──────────────────────────────────────────────
 
     private OfferPageResponseDTO buildPageResponse(Page<Offer> page) {
@@ -328,7 +417,6 @@ public class OfferService {
     }
 
     private OfferResponseDTO mapToResponseDTO(Offer offer) {
-        // ✅ Récupérer les items liés à cette offre
         List<OfferItemResponseDTO> items = offerItemRepository.findByOfferId(offer.getId())
                 .stream()
                 .map(item -> OfferItemResponseDTO.builder()
@@ -338,6 +426,7 @@ public class OfferService {
                         .offerId(offer.getId())
                         .build())
                 .collect(Collectors.toList());
+
         return OfferResponseDTO.builder()
                 .id(offer.getId())
                 .title(offer.getTitle())
