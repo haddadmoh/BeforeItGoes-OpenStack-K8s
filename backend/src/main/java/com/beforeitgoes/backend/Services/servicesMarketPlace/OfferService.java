@@ -27,6 +27,9 @@ import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -47,6 +50,10 @@ public class OfferService {
     @Value("${ai.validation.url:http://localhost:8000/validate-image}")
     private String aiValidationUrl;
 
+    // ✅ AJOUT — ResNet50 classifier URL
+    @Value("${ai.classifier.url:http://localhost:8001/classify}")
+    private String aiClassifierUrl;
+
     // ──────────────────────────────────────────────
     // CREATE
     // ──────────────────────────────────────────────
@@ -66,7 +73,15 @@ public class OfferService {
         if (image == null || image.isEmpty())
             throw new IllegalArgumentException("Offer image is required.");
 
-        // ✅ Validation IA — vérifier que l'image correspond à la description
+        // ✅ AJOUT Step 1 — ResNet50 : image food ou non ?
+        if (!isImageFood(image)) {
+            throw new IllegalArgumentException(
+                    "The uploaded image is not food-related. " +
+                            "Please upload a relevant food image."
+            );
+        }
+
+        // ✅ Step 2 — CLIP : vérifier que l'image correspond à la description
         String description = dto.getTitle() + " " + dto.getDescription();
         boolean isImageValid = validateImageWithAI(image, description);
         if (!isImageValid) {
@@ -95,36 +110,84 @@ public class OfferService {
     }
 
     // ──────────────────────────────────────────────
-    // ✅ VALIDATION IMAGE IA
+    // ✅ AJOUT — ResNet50 : Classification food/non-food
+    // ──────────────────────────────────────────────
+
+    private boolean isImageFood(MultipartFile image) {
+        try {
+            byte[] compressed = compressImage(image);
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+            headers.set("ngrok-skip-browser-warning", "true");
+
+            ByteArrayResource res = new ByteArrayResource(compressed) {
+                @Override
+                public String getFilename() { return "offer.jpg"; }
+            };
+
+            MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+            body.add("image", res);
+
+            HttpEntity<MultiValueMap<String, Object>> request = new HttpEntity<>(body, headers);
+
+            RestTemplate rt = new RestTemplate();
+            rt.setRequestFactory(new SimpleClientHttpRequestFactory() {{
+                setConnectTimeout(15000);
+                setReadTimeout(15000);
+            }});
+
+            ResponseEntity<Map> response = rt.postForEntity(
+                    aiClassifierUrl, request, Map.class
+            );
+
+            if (response.getStatusCode() == HttpStatus.OK
+                    && response.getBody() != null) {
+                Boolean isFood = (Boolean) response.getBody().get("is_food");
+                Double  conf   = ((Number) response.getBody()
+                        .get("confidence")).doubleValue();
+                log.info("🧠 ResNet50: is_food={}, confidence={}", isFood, conf);
+                return Boolean.TRUE.equals(isFood);
+            }
+
+            log.warn("⚠️ ResNet50 returned unexpected response → blocking.");
+            return false;
+
+        } catch (Exception e) {
+            log.warn("⚠️ ResNet50 classifier failed: {}", e.getMessage());
+            return false;
+        }
+    }
+
+    // ──────────────────────────────────────────────
+    // ✅ VALIDATION IMAGE IA (CLIP)
     // ──────────────────────────────────────────────
 
     private boolean validateImageWithAI(MultipartFile image, String description) {
         try {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.MULTIPART_FORM_DATA);
-            headers.set("ngrok-skip-browser-warning", "true");  // ✅ déjà présent
+            headers.set("ngrok-skip-browser-warning", "true");
 
-            MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+            // ✅ Compresser l'image avant d'envoyer
+            byte[] compressedBytes = compressImage(image);
 
-            ByteArrayResource imageResource = new ByteArrayResource(image.getBytes()) {
+            ByteArrayResource imageResource = new ByteArrayResource(compressedBytes) {
                 @Override
-                public String getFilename() {
-                    return image.getOriginalFilename() != null
-                            ? image.getOriginalFilename() : "offer.jpg";
-                }
+                public String getFilename() { return "offer.jpg"; }
             };
 
+            MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
             body.add("image",       imageResource);
             body.add("description", description);
 
             HttpEntity<MultiValueMap<String, Object>> request = new HttpEntity<>(body, headers);
 
-            // ✅ Ajouter timeout explicite
             RestTemplate restTemplateWithTimeout = new RestTemplate();
             restTemplateWithTimeout.setRequestFactory(
                     new SimpleClientHttpRequestFactory() {{
-                        setConnectTimeout(15000);
-                        setReadTimeout(15000);
+                        setConnectTimeout(20000);
+                        setReadTimeout(20000);
                     }}
             );
 
@@ -140,15 +203,35 @@ public class OfferService {
                 return Boolean.TRUE.equals(isValid);
             }
 
-            log.warn("⚠️ AI validation returned unexpected response, allowing image.");
-            return true;
+            log.warn("⚠️ AI validation returned unexpected response → blocking.");
+            return false;
 
         } catch (Exception e) {
             log.warn("⚠️ AI validation failed: {}", e.getMessage());
-            throw new IllegalStateException(
-                    "Image validation service unavailable. Please try again."
-            );
+            return false;
         }
+    }
+
+    // ✅ Compresser l'image en JPEG 224x224 max 100KB
+    private byte[] compressImage(MultipartFile image) throws Exception {
+        BufferedImage original = ImageIO.read(image.getInputStream());
+
+        // Redimensionner à 224x224
+        java.awt.image.BufferedImage resized = new java.awt.image.BufferedImage(224, 224,
+                java.awt.image.BufferedImage.TYPE_INT_RGB);
+        resized.getGraphics().drawImage(
+                original.getScaledInstance(224, 224, java.awt.Image.SCALE_SMOOTH),
+                0, 0, null
+        );
+
+        // Convertir en JPEG compressé
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        ImageIO.write(resized, "jpg", baos);
+
+        log.info("🖼️ Image compressed: {} bytes → {} bytes",
+                image.getSize(), baos.size());
+
+        return baos.toByteArray();
     }
 
     // ──────────────────────────────────────────────
@@ -306,6 +389,16 @@ public class OfferService {
 
         // ✅ Validation IA si nouvelle image uploadée
         if (image != null && !image.isEmpty()) {
+
+            // ✅ AJOUT Step 1 — ResNet50
+            if (!isImageFood(image)) {
+                throw new IllegalArgumentException(
+                        "The uploaded image is not food-related. " +
+                                "Please upload a relevant food image."
+                );
+            }
+
+            // ✅ Step 2 — CLIP
             String description = (dto.getTitle()       != null ? dto.getTitle()       : offer.getTitle()) + " "
                     + (dto.getDescription() != null ? dto.getDescription() : offer.getDescription());
 
