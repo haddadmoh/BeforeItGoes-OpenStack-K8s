@@ -105,6 +105,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'favorites',
+        loadComponent: () =>
+          import('./pages/marketPlace/favorites/favorites.component').then(
+            (m) => m.FavoritesComponent,
+          ),
+      },
+      {
         path: '**',
         redirectTo: 'home',
       },

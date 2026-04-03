@@ -21,6 +21,7 @@ import { OfferResponseDTO, OfferPageResponseDTO } from '../models/offer.model';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
 import { EditOfferDialogComponent } from '../edit-offer-dialog/edit-offer-dialog.component';
 import { AuthService } from '../../../../core/services/auth.service';
+import { FavoritesService } from '../services/favorites.service'; // ✅ AJOUT
 
 @Component({
   selector: 'app-offers-list',
@@ -74,6 +75,7 @@ export class OffersListComponent implements OnInit, OnDestroy {
   constructor(
     private offerService: OfferService,
     private authService: AuthService,
+    public favoritesService: FavoritesService, // ✅ AJOUT — public pour le template
     private router: Router,
     private cdr: ChangeDetectorRef,
     @Inject(Overlay) private overlay: Overlay,
@@ -106,9 +108,13 @@ export class OffersListComponent implements OnInit, OnDestroy {
   }
 
   // ── Lifecycle ───────────────────────────────────────────
-
   ngOnInit(): void {
-    // ✅ Reload on navigation (back from details)
+    // ✅ Charger les favoris si CLIENT
+    if (this.isClient) {
+      this.favoritesService.loadMyFavorites().subscribe();
+    }
+
+    // ✅ Reload on navigation
     this.subs.add(
       this.router.events
         .pipe(filter((e) => e instanceof NavigationEnd))
@@ -133,7 +139,6 @@ export class OffersListComponent implements OnInit, OnDestroy {
   }
 
   // ── Reset page et charger ───────────────────────────────
-
   resetAndLoad(): void {
     this.currentPage = 0;
     if (this.paginator) this.paginator.firstPage();
@@ -141,7 +146,6 @@ export class OffersListComponent implements OnInit, OnDestroy {
   }
 
   // ── Load — selon le rôle ────────────────────────────────
-
   loadOffers(): void {
     this.isLoading = true;
     this.hasError = false;
@@ -180,8 +184,33 @@ export class OffersListComponent implements OnInit, OnDestroy {
     this.loadOffers();
   }
 
-  // ── Edit dialog (VENDOR) ────────────────────────────────
+  // ── ✅ Toggle Favorite (CLIENT uniquement) ──────────────
+  onToggleFavorite(event: Event, offerId: number): void {
+    event.stopPropagation(); // empêche la navigation vers le détail
 
+    this.favoritesService.toggleFavorite(offerId).subscribe({
+      next: () => {
+        const isFav = this.favoritesService.isFavorite(offerId);
+        this.snackBar.open(isFav ? '❤️ Added to favorites' : '🤍 Removed from favorites', 'Close', {
+          duration: 2000,
+          panelClass: isFav ? ['snack-success'] : [],
+          horizontalPosition: 'right',
+          verticalPosition: 'top',
+        });
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.snackBar.open(err?.error?.message || '❌ Error updating favorites', 'Close', {
+          duration: 3000,
+          panelClass: ['snack-error'],
+          horizontalPosition: 'right',
+          verticalPosition: 'top',
+        });
+      },
+    });
+  }
+
+  // ── Edit dialog (VENDOR) ────────────────────────────────
   openEditDialog(offer: OfferResponseDTO): void {
     const ref = this.dialog.open(EditOfferDialogComponent, {
       width: '680px',
@@ -202,7 +231,6 @@ export class OffersListComponent implements OnInit, OnDestroy {
   }
 
   // ── Delete (VENDOR) ─────────────────────────────────────
-
   confirmDelete(offer: OfferResponseDTO): void {
     const ref = this.dialog.open(ConfirmDialogComponent, {
       width: '420px',
@@ -243,9 +271,12 @@ export class OffersListComponent implements OnInit, OnDestroy {
   }
 
   // ── Helpers ─────────────────────────────────────────────
-
   getDiscount(offer: OfferResponseDTO): number {
     return Math.round(((offer.originalPrice - offer.discountedPrice) / offer.originalPrice) * 100);
+  }
+
+  formatTnd(value: number): string {
+    return `${value.toFixed(3)}TND`;
   }
 
   getStatusLabel(status: string): string {

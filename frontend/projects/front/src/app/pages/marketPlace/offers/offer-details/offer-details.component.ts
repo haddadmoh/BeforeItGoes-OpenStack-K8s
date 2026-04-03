@@ -34,27 +34,30 @@ import { AuthService } from '../../../../core/services/auth.service';
   styleUrls: ['./offer-details.component.scss'],
 })
 export class OfferDetailsComponent implements OnInit {
-
-  offer:     OfferResponseDTO | null = null;
-  isLoading  = true;
-  hasError   = false;
+  offer: OfferResponseDTO | null = null;
+  isLoading = true;
+  hasError = false;
 
   // ✅ Tab actif : 'info' | 'items'
   activeTab: 'info' | 'items' = 'info';
 
   constructor(
-    private route:        ActivatedRoute,
-    private router:       Router,
+    private route: ActivatedRoute,
+    private router: Router,
     private offerService: OfferService,
-    private authService:  AuthService,
-    private cdr:          ChangeDetectorRef,
-    @Inject(MatDialog)   private dialog:   MatDialog,
+    private authService: AuthService,
+    private cdr: ChangeDetectorRef,
+    @Inject(MatDialog) private dialog: MatDialog,
     @Inject(MatSnackBar) private snackBar: MatSnackBar,
   ) {}
 
   // ── Role getters ────────────────────────────────────────
-  get isVendor(): boolean { return this.authService.currentRole() === 'VENDOR'; }
-  get isClient(): boolean { return this.authService.currentRole() === 'CLIENT'; }
+  get isVendor(): boolean {
+    return this.authService.currentRole() === 'VENDOR';
+  }
+  get isClient(): boolean {
+    return this.authService.currentRole() === 'CLIENT';
+  }
 
   // ── Lifecycle ───────────────────────────────────────────
 
@@ -71,18 +74,18 @@ export class OfferDetailsComponent implements OnInit {
 
   private loadOffer(id: number): void {
     this.isLoading = true;
-    this.hasError  = false;
+    this.hasError = false;
     this.cdr.detectChanges();
 
     this.offerService.getOfferById(id).subscribe({
-      next: offer => {
-        this.offer     = { ...offer };
+      next: (offer) => {
+        this.offer = { ...offer };
         this.isLoading = false;
         // ✅ setTimeout force Angular à re-rendre après le chargement
         setTimeout(() => this.cdr.detectChanges(), 0);
       },
-      error: err => {
-        this.hasError  = true;
+      error: (err) => {
+        this.hasError = true;
         this.isLoading = false;
         this.cdr.detectChanges();
         console.error(err);
@@ -107,21 +110,25 @@ export class OfferDetailsComponent implements OnInit {
     );
   }
 
+  formatTnd(value: number): string {
+    return `${value.toFixed(3)}TND`;
+  }
+
   getStatusLabel(status: string): string {
     const map: Record<string, string> = {
-      ACTIVE:   'Active',
+      ACTIVE: 'Active',
       SOLD_OUT: 'Sold Out',
-      EXPIRED:  'Expired',
+      EXPIRED: 'Expired',
     };
     return map[status] ?? status;
   }
 
   getCategoryIcon(category: string): string {
     const map: Record<string, string> = {
-      BAKERY:            'bakery_dining',
-      PASTRY:            'cake',
-      RESTAURANT:        'restaurant',
-      SUPERMARKET:       'local_grocery_store',
+      BAKERY: 'bakery_dining',
+      PASTRY: 'cake',
+      RESTAURANT: 'restaurant',
+      SUPERMARKET: 'local_grocery_store',
       FRUITS_VEGETABLES: 'eco',
     };
     return map[category] ?? 'category';
@@ -130,8 +137,11 @@ export class OfferDetailsComponent implements OnInit {
   formatDate(dt: string): string {
     if (!dt) return '—';
     return new Date(dt).toLocaleString('fr-FR', {
-      day: '2-digit', month: 'long', year: 'numeric',
-      hour: '2-digit', minute: '2-digit',
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
       timeZone: 'Africa/Tunis',
     });
   }
@@ -139,7 +149,9 @@ export class OfferDetailsComponent implements OnInit {
   formatDateShort(dt: string): string {
     if (!dt) return '—';
     return new Date(dt).toLocaleDateString('fr-FR', {
-      day: '2-digit', month: 'short', year: 'numeric',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
       timeZone: 'Africa/Tunis',
     });
   }
@@ -150,9 +162,12 @@ export class OfferDetailsComponent implements OnInit {
     if (!this.offer) return;
 
     const ref = this.dialog.open(EditOfferDialogComponent, {
-      width: '680px', maxWidth: '95vw', maxHeight: '90vh',
+      width: '680px',
+      maxWidth: '95vw',
+      maxHeight: '90vh',
       panelClass: 'edit-offer-dialog-panel',
-      data: this.offer, autoFocus: false,
+      data: this.offer,
+      autoFocus: false,
     });
 
     ref.afterClosed().subscribe((updated: OfferResponseDTO | null) => {
@@ -160,8 +175,10 @@ export class OfferDetailsComponent implements OnInit {
         this.offer = { ...updated };
         this.cdr.detectChanges();
         this.snackBar.open('✅ Offer updated successfully!', 'Close', {
-          duration: 4000, panelClass: ['snack-success'],
-          horizontalPosition: 'right', verticalPosition: 'top',
+          duration: 4000,
+          panelClass: ['snack-success'],
+          horizontalPosition: 'right',
+          verticalPosition: 'top',
         });
       }
     });
@@ -175,14 +192,14 @@ export class OfferDetailsComponent implements OnInit {
     const ref = this.dialog.open(ConfirmDialogComponent, {
       width: '420px',
       data: {
-        title:        'Delete Offer',
-        message:      `Are you sure you want to delete "<strong>${this.offer.title}</strong>"? This action cannot be undone.`,
+        title: 'Delete Offer',
+        message: `Are you sure you want to delete "<strong>${this.offer.title}</strong>"? This action cannot be undone.`,
         confirmLabel: 'Delete',
-        cancelLabel:  'Cancel',
+        cancelLabel: 'Cancel',
       },
     });
 
-    ref.afterClosed().subscribe(confirmed => {
+    ref.afterClosed().subscribe((confirmed) => {
       if (confirmed) this.deleteOffer();
     });
   }
@@ -193,15 +210,19 @@ export class OfferDetailsComponent implements OnInit {
     this.offerService.deleteOffer(this.offer.id).subscribe({
       next: () => {
         this.snackBar.open('✅ Offer deleted successfully.', 'Close', {
-          duration: 4000, panelClass: ['snack-success'],
-          horizontalPosition: 'right', verticalPosition: 'top',
+          duration: 4000,
+          panelClass: ['snack-success'],
+          horizontalPosition: 'right',
+          verticalPosition: 'top',
         });
         this.router.navigate(['/offers']);
       },
       error: () => {
         this.snackBar.open('❌ Error deleting offer. Please try again.', 'Close', {
-          duration: 4000, panelClass: ['snack-error'],
-          horizontalPosition: 'right', verticalPosition: 'top',
+          duration: 4000,
+          panelClass: ['snack-error'],
+          horizontalPosition: 'right',
+          verticalPosition: 'top',
         });
       },
     });

@@ -234,8 +234,8 @@
                     Pricing
                   </div>
                   <div class="pricing-wrap">
-                    <span class="price-discounted">€{{ offer.discountedPrice.toFixed(2) }}</span>
-                    <span class="price-original">€{{ offer.originalPrice.toFixed(2) }}</span>
+                    <span class="price-discounted">{{ formatTnd(offer.discountedPrice) }}</span>
+                    <span class="price-original">{{ formatTnd(offer.originalPrice) }}</span>
                     <span class="price-badge">-{{ getDiscount() }}% OFF</span>
                   </div>
                 </div>
