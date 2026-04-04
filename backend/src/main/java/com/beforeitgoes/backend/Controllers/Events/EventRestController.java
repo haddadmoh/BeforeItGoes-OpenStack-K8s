@@ -3,10 +3,12 @@ package com.beforeitgoes.backend.Controllers.Events;
 import com.beforeitgoes.backend.Entities.Events.Event;
 import com.beforeitgoes.backend.Services.Events.Implement.EventServicesImpl;
 import com.beforeitgoes.backend.dto.Events.EventRequestDto;
+import com.beforeitgoes.backend.dto.Events.EventResponseDto;
 import lombok.AllArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
 
 @RestController
@@ -17,33 +19,37 @@ public class EventRestController {
     private final EventServicesImpl eventService;
 
     @PostMapping("/addEvent")
-    Event addEvent(@RequestBody EventRequestDto dto,
-                   @AuthenticationPrincipal UserDetails userDetails) {
-        return eventService.ajouterEvent(dto, userDetails.getUsername());
+    public EventResponseDto addEvent(@RequestBody EventRequestDto dto,
+                                     @AuthenticationPrincipal UserDetails userDetails) {
+        Event event = eventService.ajouterEvent(dto, userDetails.getUsername());
+        return new EventResponseDto(event);
     }
 
     @GetMapping("/getEvents")
-    List<Event> getEvents() {
-        return eventService.afficherEvents();
+    public List<EventResponseDto> getEvents() {
+        return eventService.afficherEvents()
+                .stream()
+                .map(EventResponseDto::new)
+                .toList();
     }
 
     @GetMapping("/getEventById/{idE}")
-    Event getEventById(@PathVariable("idE") long id) {
-        return eventService.afficherEventSelonId(id);
+    public EventResponseDto getEventById(@PathVariable("idE") long id) {
+        return new EventResponseDto(eventService.afficherEventSelonId(id));
     }
 
     @PutMapping("/updateEvent")
-    Event updateEvent(@RequestBody Event event) {
-        return eventService.modifierEvent(event);
+    public EventResponseDto updateEvent(@RequestBody Event event) {
+        return new EventResponseDto(eventService.modifierEvent(event));
     }
 
     @DeleteMapping("/deleteEventById/{idE}")
-    void deleteEventById(@PathVariable("idE") long id) {
+    public void deleteEventById(@PathVariable("idE") long id) {
         eventService.supprimerEvent(id);
     }
 
     @PutMapping("/cancelEvent/{idE}")
-    Event cancelEvent(@PathVariable("idE") long id) {
-        return eventService.annulerEvent(id);
+    public EventResponseDto cancelEvent(@PathVariable("idE") long id) {
+        return new EventResponseDto(eventService.annulerEvent(id));
     }
 }

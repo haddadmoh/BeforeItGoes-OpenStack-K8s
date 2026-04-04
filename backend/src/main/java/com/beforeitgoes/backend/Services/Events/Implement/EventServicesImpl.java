@@ -56,8 +56,43 @@ public class EventServicesImpl implements IEventServices {
     }
 
     @Override
-    public Event modifierEvent(Event event) {
-        return eventRepository.save(event);
+    public Event modifierEvent(Event incoming) {
+        Event existing = eventRepository.findById(incoming.getId())
+                .orElseThrow(() -> new RuntimeException("Event not found: " + incoming.getId()));
+
+        // Only update editable fields — organizer, status, createdAt, availableSpots are preserved
+        existing.setTitle(incoming.getTitle());
+        existing.setDescription(incoming.getDescription());
+        existing.setLocation(incoming.getLocation());
+        existing.setLatitude(incoming.getLatitude());
+        existing.setLongitude(incoming.getLongitude());
+        existing.setLocationLabel(incoming.getLocationLabel());
+        existing.setStartDate(incoming.getStartDate());
+        existing.setEndDate(incoming.getEndDate());
+        existing.setCategory(incoming.getCategory());
+
+        // Only update maxParticipants if it changed, and adjust availableSpots accordingly
+        if (incoming.getMaxParticipants() != null &&
+                !incoming.getMaxParticipants().equals(existing.getMaxParticipants())) {
+
+            int oldMax      = existing.getMaxParticipants() != null ? existing.getMaxParticipants() : 0;
+            int oldSpots    = existing.getAvailableSpots()  != null ? existing.getAvailableSpots()  : 0;
+            int registered  = oldMax - oldSpots;
+            int newSpots    = incoming.getMaxParticipants() - registered;
+
+            existing.setMaxParticipants(incoming.getMaxParticipants());
+            existing.setAvailableSpots(Math.max(newSpots, 0));
+
+            // Re-evaluate FULL status
+            if (newSpots <= 0 && existing.getStatus() != EventStatus.CANCELLED
+                    && existing.getStatus() != EventStatus.FINISHED) {
+                existing.setStatus(EventStatus.FULL);
+            } else if (newSpots > 0 && existing.getStatus() == EventStatus.FULL) {
+                existing.setStatus(EventStatus.UPCOMING);
+            }
+        }
+
+        return eventRepository.save(existing);
     }
 
     @Override

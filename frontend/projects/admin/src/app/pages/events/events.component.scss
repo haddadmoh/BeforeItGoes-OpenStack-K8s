@@ -2,7 +2,7 @@
   display: block;
 }
 
-// ── Card base ──────────────────────────────────────────────
+// ── Card ──────────────────────────────────────────────────
 .event-card {
   border-radius: 12px;
   overflow: hidden;
@@ -13,13 +13,16 @@
     transform: translateY(-3px);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.10);
   }
+
+  &--cancelled {
+    opacity: 0.7;
+    filter: grayscale(30%);
+  }
 }
 
-// ── Status colour bar at top of card ──────────────────────
+// ── Status bar ────────────────────────────────────────────
 .event-card__bar {
   height: 5px;
-  width: 100%;
-
   &.bar--upcoming  { background: var(--bs-primary); }
   &.bar--ongoing   { background: var(--bs-success); }
   &.bar--finished  { background: var(--bs-secondary); }
@@ -27,7 +30,7 @@
   &.bar--full      { background: var(--bs-warning); }
 }
 
-// ── Category icon bubble ───────────────────────────────────
+// ── Category icon ─────────────────────────────────────────
 .event-card__icon-wrap {
   width: 42px;
   height: 42px;
@@ -38,13 +41,10 @@
   justify-content: center;
   flex-shrink: 0;
 
-  i {
-    font-size: 1.4rem;
-    color: var(--bs-primary);
-  }
+  i { font-size: 1.4rem; color: var(--bs-primary); }
 }
 
-// ── Title ──────────────────────────────────────────────────
+// ── Title / desc ─────────────────────────────────────────
 .event-card__title {
   font-size: 1rem;
   font-weight: 600;
@@ -53,7 +53,6 @@
   text-overflow: ellipsis;
 }
 
-// ── Description ───────────────────────────────────────────
 .event-card__desc {
   font-size: 0.82rem;
   display: -webkit-box;
@@ -89,4 +88,27 @@
       text-overflow: ellipsis;
     }
   }
+}
+
+// ── Clickable location ────────────────────────────────────
+.event-card__location-btn {
+  font-size: 0.82rem;
+  color: var(--bs-secondary-color, #6c757d);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+
+  &:hover {
+    color: var(--bs-primary);
+    text-decoration: underline;
+  }
+}
+
+// ── Map modal ─────────────────────────────────────────────
+.modal-map {
+  width: 100%;
+  height: 420px;
+  z-index: 0;
 }
