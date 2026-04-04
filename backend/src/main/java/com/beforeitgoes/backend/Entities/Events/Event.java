@@ -32,6 +32,10 @@ public class Event {
     @Column(nullable = false)
     private String location;
 
+    private Double latitude;
+    private Double longitude;
+    private String locationLabel;
+
     @Column(nullable = false)
     private LocalDateTime startDate;
 
@@ -51,6 +55,8 @@ public class Event {
 
     private LocalDateTime updatedAt;
 
+    private Integer availableSpots; // null = unlimited
+
     // ─── Relationships ─────────────────────────────────────
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -68,6 +74,12 @@ public class Event {
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
+        this.status = EventStatus.UPCOMING;
+
+        // initialize availableSpots from maxParticipants
+        if (this.maxParticipants != null) {
+            this.availableSpots = this.maxParticipants;
+        }
     }
 
     @PreUpdate

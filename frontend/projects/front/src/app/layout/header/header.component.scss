@@ -39,6 +39,9 @@
   top: 0;
   width: 100%;
   z-index: 999;
+  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-font-smoothing: antialiased;
 }
 
 .front-mobile-toggle {

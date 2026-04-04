@@ -79,8 +79,6 @@ export class HeaderComponent implements AfterViewInit {
         if (!this.isSticky) {
           this.ngZone.run(() => this.updateHeaderHeight(headerElement));
         }
-
-        this.ngZone.run(() => this.updateStickyState(headerElement));
       });
 
       resizeObserver.observe(headerElement);
@@ -90,9 +88,17 @@ export class HeaderComponent implements AfterViewInit {
 
   private bindStickyScroll(headerElement: HTMLElement): void {
     this.ngZone.runOutsideAngular(() => {
-      fromEvent(window, 'scroll')
-        .pipe(auditTime(16), takeUntilDestroyed(this.destroyRef))
-        .subscribe(() => this.ngZone.run(() => this.updateStickyState(headerElement)));
+      let lastScrollY = 0;
+      const checkScroll = () => {
+        const currentScrollY = window.scrollY;
+        if (Math.abs(currentScrollY - lastScrollY) > 50) {
+          lastScrollY = currentScrollY;
+          this.ngZone.run(() => this.updateStickyState(headerElement));
+        }
+      };
+
+      window.addEventListener('scroll', checkScroll, { passive: true });
+      this.destroyRef.onDestroy(() => window.removeEventListener('scroll', checkScroll));
     });
   }
 
@@ -108,7 +114,7 @@ export class HeaderComponent implements AfterViewInit {
     }
 
     this.isSticky = shouldStick;
-
+    
     if (!shouldStick) {
       this.updateHeaderHeight(headerElement);
     }

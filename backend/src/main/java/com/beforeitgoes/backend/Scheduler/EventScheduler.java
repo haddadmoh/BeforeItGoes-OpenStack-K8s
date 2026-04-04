@@ -18,7 +18,7 @@ public class EventScheduler {
 
     private final EventRepository eventRepository;
 
-    @Scheduled(fixedRate = 60000) // runs every 60 seconds
+    @Scheduled(fixedRate = 60000)
     public void updateEventStatuses() {
         LocalDateTime now = LocalDateTime.now();
         List<Event> events = eventRepository.findAll();
@@ -28,6 +28,12 @@ public class EventScheduler {
 
             // never touch cancelled events
             if (event.getStatus() == EventStatus.CANCELLED) {
+                continue;
+            }
+
+            // FULL event that hasn't started yet → keep it FULL, skip
+            if (event.getStatus() == EventStatus.FULL
+                    && now.isBefore(event.getStartDate())) {
                 continue;
             }
 

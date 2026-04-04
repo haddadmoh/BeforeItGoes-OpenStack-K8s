@@ -37,4 +37,9 @@ public class EventParticipationRestController {
     void deleteParticipationById(@PathVariable("idP") long id) {
         eventParticipationService.supprimerParticipation(id);
     }
+
+    @PutMapping("/cancelParticipation/{idP}")
+    EventParticipation cancelParticipation(@PathVariable("idP") long id) {
+        return eventParticipationService.annulerParticipation(id);
+    }
 }

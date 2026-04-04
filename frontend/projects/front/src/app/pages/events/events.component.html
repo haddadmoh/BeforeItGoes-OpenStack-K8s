@@ -1,0 +1,135 @@
+<!-- Page Title -->
+<section
+  class="ltn__breadcrumb-area ltn__breadcrumb-area-4 ltn__breadcrumb-color-white text-left bg-image"
+  style="background-image: url('img/bg/8.jpg')"
+>
+  <div class="container">
+    <div class="row">
+      <div class="col-lg-12">
+        <div class="ltn__breadcrumb-inner">
+          <h1 class="page-title">Community Events</h1>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Filters -->
+<div class="ltn__product-area pt-60 pb-20">
+  <div class="container">
+    <div class="row">
+      <div class="col-lg-12">
+        <div class="events-filter-bar">
+
+          <div class="filter-group">
+            <label>Status</label>
+            <div class="filter-buttons">
+              <button
+                *ngFor="let s of statuses"
+                [class.active]="selectedStatus === s"
+                (click)="onStatusChange(s)"
+                class="filter-btn">
+                {{ s }}
+              </button>
+            </div>
+          </div>
+
+          <div class="filter-group mt-20">
+            <label>Category</label>
+            <div class="filter-buttons">
+              <button
+                *ngFor="let c of categories"
+                [class.active]="selectedCategory === c"
+                (click)="onCategoryChange(c)"
+                class="filter-btn">
+                {{ c }}
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Events Grid -->
+<div class="ltn__product-area pb-85">
+  <div class="container">
+
+    <!-- Loading -->
+    <div *ngIf="isLoading" class="text-center pt-50 pb-50">
+      <p>Loading events...</p>
+    </div>
+
+    <!-- Empty state -->
+    <div *ngIf="!isLoading && filteredEvents.length === 0" class="text-center pt-50 pb-50">
+      <h4>No events found.</h4>
+    </div>
+
+    <!-- Cards -->
+    <div *ngIf="!isLoading && filteredEvents.length > 0" class="row">
+      <div class="col-lg-4 col-sm-6" *ngFor="let event of filteredEvents">
+        <div class="ltn__product-item ltn__product-item-4 text-center event-card">
+
+          <!-- Status badge -->
+          <div class="event-status-badge" [ngClass]="getStatusClass(event.status)">
+            {{ event.status }}
+          </div>
+
+          <div class="product-info pt-20 pb-10 px-20">
+
+            <!-- Category tag -->
+            <span class="event-category-tag">{{ event.category }}</span>
+
+            <!-- Title -->
+            <h4 class="product-title mt-10">
+              <a routerLink="/events">{{ event.title }}</a>
+            </h4>
+
+            <!-- Description -->
+            <p class="event-description">{{ event.description }}</p>
+
+            <!-- Details -->
+            <ul class="event-meta-list">
+              <li>
+                <i class="fas fa-map-marker-alt"></i>
+                {{ event.location }}
+              </li>
+              <li>
+                <i class="fas fa-calendar-alt"></i>
+                {{ formatDate(event.startDate) }}
+              </li>
+              <li *ngIf="event.maxParticipants">
+                <i class="fas fa-users"></i>
+                Max {{ event.maxParticipants }} participants
+              </li>
+              <li>
+                <i class="fas fa-user"></i>
+                {{ event.organizer?.fullName }}
+              </li>
+            </ul>
+
+            <!-- Action button -->
+            <div class="btn-wrapper mt-20">
+              <button
+                *ngIf="event.status === 'UPCOMING' || event.status === 'ONGOING'"
+                class="theme-btn-1 btn btn-effect-1 btn-sm w-100"
+                (click)="onRegisterClick()">
+                Register
+              </button>
+              <button
+                *ngIf="event.status === 'FINISHED' || event.status === 'CANCELLED'"
+                class="btn btn-transparent btn-sm w-100"
+                disabled>
+                {{ event.status === 'FINISHED' ? 'Event Ended' : 'Cancelled' }}
+              </button>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

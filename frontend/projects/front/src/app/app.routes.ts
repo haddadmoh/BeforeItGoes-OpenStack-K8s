@@ -80,6 +80,13 @@ export const routes: Routes = [
         pathMatch: 'full',
         redirectTo: 'profile',
       },
+
+      {
+        path: 'events',
+        loadComponent: () =>
+          import('./pages/events/events.component').then((module) => module.EventsComponent),
+      },
+
       {
         path: '**',
         redirectTo: 'home',

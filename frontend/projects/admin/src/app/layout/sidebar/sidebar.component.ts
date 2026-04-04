@@ -22,6 +22,8 @@ export class SidebarComponent {
   readonly isDashboardActive = computed(() => this.currentUrl().startsWith('/admin/dashboard'));
   readonly isUsersActive = computed(() => this.currentUrl().startsWith('/admin/users'));
 
+  readonly isEventsActive = computed(() => this.currentUrl().startsWith('/admin/events'));
+
   constructor() {
     this.router.events
       .pipe(

@@ -2,7 +2,10 @@ package com.beforeitgoes.backend.Controllers.Events;
 
 import com.beforeitgoes.backend.Entities.Events.Event;
 import com.beforeitgoes.backend.Services.Events.Implement.EventServicesImpl;
+import com.beforeitgoes.backend.dto.Events.EventRequestDto;
 import lombok.AllArgsConstructor;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -14,8 +17,9 @@ public class EventRestController {
     private final EventServicesImpl eventService;
 
     @PostMapping("/addEvent")
-    Event addEvent(@RequestBody Event event) {
-        return eventService.ajouterEvent(event);
+    Event addEvent(@RequestBody EventRequestDto dto,
+                   @AuthenticationPrincipal UserDetails userDetails) {
+        return eventService.ajouterEvent(dto, userDetails.getUsername());
     }
 
     @GetMapping("/getEvents")

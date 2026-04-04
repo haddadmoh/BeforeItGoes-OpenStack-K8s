@@ -50,6 +50,27 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'events',
+        loadComponent: () =>
+          import('./pages/events/events.component').then(
+            (module) => module.EventsComponent,
+          ),
+      },
+      {
+        path: 'events/create',
+        loadComponent: () =>
+          import('./pages/events/event-form/event-form.component').then(
+            (module) => module.EventFormComponent,
+          ),
+      },
+      {
+        path: 'events/edit/:id',
+        loadComponent: () =>
+          import('./pages/events/event-form/event-form.component').then(
+            (module) => module.EventFormComponent,
+          ),
+      },
+      {
         path: '**',
         redirectTo: 'dashboard',
       },

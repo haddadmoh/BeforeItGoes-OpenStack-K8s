@@ -9,4 +9,5 @@ public interface IEventParticipationServices {
     EventParticipation afficherParticipationSelonId(long id);
     EventParticipation modifierParticipation(EventParticipation participation);
     void supprimerParticipation(long id);
+    EventParticipation annulerParticipation(long id);
 }

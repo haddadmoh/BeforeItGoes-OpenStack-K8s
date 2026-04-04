@@ -4,5 +4,6 @@ public enum EventStatus {
     UPCOMING,
     ONGOING,
     FINISHED,
-    CANCELLED
+    CANCELLED,
+    FULL
 }
