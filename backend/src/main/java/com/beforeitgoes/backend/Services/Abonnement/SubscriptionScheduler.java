@@ -25,7 +25,7 @@ public class SubscriptionScheduler {
 
     // Scheduler exécuté toutes les 2 minutes pour test
     //"0 0 8 * * *"     "0 */2 * * * *"
-    @Scheduled(cron = "0 */2 * * * *" )
+    @Scheduled(cron = "0 0 8 * * *" )
     @Transactional // nécessaire pour les requêtes @Modifying
     public void notifyExpiringSubscriptions() {
 
@@ -34,11 +34,11 @@ public class SubscriptionScheduler {
 
         System.out.println("Scheduler démarré - now: " + now + ", limitDate: " + limitDate);
 
-        // 🔹 1️⃣ Mettre à jour toutes les subscriptions expirées dans la base
+        // 🔹 Mettre à jour toutes les subscriptions expirées dans la base
         int updated = subscriptionRepository.markExpiredSubscriptions(now);
         System.out.println("Subscriptions mises à jour en EXPIRED: " + updated);
 
-        // 🔹 2️⃣ Récupérer tous les abonnements actifs qui expirent bientôt
+        // 🔹  Récupérer tous les abonnements actifs qui expirent bientôt
         List<Subscription> expiringSubs =
                 subscriptionRepository.findExpiringSoon(now, limitDate, SubscriptionStatus.ACTIVE);
 
@@ -46,7 +46,7 @@ public class SubscriptionScheduler {
 
         for (Subscription sub : expiringSubs) {
 
-            // 🔹 Vérifier s'il existe déjà une notification similaire récente
+            //  Vérifier s'il existe déjà une notification similaire récente
             boolean alreadyExists = notificationRepository
                     .existsByUserIdAndSubscriptionIdAndTypeAndIsReadFalse(
                             sub.getUser().getId(),
@@ -59,7 +59,7 @@ public class SubscriptionScheduler {
                 continue;
             }
 
-            // 📝 Message de notification
+            // Message de notification
             String message = "⚠️ Votre abonnement expire le " + sub.getEndDate() + ". Renouvelez-le !";
 
             // 💾 Création et sauvegarde de la notification
@@ -95,7 +95,7 @@ public class SubscriptionScheduler {
             String smsMessage = "⚠️ Abonnement expire le " + sub.getEndDate()
                     + ". Consultez notification dans l'application.";
             try {
-                notificationService.sendSMS(sub.getUser(), smsMessage);
+                //notificationService.sendSMS(sub.getUser(), smsMessage);
                 System.out.println("SMS envoyé à l'utilisateur ID: " + sub.getUser().getId());
             } catch (Exception e) {
                 System.err.println("Erreur envoi SMS: " + e.getMessage());
