@@ -16,7 +16,7 @@ import { CommonModule } from '@angular/common';
 import { FrontLayoutService } from '../../core/services/front-layout.service';
 import { AuthService } from '../../core/services/auth.service';
 
-const STICKY_THRESHOLD = 445;
+const STICKY_THRESHOLD = 150;
 
 @Component({
   selector: 'app-header',
@@ -86,21 +86,16 @@ export class HeaderComponent implements AfterViewInit {
     });
   }
 
-  private bindStickyScroll(headerElement: HTMLElement): void {
-    this.ngZone.runOutsideAngular(() => {
-      let lastScrollY = 0;
-      const checkScroll = () => {
-        const currentScrollY = window.scrollY;
-        if (Math.abs(currentScrollY - lastScrollY) > 50) {
-          lastScrollY = currentScrollY;
-          this.ngZone.run(() => this.updateStickyState(headerElement));
-        }
-      };
+private bindStickyScroll(headerElement: HTMLElement): void {
+  this.ngZone.runOutsideAngular(() => {
+    const checkScroll = () => {
+      this.ngZone.run(() => this.updateStickyState(headerElement));
+    };
 
-      window.addEventListener('scroll', checkScroll, { passive: true });
-      this.destroyRef.onDestroy(() => window.removeEventListener('scroll', checkScroll));
-    });
-  }
+    window.addEventListener('scroll', checkScroll, { passive: true });
+    this.destroyRef.onDestroy(() => window.removeEventListener('scroll', checkScroll));
+  });
+}
 
   private updateHeaderHeight(headerElement: HTMLElement): void {
     this.layoutService.setHeaderHeight(headerElement.offsetHeight);

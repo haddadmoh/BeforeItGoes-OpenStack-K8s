@@ -52,9 +52,9 @@
                 <li *ngIf="canAccessAdmin()">
                   <button type="button" class="header-action-button" (click)="openAdminPortal()">Admin Portal</button>
                 </li>
-                <li *ngIf="isAuthenticated()">
-                  <button type="button" class="header-action-button" (click)="logout()">Logout</button>
-                </li>
+              <li *ngIf="isAuthenticated()">
+                <a role="button" style="cursor:pointer" (click)="logout()">Logout</a>
+              </li>
                 <li class="special-link">
                   <a routerLink="/contact" routerLinkActive="active-link">GET A QUOTE</a>
                 </li>
