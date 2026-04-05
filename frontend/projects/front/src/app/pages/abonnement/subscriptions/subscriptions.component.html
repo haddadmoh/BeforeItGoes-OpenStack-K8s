@@ -8,8 +8,8 @@
   </div>
 </section>
 
-<div class="top-actions">
-  <button class="btn btn-primary" [routerLink]="['/subscription-history']">
+<div class="top-actions mb-4">
+  <button class="btn btn-primary me-2" [routerLink]="['/subscription-history']">
     📜 L'Historique des abonnements
   </button>
 
@@ -44,21 +44,51 @@
 
         <div class="product-info p-3">
 
-          <h2> {{ plan.name }}</h2>
-
+          <h2>{{ plan.name }}</h2>
           <p>{{ plan.description }}</p>
-          <h3>{{ plan.price }} TND</h3>
+
+          <!-- 🔥 PRIX AVEC PROMO -->
+          <div *ngIf="plan.activeOffer; else normalPrice">
+
+            <!-- Badge Promo -->
+            <div class="badge bg-danger mb-2">
+              🔥 Promo -{{ plan.activeOffer.discountPercentage }}%
+            </div>
+
+            <!-- Ancien prix barré -->
+            <h5 class="text-muted" style="text-decoration: line-through;">
+              {{ plan.price }} TND
+            </h5>
+
+            <!-- Nouveau prix -->
+            <h3 class="text-success fw-bold">
+              {{ getDiscountedPrice(plan) }} TND / mois
+            </h3>
+
+          </div>
+
+        <!-- Prix normal -->
+          <ng-template #normalPrice>
+            <h3>{{ plan.price }} TND / mois</h3>
+          </ng-template>
+
+          <!-- Prix annuel (calcul automatique avec promo si présente) -->
+          <p class="annual-price text-muted">
+            <!-- {{ getAnnualPrice(plan) }} TND / an -->
+          </p>
+
           <p>{{ plan.durationInDays }} jours</p>
+
           <p class="text-muted" *ngIf="plan.subscribersCount !== undefined">
-                  👥 {{ plan.subscribersCount }} abonnés
-                </p>
+            👥 {{ plan.subscribersCount }} abonnés
+          </p>
 
           <!-- 🔹 Badge abonnement actif -->
           <div *ngIf="isCurrentPlan(plan)" class="badge bg-success mb-2">
             Votre abonnement actuel
           </div>
 
-          <!-- 🔹 Badge Best Seller (plan le plus populaire) -->
+          <!-- 🔹 Badge Best Seller -->
           <div *ngIf="i === 0" class="badge bg-warning text-dark mb-2">
             ⭐ Best Seller
           </div>

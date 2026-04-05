@@ -37,7 +37,7 @@ export class OffersListComponent implements OnInit {
         this.isLoading = false;
       },
       error: (err) => {
-        console.error('Erreur chargement offres :', err); 
+        console.error('Erreur chargement offres :', err);
         this.errorMessage = 'Impossible de charger les offres';
         this.isLoading = false;
       }
@@ -45,6 +45,7 @@ export class OffersListComponent implements OnInit {
 }
 
   deleteOffer(offer: OfferPlan): void {
+    console.log('CLICK DELETE 👉', offer);
     if (!window.confirm(`Supprimer l'offre "${offer.title}" ?`)) return;
 
     this.offerService.delete(offer.id!)

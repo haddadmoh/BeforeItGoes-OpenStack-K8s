@@ -47,7 +47,7 @@ public class SubscriptionPlan {
 
     @OneToMany(mappedBy = "subscriptionPlan",
             cascade = CascadeType.ALL,
-            fetch = FetchType.LAZY)
+            fetch = FetchType.EAGER)
     @JsonIgnore
     private Set<OfferPlan> offers; // <-- nouvelle propriété
 

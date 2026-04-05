@@ -88,29 +88,25 @@ public class SubscriptionPlanServiceImp implements ISubscriptionPlanServices{
                     int count = subscriptionRepository.countBySubscriptionPlanId(plan.getIdSubscriptionPlan());
                     // Chercher l’offre active si elle existe
                     Set<OfferPlan> offers = plan.getOffers() != null ? plan.getOffers() : Collections.emptySet();
+                    offers.forEach(o -> System.out.println("Plan " + plan.getName() + " -> Offre: " + o.getTitle()));
+
+                    LocalDateTime now = LocalDateTime.now();
                     OfferPlan activeOffer = offers.stream()
-                            .filter(offer -> offer.getStartDate().isBefore(LocalDateTime.now()) &&
-                                    offer.getEndDate().isAfter(LocalDateTime.now()))
-                            .findFirst()
+                            .filter(offer -> offer.getStartDate() != null && offer.getEndDate() != null)
+                            .filter(offer -> !now.isBefore(offer.getStartDate()) &&
+                                    !now.isAfter(offer.getEndDate()))
+                            .findFirst() // ⚠️ on garde ton comportement (pas max pour ne rien casser)
                             .orElse(null);
 
-                    com.beforeitgoes.backend.dto.SubscriptionPlan.OfferDto offerDto = null;
+                    OfferDto offerDto = null;
+
                     if (activeOffer != null) {
                         offerDto = new OfferDto(
                                 activeOffer.getTitle(),
                                 activeOffer.getDiscountPercentage(),
                                 activeOffer.getStartDate(),
                                 activeOffer.getEndDate(),
-                                new SubscriptionPlanDto(
-                                        plan.getIdSubscriptionPlan(),
-                                        plan.getName(),
-                                        plan.getDescription(),
-                                        plan.getPrice(),
-                                        plan.getDurationInDays(),
-                                        plan.getStatus(),
-                                        count,
-                                        null // Pas d’offre imbriquée ici
-                                        )
+                               null
                         );
                     }
                     return new SubscriptionPlanDto(

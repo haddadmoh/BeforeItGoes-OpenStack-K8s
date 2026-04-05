@@ -9,9 +9,15 @@ import { ChangeDetectorRef } from '@angular/core';
 export function futureDateValidator(): ValidatorFn {
   return (control: AbstractControl): ValidationErrors | null => {
     if (!control.value) return null;
+
     const inputDate = new Date(control.value);
-    const now = new Date();
-    return inputDate < now ? { pastDate: true } : null;
+    const today = new Date();
+
+    // 🔥 Supprimer l'heure (mettre à 00:00:00)
+    inputDate.setHours(0, 0, 0, 0);
+    today.setHours(0, 0, 0, 0);
+
+    return inputDate < today ? { pastDate: true } : null;
   };
 }
 

@@ -35,7 +35,6 @@ export class SubscriptionsComponent implements OnInit {
   // 🔹 Charger abonnement actif
   private loadActiveSubscription(): void {
     const user = this.authService.session();
-
     if (!user?.userId) {
       this.isLoadingSubscription = false;
       return;
@@ -53,12 +52,25 @@ export class SubscriptionsComponent implements OnInit {
     });
   }
 
-  // 🔥 IMPORTANT : utiliser WITH COUNT
+  // 🔥 Charger les plans avec l'offre active
   private loadPlans(): void {
     this.planService.getAllWithCount().subscribe({
       next: (data) => {
-        // Filtrer plans actifs
-        this.plans = data.filter(p => p.status === 'ACTIVE');
+        console.log("PLANS BACKEND 👉", data);
+
+        const now = new Date();
+
+        // Mapper les plans pour inclure l'offre active si elle existe
+        const mappedPlans: SubscriptionPlan[] = data.map(plan => {
+          // Les offres sont déjà sérialisées côté backend dans plan.activeOffer
+          // TS comprend que activeOffer est de type OfferDto | undefined
+          return {
+            ...plan
+          } as SubscriptionPlan;
+        });
+
+        // Filtrer les plans actifs
+        this.plans = mappedPlans.filter(p => p.status === 'ACTIVE');
 
         // 🔥 Tri par popularité (BEST SELLER)
         this.plans.sort((a, b) => (b.subscribersCount ?? 0) - (a.subscribersCount ?? 0));
@@ -118,6 +130,7 @@ export class SubscriptionsComponent implements OnInit {
     this.router.navigate(['/my-subscription']);
   }
 
+  // 🔹 Vérifier si l'abonnement actif expire bientôt
   isExpiringSoon(): boolean {
     if (!this.activeSubscription?.endDate) return false;
 
@@ -128,13 +141,24 @@ export class SubscriptionsComponent implements OnInit {
     return diffDays <= 3;
   }
 
+  // 🔹 Vérifier si c'est le plan courant
   isCurrentPlan(plan: SubscriptionPlan): boolean {
     if (!this.activeSubscription?.subscriptionPlan) return false;
-
     return this.activeSubscription.subscriptionPlan.idSubscriptionPlan === plan.idSubscriptionPlan;
   }
 
   isPageLoading(): boolean {
     return this.isLoading || this.isLoadingSubscription;
   }
+
+  // 🔹 Calculer le prix avec réduction
+  getDiscountedPrice(plan: SubscriptionPlan): number {
+    if (!plan.activeOffer?.discountPercentage) return plan.price;
+    const discount = plan.activeOffer.discountPercentage;
+    return +(plan.price - (plan.price * discount / 100)).toFixed(2);
+  }
+ getAnnualPrice(plan: any): number {
+  const monthly = plan.activeOffer ? this.getDiscountedPrice(plan) : plan.price;
+  return monthly * 12;
+}
 }

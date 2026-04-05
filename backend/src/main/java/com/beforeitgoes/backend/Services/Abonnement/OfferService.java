@@ -4,6 +4,7 @@ import com.beforeitgoes.backend.Entities.Abonnement.OfferPlan;
 import com.beforeitgoes.backend.Entities.User;
 import com.beforeitgoes.backend.Repositories.Abonnement.OfferPlanRepository;
 import com.beforeitgoes.backend.Repositories.UserRepository;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -46,8 +47,17 @@ public class OfferService {
     }
 
     // ✅ Supprimer une offre
+    @Transactional
     public void deleteOffer(Long id) {
-        offerPlanRepository.deleteById(id);
+        OfferPlan offer = offerPlanRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Offre non trouvée"));
+
+        if (offer.getSubscriptionPlan() != null) {
+            offer.getSubscriptionPlan().getOffers().remove(offer); // 🔥 IMPORTANT
+            offer.setSubscriptionPlan(null);
+        }
+
+        offerPlanRepository.delete(offer);
     }
 
     /**

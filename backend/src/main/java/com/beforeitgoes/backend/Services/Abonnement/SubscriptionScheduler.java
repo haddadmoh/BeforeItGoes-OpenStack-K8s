@@ -25,7 +25,7 @@ public class SubscriptionScheduler {
 
     // Scheduler exécuté toutes les 2 minutes pour test
     //"0 0 8 * * *"     "0 */2 * * * *"
-    @Scheduled(cron = "0 0 8 * * *" )
+    @Scheduled(cron = "0 */2 * * * *" )
     @Transactional // nécessaire pour les requêtes @Modifying
     public void notifyExpiringSubscriptions() {
 
@@ -85,7 +85,7 @@ public class SubscriptionScheduler {
 
             // 📧 Envoi Email
             try {
-                notificationService.sendEmail(sub.getUser(), message);
+                //notificationService.sendEmail(sub.getUser(), message);
                 System.out.println("Email envoyé à l'utilisateur ID: " + sub.getUser().getId());
             } catch (Exception e) {
                 System.err.println("Erreur envoi Email: " + e.getMessage());

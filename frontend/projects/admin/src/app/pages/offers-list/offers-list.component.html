@@ -34,7 +34,7 @@
           <td>{{ offer.startDate | date:'short' }}</td>
           <td>{{ offer.endDate | date:'short' }}</td>
           <td>
-            <a class="btn btn-sm btn-outline-primary" [routerLink]="['/admin/offers', offer.id]">Voir / Editer</a>
+            <!-- <a class="btn btn-sm btn-outline-primary" [routerLink]="['/admin/offers', offer.id]">Voir / Editer</a> -->
             <button class="btn btn-sm btn-outline-danger" (click)="deleteOffer(offer)">Supprimer</button>
           </td>
         </tr>
