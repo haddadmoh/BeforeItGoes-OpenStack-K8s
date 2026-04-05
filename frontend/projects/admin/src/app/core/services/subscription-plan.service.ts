@@ -12,6 +12,13 @@ export interface SubscriptionPlan {
   status: 'ACTIVE' | 'INACTIVE';
   createdAt?: string;
   updatedAt?: string;
+
+    activeOffer?: {
+    discountPercentage: number;
+    startDate: string;
+    endDate: string;
+    title: string;
+  };
 }
 
 @Injectable({ providedIn: 'root' })
@@ -38,4 +45,7 @@ export class SubscriptionPlanService {
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
+  getAllWithOffers() {
+  return this.http.get<SubscriptionPlan[]>(`${this.apiUrl}/withCount`);
+}
 }

@@ -2,6 +2,7 @@ package com.beforeitgoes.backend.Controllers.Abonnement;
 
 import com.beforeitgoes.backend.Entities.Abonnement.SubscriptionPlan;
 import com.beforeitgoes.backend.Services.Abonnement.ISubscriptionPlanServices;
+import com.beforeitgoes.backend.dto.SubscriptionPlan.SubscriptionPlanDto;
 import lombok.AllArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -47,7 +48,7 @@ public class SubscriptionPlanController {
         subscriptionPlanServices.supprimerSubscriptionPlan(idSubscriptionPlan);
     }
     @GetMapping("/withCount")
-    public List<com.beforeitgoes.backend.Dto.SubscriptionPlanDto> getSubscriptionPlansAvecCount() {
+    public List<SubscriptionPlanDto> getSubscriptionPlansAvecCount() {
         return subscriptionPlanServices.afficherSubscriptionPlansAvecCount();
     }
 

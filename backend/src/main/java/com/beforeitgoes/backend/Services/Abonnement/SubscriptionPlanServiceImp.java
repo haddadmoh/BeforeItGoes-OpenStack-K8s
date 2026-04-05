@@ -1,12 +1,17 @@
 package com.beforeitgoes.backend.Services.Abonnement;
 
+import com.beforeitgoes.backend.Entities.Abonnement.OfferPlan;
 import com.beforeitgoes.backend.Entities.Abonnement.SubscriptionPlan;
 import com.beforeitgoes.backend.Repositories.Abonnement.SubscriptionPlanRepository;
 import com.beforeitgoes.backend.Repositories.Abonnement.SubscriptionRepository;
+import com.beforeitgoes.backend.dto.SubscriptionPlan.OfferDto;
 import lombok.AllArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import com.beforeitgoes.backend.Dto.SubscriptionPlanDto;
+import com.beforeitgoes.backend.dto.SubscriptionPlan.SubscriptionPlanDto;
+
+import java.util.Collections;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import java.time.LocalDateTime;
@@ -81,7 +86,33 @@ public class SubscriptionPlanServiceImp implements ISubscriptionPlanServices{
                 .stream()
                 .map(plan -> {
                     int count = subscriptionRepository.countBySubscriptionPlanId(plan.getIdSubscriptionPlan());
+                    // Chercher l’offre active si elle existe
+                    Set<OfferPlan> offers = plan.getOffers() != null ? plan.getOffers() : Collections.emptySet();
+                    OfferPlan activeOffer = offers.stream()
+                            .filter(offer -> offer.getStartDate().isBefore(LocalDateTime.now()) &&
+                                    offer.getEndDate().isAfter(LocalDateTime.now()))
+                            .findFirst()
+                            .orElse(null);
 
+                    com.beforeitgoes.backend.dto.SubscriptionPlan.OfferDto offerDto = null;
+                    if (activeOffer != null) {
+                        offerDto = new OfferDto(
+                                activeOffer.getTitle(),
+                                activeOffer.getDiscountPercentage(),
+                                activeOffer.getStartDate(),
+                                activeOffer.getEndDate(),
+                                new SubscriptionPlanDto(
+                                        plan.getIdSubscriptionPlan(),
+                                        plan.getName(),
+                                        plan.getDescription(),
+                                        plan.getPrice(),
+                                        plan.getDurationInDays(),
+                                        plan.getStatus(),
+                                        count,
+                                        null // Pas d’offre imbriquée ici
+                                        )
+                        );
+                    }
                     return new SubscriptionPlanDto(
                             plan.getIdSubscriptionPlan(),
                             plan.getName(),
@@ -89,7 +120,8 @@ public class SubscriptionPlanServiceImp implements ISubscriptionPlanServices{
                             plan.getPrice(), // ✅ PLUS D’ERREUR
                             plan.getDurationInDays(),
                             plan.getStatus(),
-                            count
+                            count,
+                            offerDto
                     );
                 }).collect(Collectors.toList());
     }

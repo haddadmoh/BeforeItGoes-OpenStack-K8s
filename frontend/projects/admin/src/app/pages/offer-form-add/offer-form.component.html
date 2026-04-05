@@ -1,0 +1,98 @@
+<h2>Créer une nouvelle offre</h2>
+
+<form [formGroup]="offerForm" (ngSubmit)="submitOffer()">
+ <!-- ✅ MESSAGES EN HAUT -->
+  <div *ngIf="successMessage" class="success-message">
+    {{ successMessage }}
+  </div>
+
+  <div *ngIf="errorMessage" class="error-message">
+    {{ errorMessage }}
+  </div>
+  <!-- Titre -->
+  <div>
+    <label>Titre</label>
+    <input formControlName="title" placeholder="Entrez le titre de l'offre" />
+
+    <div *ngIf="offerForm.get('title')?.touched" class="error-field">
+      <div *ngIf="offerForm.get('title')?.hasError('required')">Le titre est requis.</div>
+      <div *ngIf="offerForm.get('title')?.hasError('minlength')">Minimum 5 caractères.</div>
+      <div *ngIf="offerForm.get('title')?.hasError('maxlength')">Maximum 50 caractères.</div>
+      <div *ngIf="offerForm.get('title')?.hasError('notAlphaNumeric')">Titre invalide.</div>
+    </div>
+  </div>
+
+  <!-- Réduction -->
+  <div>
+    <label>Réduction (%)</label>
+    <input type="number" formControlName="discountPercentage" placeholder="1-100%" />
+
+    <div *ngIf="offerForm.get('discountPercentage')?.touched" class="error-field">
+      <div *ngIf="offerForm.get('discountPercentage')?.hasError('required')">Champ requis.</div>
+      <div *ngIf="offerForm.get('discountPercentage')?.hasError('min') || offerForm.get('discountPercentage')?.hasError('max')">
+        Entre 1 et 100.
+      </div>
+    </div>
+  </div>
+
+  <!-- Date début -->
+  <div>
+    <label>Date début</label>
+    <input type="datetime-local" formControlName="startDate" />
+
+    <div *ngIf="offerForm.get('startDate')?.touched" class="error-field">
+      <div *ngIf="offerForm.get('startDate')?.hasError('required')">Champ requis.</div>
+      <div *ngIf="offerForm.get('startDate')?.hasError('pastDate')">Date invalide.</div>
+    </div>
+  </div>
+
+  <!-- Date fin -->
+  <div>
+    <label>Date fin</label>
+    <input type="datetime-local" formControlName="endDate" />
+
+    <div *ngIf="offerForm.get('endDate')?.touched" class="error-field">
+      <div *ngIf="offerForm.get('endDate')?.hasError('required')">Champ requis.</div>
+      <div *ngIf="offerForm.get('endDate')?.hasError('pastDate')">Date invalide.</div>
+    </div>
+  </div>
+
+  <!-- Description -->
+  <div class="full-width">
+    <label>Description</label>
+    <textarea formControlName="description"></textarea>
+
+    <div *ngIf="offerForm.get('description')?.touched" class="error-field">
+      <div *ngIf="offerForm.get('description')?.hasError('required')">Champ requis.</div>
+    </div>
+  </div>
+
+  <!-- Plan -->
+  <div class="full-width">
+    <label>Plan d’abonnement</label>
+    <select formControlName="subscriptionPlanId">
+      <option value="" disabled>-- Choisir un plan --</option>
+      <option *ngFor="let plan of subscriptionPlans" [value]="plan.idSubscriptionPlan">
+        {{ plan.name }}
+      </option>
+    </select>
+
+    <div *ngIf="offerForm.get('subscriptionPlanId')?.touched && offerForm.get('subscriptionPlanId')?.invalid" class="error-field">
+      Sélection obligatoire
+    </div>
+  </div>
+
+  <!-- Erreur globale -->
+  <div *ngIf="offerForm.hasError('endBeforeStart')" class="error-message full-width">
+    Date fin doit être après date début
+  </div>
+
+  <!-- Bouton -->
+  <button type="submit" [disabled]="offerForm.invalid || isLoading">
+    <span *ngIf="isLoading" class="spinner"></span>
+    {{ isLoading ? 'Création...' : 'Créer l’offre' }}
+  </button>
+
+
+
+</form>

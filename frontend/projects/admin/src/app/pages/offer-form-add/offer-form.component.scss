@@ -1,0 +1,198 @@
+/* ===== Container général ===== */
+form {
+  width: 100%;
+  max-width: 720px;
+  margin: 30px auto;
+  padding: 25px 30px;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #ffffff, #f4f7fb);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  color: #333;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px 20px;
+}
+
+/* ===== Titres ===== */
+h2 {
+  grid-column: 1 / -1;
+  text-align: center;
+  font-size: 28px;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin-bottom: 25px;
+  letter-spacing: 0.5px;
+}
+
+/* ===== Labels ===== */
+label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: #555;
+  font-size: 14px;
+}
+
+/* ===== Inputs ===== */
+input,
+textarea,
+select {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #d0d4da;
+  border-radius: 10px;
+  font-size: 14px;
+  transition: all 0.3s ease;
+  box-sizing: border-box;
+  background-color: #fdfdfd;
+}
+
+input:hover,
+textarea:hover,
+select:hover {
+  border-color: #007bff;
+  box-shadow: 0 2px 6px rgba(0, 123, 255, 0.15);
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: #007bff;
+  box-shadow: 0 0 8px rgba(0, 123, 255, 0.3);
+  background-color: #fff;
+  transform: scale(1.02);
+}
+
+/* ===== Textarea ===== */
+textarea {
+  resize: vertical;
+  min-height: 100px;
+}
+
+/* ===== Bouton ===== */
+button {
+  grid-column: 1 / -1;
+  width: 100%;
+  padding: 16px 0;
+  font-size: 16px;
+  font-weight: 600;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  background: linear-gradient(135deg, #007bff, #00c6ff);
+  color: #fff;
+  box-shadow: 0 5px 15px rgba(0, 123, 255, 0.3);
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+button::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.15);
+  transform: skewX(-20deg);
+  transition: all 0.5s ease;
+}
+
+button:hover::before {
+  left: 100%;
+}
+
+button:hover:not(:disabled) {
+  background: linear-gradient(135deg, #0056b3, #00b0ff);
+  box-shadow: 0 6px 20px rgba(0, 123, 255, 0.4);
+  transform: scale(1.03);
+}
+
+button:disabled {
+  background: #a0c4ff;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* ===== Messages ===== */
+.success-message,
+.error-message {
+  grid-column: 1 / -1;
+  text-align: center;
+  font-weight: 700;
+  margin-top: 12px;
+  font-size: 16px;
+  padding: 12px 15px;
+  border-radius: 10px;
+
+  /* 🔥 animation */
+  animation: fadeIn 0.4s ease;
+}
+
+.success-message {
+  color: #28a745;
+  background-color: #e6f4ea;
+}
+
+.error-message {
+  color: #dc3545;
+  background-color: #fdecea;
+  font-size: 18px;
+}
+
+div.error-field {
+  color: #dc3545;
+  font-size: 14px;
+  margin-top: 4px;
+  margin-bottom: 10px;
+}
+.spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 3px solid white;
+  border-top: 3px solid transparent;
+  border-radius: 50%;
+  margin-right: 8px;
+  animation: spin 0.6s linear infinite;
+}
+@keyframes spin {
+  100% {
+    transform: rotate(360deg);
+  }
+}
+/* ===== Select ===== */
+select {
+  appearance: none;
+  background: #fdfdfd url('data:image/svg+xml;utf8,<svg fill="%23666" height="24" viewBox="0 0 24 24" width="24"><path d="M7 10l5 5 5-5z"/></svg>') no-repeat right 12px center;
+  background-size: 16px;
+  cursor: pointer;
+}
+
+/* ===== Full width ===== */
+.full-width {
+  grid-column: 1 / -1;
+}
+
+/* ===== Animation ===== */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 768px) {
+  form {
+    grid-template-columns: 1fr;
+  }
+}

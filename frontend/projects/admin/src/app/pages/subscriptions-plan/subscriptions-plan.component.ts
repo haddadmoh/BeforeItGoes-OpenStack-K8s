@@ -34,20 +34,22 @@ export class SubscriptionsPlanComponent implements OnInit {
     this.loadPlans();
   }
 
-  // Charger tous les plans
+  // Charger tous les plans avec offres
   loadPlans(): void {
     this.isLoading = true;
     this.errorMessage = '';
-    this.planService.getAll().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (plans) => {
-        this.subscriptionPlans = plans;
-        this.isLoading = false;
-      },
-      error: (error) => {
-        this.errorMessage = this.extractErrorMessage(error, 'Impossible de charger les plans.');
-        this.isLoading = false;
-      },
-    });
+    this.planService.getAllWithOffers()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (plans) => {
+          this.subscriptionPlans = plans;
+          this.isLoading = false;
+        },
+        error: (error) => {
+          this.errorMessage = this.extractErrorMessage(error, 'Impossible de charger les plans.');
+          this.isLoading = false;
+        },
+      });
   }
 
   // Supprimer un plan
@@ -56,15 +58,17 @@ export class SubscriptionsPlanComponent implements OnInit {
 
     this.successMessage = '';
     this.errorMessage = '';
-    this.planService.delete(plan.idSubscriptionPlan!).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
-        this.successMessage = 'Plan supprimé avec succès.';
-        this.loadPlans();
-      },
-      error: (error) => {
-        this.errorMessage = this.extractErrorMessage(error, 'Impossible de supprimer le plan.');
-      },
-    });
+    this.planService.delete(plan.idSubscriptionPlan!)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.successMessage = 'Plan supprimé avec succès.';
+          this.loadPlans();
+        },
+        error: (error) => {
+          this.errorMessage = this.extractErrorMessage(error, 'Impossible de supprimer le plan.');
+        },
+      });
   }
 
   // Getter pour les plans filtrés
@@ -87,5 +91,31 @@ export class SubscriptionsPlanComponent implements OnInit {
     if (!(error instanceof HttpErrorResponse) || !error.error) return fallback;
     if (typeof error.error.message === 'string' && error.error.message.trim()) return error.error.message;
     return fallback;
+  }
+
+  // Calcul du prix avec l'offre si active
+  getPlanPrice(plan: SubscriptionPlan): number {
+    if (!plan.activeOffer) return plan.price; // pas d'offre, prix normal
+
+    const now = new Date();
+    const start = new Date(plan.activeOffer.startDate);
+    const end = new Date(plan.activeOffer.endDate);
+
+    if (now >= start && now <= end) {
+      return plan.price * (1 - plan.activeOffer.discountPercentage / 100); // prix réduit
+    }
+
+    return plan.price; // offre expirée
+  }
+
+  // Vérifie si le plan a une offre active
+  hasActiveOffer(plan: SubscriptionPlan): boolean {
+    if (!plan.activeOffer) return false;
+
+    const now = new Date();
+    const start = new Date(plan.activeOffer.startDate);
+    const end = new Date(plan.activeOffer.endDate);
+
+    return now >= start && now <= end;
   }
 }

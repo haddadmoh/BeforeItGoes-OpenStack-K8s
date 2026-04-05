@@ -1,6 +1,7 @@
-package com.beforeitgoes.backend.Dto;
+package com.beforeitgoes.backend.dto.SubscriptionPlan;
 
 import com.beforeitgoes.backend.Entities.Abonnement.SubscriptionPlanStatus;
+import com.beforeitgoes.backend.dto.SubscriptionPlan.OfferDto; // nouveau DTO pour les offres
 
 import java.math.BigDecimal;
 
@@ -14,6 +15,9 @@ public class SubscriptionPlanDto {
     private SubscriptionPlanStatus status; // FIX
     private int subscribersCount;
 
+    private OfferDto activeOffer; // ✅ nouvelle propriété pour l’offre active
+
+    // Ancien constructeur (inchangé)
     public SubscriptionPlanDto(Long idSubscriptionPlan, String name, String description,
                                BigDecimal price, Integer durationInDays,
                                SubscriptionPlanStatus status, int subscribersCount) {
@@ -26,7 +30,22 @@ public class SubscriptionPlanDto {
         this.subscribersCount = subscribersCount;
     }
 
-    // Getters & Setters
+    // Nouveau constructeur incluant l’offre active
+    public SubscriptionPlanDto(Long idSubscriptionPlan, String name, String description,
+                               BigDecimal price, Integer durationInDays,
+                               SubscriptionPlanStatus status, int subscribersCount,
+                               OfferDto activeOffer) {
+        this.idSubscriptionPlan = idSubscriptionPlan;
+        this.name = name;
+        this.description = description;
+        this.price = price;
+        this.durationInDays = durationInDays;
+        this.status = status;
+        this.subscribersCount = subscribersCount;
+        this.activeOffer = activeOffer;
+    }
+
+    // Getters & Setters existants
     public Long getIdSubscriptionPlan() { return idSubscriptionPlan; }
     public void setIdSubscriptionPlan(Long idSubscriptionPlan) { this.idSubscriptionPlan = idSubscriptionPlan; }
 
@@ -47,4 +66,8 @@ public class SubscriptionPlanDto {
 
     public int getSubscribersCount() { return subscribersCount; }
     public void setSubscribersCount(int subscribersCount) { this.subscribersCount = subscribersCount; }
+
+    // 🔹 Getters et Setters pour l’offre active
+    public OfferDto getActiveOffer() { return activeOffer; }
+    public void setActiveOffer(OfferDto activeOffer) { this.activeOffer = activeOffer; }
 }

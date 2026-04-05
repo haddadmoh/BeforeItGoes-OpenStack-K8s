@@ -1,9 +1,10 @@
 <div class="container-xxl flex-grow-1 container-p-y">
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <h2>Plans d'Abonnement</h2>
+ <div class="d-flex justify-content-between align-items-center mb-3">
+  <h2>Plans d'Abonnement</h2>
+  <div class="d-flex gap-2">
     <a class="btn btn-primary" [routerLink]="['/admin/subscriptions/add']">Ajouter un Plan</a>
-  </div>
-
+    <a class="btn btn-success" [routerLink]="['/admin/offers']">Gérer les Offres</a>  </div>
+</div>
   <!-- Formulaire de filtre -->
   <form [formGroup]="filterForm" class="row g-3 mb-3">
     <div class="col-md-6">
@@ -43,10 +44,18 @@
       </thead>
       <tbody>
         <tr *ngFor="let plan of filteredPlans">
-          
+
           <td>{{ plan.name }}</td>
           <td>{{ plan.description }}</td>
-          <td>{{ plan.price | number:'1.2-2' }}</td>
+        <td>
+  <span *ngIf="hasActiveOffer(plan)" class="text-muted text-decoration-line-through me-1">
+    {{ plan.price | number:'1.2-2' }}
+  </span>
+  {{ getPlanPrice(plan) | number:'1.2-2' }}
+  <span *ngIf="hasActiveOffer(plan)" class="text-success ms-1">
+    (-{{ plan.activeOffer?.discountPercentage }}%)
+  </span>
+</td>
           <td>{{ plan.durationInDays }}</td>
           <td>
             <span class="badge" [class.bg-success]="plan.status==='ACTIVE'" [class.bg-secondary]="plan.status==='INACTIVE'">

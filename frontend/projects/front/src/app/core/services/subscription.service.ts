@@ -88,7 +88,7 @@ export class SubscriptionService {
       this.getAuthHeaders()
     );
   }
-  
+
 getHistory(): Observable<Subscription[]> {
   return this.http.get<Subscription[]>(`${this.apiUrl}/my-history`, this.getAuthHeaders());
 }

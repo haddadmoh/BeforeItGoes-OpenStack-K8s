@@ -44,6 +44,21 @@ public class SubscriptionPlan {
     @JsonIgnore
     Set<Subscription> subscriptions ;
 
+
+    @OneToMany(mappedBy = "subscriptionPlan",
+            cascade = CascadeType.ALL,
+            fetch = FetchType.LAZY)
+    @JsonIgnore
+    private Set<OfferPlan> offers; // <-- nouvelle propriété
+
+    public Set<OfferPlan> getOffers() {
+        return offers;
+    }
+
+    public void setOffers(Set<OfferPlan> offers) {
+        this.offers = offers;
+    }
+
     // ===== Audit automatique =====
     @PrePersist
     protected void onCreate() {

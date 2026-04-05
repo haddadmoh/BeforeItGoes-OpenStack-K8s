@@ -61,6 +61,20 @@ export const routes: Routes = [
           import('./pages/subscription-details/subscription-details.component').then(
             m => m.SubscriptionDetailsComponent),
       },
+            {
+        path: 'offers/create',
+        loadComponent: () =>
+          import('./pages/offer-form-add/offer-form.component').then(
+            m => m.OfferFormComponent
+          ),
+      },
+            {
+        path: 'offers',
+        loadComponent: () =>
+          import('./pages/offers-list/offers-list.component').then(
+            m => m.OffersListComponent
+          ),
+      },
       {
         path: 'users/:id',
         loadComponent: () =>
