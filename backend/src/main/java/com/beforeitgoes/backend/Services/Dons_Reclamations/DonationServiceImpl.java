@@ -1,10 +1,12 @@
 package com.beforeitgoes.backend.Services.Dons_Reclamations;
 
+import com.beforeitgoes.backend.Entities.Dons_Reclamations.Association;
 import com.beforeitgoes.backend.Entities.Dons_Reclamations.Donation;
 import com.beforeitgoes.backend.Entities.Dons_Reclamations.DonationStatus;
 import com.beforeitgoes.backend.Entities.Role;
 import com.beforeitgoes.backend.Entities.User;
 import com.beforeitgoes.backend.Entities.entitiesMarketPlace.Offer;
+import com.beforeitgoes.backend.Repositories.Dons_Reclamations.AssociationRepository;
 import com.beforeitgoes.backend.Repositories.Dons_Reclamations.DonationRepository;
 import com.beforeitgoes.backend.Repositories.UserRepository;
 import com.beforeitgoes.backend.Repositories.repositoriesMarketPlace.OfferRepository;
@@ -20,9 +22,12 @@ public class DonationServiceImpl implements DonationService {
     private final DonationRepository repo;
     private final UserRepository userRepository;
     private final OfferRepository offerRepository;
+    private final AssociationRepository associationRepository; // ✅
+    private final EmailService emailService; // ✅
+
 
     @Override
-    public Donation create(Donation donation, Long vendorId, Long offerId) {
+    public Donation create(Donation donation, Long vendorId, Long offerId, Long associationId) {
         User vendor = userRepository.findById(vendorId)
                 .orElseThrow(() -> new RuntimeException("User not found: " + vendorId));
 
@@ -33,6 +38,13 @@ public class DonationServiceImpl implements DonationService {
         Offer offer = offerRepository.findById(offerId)
                 .orElseThrow(() -> new RuntimeException("Offer not found: " + offerId));
 
+        // ✅ Association dynamique
+        if (associationId != null) {
+            Association association = associationRepository.findById(associationId)
+                    .orElseThrow(() -> new RuntimeException("Association not found: " + associationId));
+            donation.setAssociation(association);
+        }
+
         donation.setVendor(vendor);
         donation.setOffer(offer);
         return repo.save(donation);
@@ -42,7 +54,7 @@ public class DonationServiceImpl implements DonationService {
     public Page<Donation> getAll(String status, Pageable pageable) {
         if (status != null && !status.isBlank()) {
             DonationStatus donationStatus = DonationStatus.valueOf(status);
-            return repo.findByStatus(donationStatus, pageable); // ✅
+            return repo.findByStatus(donationStatus, pageable);
         }
         return repo.findAll(pageable);
     }
@@ -62,8 +74,15 @@ public class DonationServiceImpl implements DonationService {
     public Donation update(Long id, Donation donation) {
         Donation existing = getById(id);
         existing.setQuantity(donation.getQuantity());
-        existing.setAssociationName(donation.getAssociationName());
-        // ✅ Ne pas toucher le status — il garde son ancienne valeur
+
+        // ✅ Met à jour l'association si fournie
+        if (donation.getAssociation() != null && donation.getAssociation().getId() != null) {
+            Association association = associationRepository
+                    .findById(donation.getAssociation().getId())
+                    .orElseThrow(() -> new RuntimeException("Association not found"));
+            existing.setAssociation(association);
+        }
+
         return repo.save(existing);
     }
 
@@ -77,7 +96,14 @@ public class DonationServiceImpl implements DonationService {
         }
 
         existing.setStatus(status);
-        return repo.save(existing);
+        Donation saved = repo.save(existing);
+
+        // ✅ Email automatique quand LIVREE
+        if (status == DonationStatus.LIVREE) {
+            emailService.sendDonationConfirmation(saved);
+        }
+
+        return saved;
     }
 
     @Override

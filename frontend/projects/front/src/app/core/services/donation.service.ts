@@ -5,10 +5,21 @@ import { environment } from '../../../environments/environment';
 
 export type DonationStatus = 'EN_ATTENTE' | 'ACCEPTEE' | 'LIVREE' | 'ANNULEE';
 
+// ✅ Association dans le DTO
+export interface AssociationDto {
+  id: number;
+  name: string;
+  description: string;
+  email: string;
+  domain: string;
+  active: boolean;
+}
+
 export interface DonationDto {
   id: number;
   quantity: number;
-  associationName: string;
+  associationName: string; // ✅ gardé pour compatibilité
+  association: AssociationDto | null; // ✅ nouveau
   status: DonationStatus;
   createdAt: string;
   offer: { id: number; title: string } | null;
@@ -17,7 +28,6 @@ export interface DonationDto {
 
 export interface CreateDonationDto {
   quantity: number;
-  associationName: string;
 }
 
 export interface DonationPageResponse {
@@ -33,14 +43,17 @@ export class DonationService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiBaseUrl}/api/donations`;
 
+  // ✅ associationId ajouté
   create(
     donation: CreateDonationDto,
     vendorId: number,
-    offerId: number
+    offerId: number,
+    associationId: number
   ): Observable<DonationDto> {
     const params = new HttpParams()
       .set('vendorId', String(vendorId))
-      .set('offerId', String(offerId));
+      .set('offerId', String(offerId))
+      .set('associationId', String(associationId));
     return this.http.post<DonationDto>(this.baseUrl, donation, { params });
   }
 
@@ -69,18 +82,19 @@ export class DonationService {
       { params }
     );
   }
-  update(id: number, donation: CreateDonationDto): Observable<DonationDto> {
-  return this.http.put<DonationDto>(`${this.baseUrl}/${id}`, donation);
-}
 
-delete(id: number): Observable<void> {
-  return this.http.delete<void>(`${this.baseUrl}/${id}`);
-}
+  update(id: number, donation: any): Observable<DonationDto> {
+    return this.http.put<DonationDto>(`${this.baseUrl}/${id}`, donation);
+  }
 
-exportPdf(vendorId: number): Observable<Blob> {
-  return this.http.get(
-    `${this.baseUrl}/vendor/${vendorId}/export-pdf`,
-    { responseType: 'blob' }
-  );
-}
+  delete(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${id}`);
+  }
+
+  exportPdf(vendorId: number): Observable<Blob> {
+    return this.http.get(
+      `${this.baseUrl}/vendor/${vendorId}/export-pdf`,
+      { responseType: 'blob' }
+    );
+  }
 }

@@ -2,15 +2,15 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, inject, OnInit, OnDestroy, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { finalize, Subject } from 'rxjs';
-import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
+import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 
 import { AuthService } from '../../core/services/auth.service';
 import { SpeechService, SpeechLang } from '../../core/services/speech.service';
 import { ReclamationService } from '../../core/services/reclamation.service';
 import { OfferService } from '../../core/services/offer.service';
-import { CreateReclamationDto, ReclamationType, ReclamationPriority } from '../../core/models/reclamation.model';
+import { CreateReclamationDto, ReclamationType, ReclamationPriority, PredictionDto } from '../../core/models/reclamation.model';
 import { OfferDto } from '../../core/models/offer.model';
 import { environment } from '../../../environments/environment';
 
@@ -84,8 +84,17 @@ export class ReclamationComponent implements OnInit, OnDestroy {
     this.classify(form.sujet, desc);
   });
 
+  // ── Prediction ──
+  prediction = signal<PredictionDto | null>(null);
+  isLoadingPrediction = signal(false);
+
   ngOnInit(): void {
     this.loadOffers();
+    // ✅ Charge prediction initiale
+    this.loadPrediction(
+      this.reclamation().type,
+      this.reclamation().priority
+    );
   }
 
   ngOnDestroy(): void {
@@ -142,6 +151,8 @@ export class ReclamationComponent implements OnInit, OnDestroy {
       next: (result) => {
         this.classification.set(result);
         this.isClassifying.set(false);
+        // ✅ Applique auto la prédiction si classification appliquée
+        this.loadPrediction(result.type, result.priority);
       },
       error: () => {
         this.isClassifying.set(false);
@@ -157,6 +168,35 @@ export class ReclamationComponent implements OnInit, OnDestroy {
       type: c.type as ReclamationType,
       priority: c.priority as ReclamationPriority,
     }));
+    // ✅ Met à jour la prédiction après application
+    this.loadPrediction(c.type, c.priority);
+  }
+
+  // ── Prediction ──
+  onTypeOrPriorityChange(): void {
+  const form = this.reclamation();
+  console.log('🔄 Prediction triggered:', form.type, form.priority); // ✅ debug
+  this.loadPrediction(form.type, form.priority);
+}
+
+  private loadPrediction(type: string, priority: string): void {
+    if (!type || !priority) return;
+    this.isLoadingPrediction.set(true);
+    const params = new HttpParams()
+      .set('type', type)
+      .set('priority', priority);
+    this.http.get<PredictionDto>(
+      `${environment.apiBaseUrl}/api/reclamations/predict`,
+      { params }
+    ).subscribe({
+      next: (result) => {
+        this.prediction.set(result);
+        this.isLoadingPrediction.set(false);
+      },
+      error: () => {
+        this.isLoadingPrediction.set(false);
+      }
+    });
   }
 
   // ── Submit ──
@@ -200,6 +240,7 @@ export class ReclamationComponent implements OnInit, OnDestroy {
           this.message.set('Réclamation envoyée avec succès.');
           this.error.set('');
           this.classification.set(null);
+          this.prediction.set(null);
           this.reclamation.set({
             sujet: '',
             description: '',

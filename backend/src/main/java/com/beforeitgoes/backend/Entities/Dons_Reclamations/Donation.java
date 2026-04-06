@@ -17,7 +17,7 @@ public class Donation {
     private Long id;
 
     private Integer quantity;
-    private String associationName;
+    //private String associationName;
 
     @Enumerated(EnumType.STRING)
     private DonationStatus status;
@@ -35,6 +35,11 @@ public class Donation {
     @JoinColumn(name = "offer_id", nullable = false)
     @JsonIgnoreProperties({"vendor", "hibernateLazyInitializer", "handler"})
     private Offer offer;
+
+    //association
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "association_id")
+    private Association association;
 
     @PrePersist
     public void prePersist() {

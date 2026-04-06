@@ -2,6 +2,7 @@ package com.beforeitgoes.backend.Services.Dons_Reclamations;
 
 import com.beforeitgoes.backend.Entities.Dons_Reclamations.Reclamation;
 import com.beforeitgoes.backend.Entities.Dons_Reclamations.ReclamationHistory;
+import com.beforeitgoes.backend.Entities.Dons_Reclamations.ReclamationPriority;
 import com.beforeitgoes.backend.Entities.Dons_Reclamations.ReclamationStatus;
 import com.beforeitgoes.backend.Entities.Role;
 import com.beforeitgoes.backend.Entities.User;
@@ -12,6 +13,7 @@ import com.beforeitgoes.backend.Repositories.UserRepository;
 import com.beforeitgoes.backend.Repositories.repositoriesMarketPlace.OfferRepository;
 import com.beforeitgoes.backend.Services.Dons_Reclamations.Notifications.NotificationService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -19,6 +21,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ReclamationServiceImpl implements ReclamationService {
@@ -56,12 +59,26 @@ public class ReclamationServiceImpl implements ReclamationService {
 
         reclamation.setClient(client);
         reclamation.setOffer(offer);
-        return repo.save(reclamation);
+        Reclamation saved = repo.save(reclamation);
+
+        // ✅ Escalade automatique si priorité HAUTE
+        if (saved.getPriority() == ReclamationPriority.HAUTE) {
+            String clientName = saved.isAnonymous()
+                    ? "Anonymous"
+                    : saved.getClient().getFullName();
+            notificationService.notifyEscalade(
+                    saved.getId(),
+                    saved.getSujet(),
+                    clientName
+            );
+            log.warn("🚨 Auto-escalade triggered for reclamation #{}", saved.getId());
+        }
+
+        return saved;
     }
 
     @Override
     public Page<Reclamation> search(Long clientId, String search, String status, Pageable pageable) {
-        // ✅ Conversion status String → enum
         ReclamationStatus reclamationStatus = null;
         if (status != null && !status.isBlank()) {
             try {
@@ -126,6 +143,7 @@ public class ReclamationServiceImpl implements ReclamationService {
 
         return saved;
     }
+
     @Override
     public Page<Reclamation> getByVendorOffers(Long vendorId, Pageable pageable) {
         return repo.findByOffer_Vendor_Id(vendorId, pageable);

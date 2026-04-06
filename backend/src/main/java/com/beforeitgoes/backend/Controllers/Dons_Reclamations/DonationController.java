@@ -17,13 +17,14 @@ public class DonationController {
 
     private final DonationService service;
 
-    // ✅ Créer un don (VENDOR)
+    // ✅ Créer un don
     @PostMapping
     public ResponseEntity<Donation> create(
             @RequestBody Donation donation,
             @RequestParam Long vendorId,
-            @RequestParam Long offerId) {
-        return ResponseEntity.ok(service.create(donation, vendorId, offerId));
+            @RequestParam Long offerId,
+            @RequestParam(required = false) Long associationId) {
+        return ResponseEntity.ok(service.create(donation, vendorId, offerId, associationId));
     }
 
     // ✅ Lister tous les dons paginés (ADMIN)
@@ -31,13 +32,13 @@ public class DonationController {
     public ResponseEntity<Page<Donation>> getAll(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
-            @RequestParam(required = false) String status, // ✅ ajout
+            @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "desc") String sort) {
         var direction = "asc".equalsIgnoreCase(sort)
                 ? Sort.Direction.ASC
                 : Sort.Direction.DESC;
         var pageable = PageRequest.of(page, size, Sort.by(direction, "createdAt"));
-        return ResponseEntity.ok(service.getAll(status, pageable)); // ✅
+        return ResponseEntity.ok(service.getAll(status, pageable));
     }
 
     // ✅ Lister les dons d'un vendor (VENDOR)

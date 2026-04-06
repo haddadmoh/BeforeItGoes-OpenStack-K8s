@@ -78,8 +78,7 @@ public class DonationPdfController {
         for (Donation d : donations) {
             html.append("<tr>")
                     .append("<td>#").append(d.getId()).append("</td>")
-                    .append("<td>").append(d.getAssociationName()).append("</td>")
-                    .append("<td>").append(d.getOffer() != null ? d.getOffer().getTitle() : "N/A").append("</td>")
+                    .append("<td>").append(d.getAssociation() != null ? d.getAssociation().getName() : "N/A").append("</td>")                    .append("<td>").append(d.getOffer() != null ? d.getOffer().getTitle() : "N/A").append("</td>")
                     .append("<td>").append(d.getQuantity()).append("</td>")
                     .append("<td><span class='badge ").append(d.getStatus()).append("'>").append(d.getStatus()).append("</span></td>")
                     .append("<td>").append(d.getCreatedAt() != null ? d.getCreatedAt().format(fmt) : "N/A").append("</td>")

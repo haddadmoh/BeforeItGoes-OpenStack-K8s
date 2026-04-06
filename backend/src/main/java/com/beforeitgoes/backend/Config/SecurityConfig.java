@@ -97,6 +97,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/reclamations/vendor/**").permitAll()
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/api/reclamations/classify").permitAll()
+                        .requestMatchers("/api/reclamations/predict").permitAll()
+                        .requestMatchers("/api/associations/**").permitAll()
 
 
                         // 👈 ajoute cette ligne

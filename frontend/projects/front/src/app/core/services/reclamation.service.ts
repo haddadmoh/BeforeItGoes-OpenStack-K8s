@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
+import { PredictionDto } from '../models/reclamation.model';
 import {
   CreateReclamationDto,
   ReclamationDto,
@@ -92,4 +93,14 @@ getAllByClient(clientId: number, page = 0, size = 5): Observable<ReclamationPage
       { params }
     );
   }
+
+  predict(type: string, priority: string): Observable<PredictionDto> {
+  const params = new HttpParams()
+    .set('type', type)
+    .set('priority', priority);
+  return this.http.get<PredictionDto>(
+    `${environment.apiBaseUrl}/api/reclamations/predict`,
+    { params }
+  );
+}
 }

@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 
 @Slf4j
-@Service("donsReclamationsNotificationService") // 👈 nom unique
+@Service("donsReclamationsNotificationService")
 @RequiredArgsConstructor
 public class NotificationServiceImpl implements NotificationService {
 
@@ -54,8 +54,26 @@ public class NotificationServiceImpl implements NotificationService {
                 .build();
         sendToUser(clientEmail, notification);
     }
+
     @Override
     public void sendToAdmins(NotificationDto notification) {
         messagingTemplate.convertAndSend("/topic/admin-notifications", notification);
+    }
+
+    // ✅ Escalade automatique — HAUTE priorité
+    @Override
+    public void notifyEscalade(Long reclamationId, String sujet, String clientName) {
+        NotificationDto notification = NotificationDto.builder()
+                .type("ESCALADE")
+                .message("🚨 URGENT — High priority reclamation #" + reclamationId
+                        + " from " + clientName + ": " + sujet)
+                .reclamationId(reclamationId)
+                .status("HAUTE")
+                .timestamp(LocalDateTime.now())
+                .build();
+
+        // ✅ Envoie à tous les admins via topic
+        messagingTemplate.convertAndSend("/topic/admin-notifications", notification);
+        log.warn("🚨 ESCALADE notification sent for reclamation #{}", reclamationId);
     }
 }

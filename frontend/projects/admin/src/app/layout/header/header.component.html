@@ -19,7 +19,47 @@
         {{ currentUserName() || 'Admin' }}
       </li>
 
-      <!-- ✅ Notifications Bell -->
+      <!-- ✅ Badge Escalade URGENT -->
+      <li class="nav-item me-3 position-relative" *ngIf="escaladeCount > 0">
+        <button class="escalade-badge" type="button" (click)="toggleEscalade()">
+          <i class="bx bx-error-circle"></i>
+          {{ escaladeCount }} URGENT
+        </button>
+
+        <!-- Dropdown Escalade -->
+        <div *ngIf="isEscaladeOpen()"
+             class="escalade-dropdown"
+             (click)="$event.stopPropagation()">
+
+          <div class="escalade-dropdown__header">
+            <span>
+              <i class="bx bx-error-circle me-1"></i>
+              Urgent Reclamations
+            </span>
+            <button class="btn btn-link btn-sm text-muted p-0"
+                    (click)="clearEscalades()">
+              Clear
+            </button>
+          </div>
+
+          <div *ngFor="let n of escalades()"
+               class="escalade-dropdown__item"
+               (click)="goToReclamation(n.reclamationId)">
+            <div class="escalade-dropdown__icon">
+              <i class="bx bx-error-circle text-danger"></i>
+            </div>
+            <div class="escalade-dropdown__content">
+              <p class="escalade-dropdown__message">{{ n.message }}</p>
+              <small class="text-muted">
+                Reclamation #{{ n.reclamationId }}
+              </small>
+            </div>
+          </div>
+
+        </div>
+      </li>
+
+      <!-- ✅ Notifications Bell (NEW_MESSAGE) -->
       <li class="nav-item me-3 position-relative">
         <button
           class="btn btn-sm btn-outline-secondary position-relative"
@@ -36,7 +76,7 @@
           </span>
         </button>
 
-        <!-- Dropdown -->
+        <!-- Dropdown Notifications -->
         <div *ngIf="isNotifOpen()"
              class="notif-dropdown"
              (click)="$event.stopPropagation()">
@@ -57,11 +97,9 @@
             <p class="mb-0 small text-muted">No notifications</p>
           </div>
 
-          <div
-            *ngFor="let n of notifications()"
-            class="notif-dropdown__item"
-            (click)="goToReclamation(n.reclamationId)"
-          >
+          <div *ngFor="let n of notifications()"
+               class="notif-dropdown__item"
+               (click)="goToReclamation(n.reclamationId)">
             <div class="notif-dropdown__icon">
               <i class="bx bx-message-dots text-primary"></i>
             </div>
@@ -92,8 +130,14 @@
   </div>
 </nav>
 
-<!-- ✅ Overlay pour fermer le dropdown -->
+<!-- Overlay notifications -->
 <div *ngIf="isNotifOpen()"
      class="notif-overlay"
      (click)="isNotifOpen.set(false)">
+</div>
+
+<!-- Overlay escalade -->
+<div *ngIf="isEscaladeOpen()"
+     class="notif-overlay"
+     (click)="isEscaladeOpen.set(false)">
 </div>

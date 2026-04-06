@@ -51,3 +51,10 @@ export interface SendMessageDto {
   content: string;
   senderId: number;
 }
+export interface PredictionDto {
+  minDays: number;
+  maxDays: number;
+  confidence: number;
+  basedOn: number;
+  label: string;
+}

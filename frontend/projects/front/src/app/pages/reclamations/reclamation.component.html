@@ -169,13 +169,13 @@
                 </p>
               </div>
 
-              <!-- ✅ IA Loading -->
+              <!-- IA Loading -->
               <div *ngIf="isClassifying()" class="recl-ai-loading">
                 <div class="recl-ai-spinner"></div>
                 <span>AI is analyzing your complaint...</span>
               </div>
 
-              <!-- ✅ IA Result -->
+              <!-- IA Result -->
               <div *ngIf="classification() && !isClassifying()" class="recl-ai-result">
                 <div class="recl-ai-result__header">
                   <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15"
@@ -223,55 +223,87 @@
             </div>
 
             <!-- Type + Priority -->
-            <div class="recl-row">
+<div class="recl-row">
 
-              <!-- Type -->
-              <div class="recl-field">
-                <label class="recl-label">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
-                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <circle cx="12" cy="12" r="10"/>
-                    <line x1="12" y1="8" x2="12" y2="16"/>
-                    <line x1="8" y1="12" x2="16" y2="12"/>
-                  </svg>
-                  Claim Type
-                </label>
-                <div class="recl-select-wrap">
-                  <select
-                    class="recl-input recl-select"
-                    name="type"
-                    [(ngModel)]="reclamation().type"
-                    required
-                  >
-                    <option *ngFor="let type of reclamationTypes" [value]="type">
-                      {{ type | titlecase }}
-                    </option>
-                  </select>
+  <!-- Type -->
+  <div class="recl-field">
+    <label class="recl-label">
+      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="12" y1="8" x2="12" y2="16"/>
+        <line x1="8" y1="12" x2="16" y2="12"/>
+      </svg>
+      Claim Type
+    </label>
+    <div class="recl-select-wrap">
+      <select
+        class="recl-input recl-select"
+        name="type"
+        [ngModel]="reclamation().type"
+        (ngModelChange)="reclamation.update(r => ({...r, type: $event})); onTypeOrPriorityChange()"
+        required
+      >
+        <option *ngFor="let type of reclamationTypes" [value]="type">
+          {{ type | titlecase }}
+        </option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Priority -->
+  <div class="recl-field">
+    <label class="recl-label">
+      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/>
+        <line x1="4" y1="22" x2="4" y2="15"/>
+      </svg>
+      Priority
+    </label>
+    <div class="recl-select-wrap">
+      <select
+        class="recl-input recl-select"
+        name="priority"
+        [ngModel]="reclamation().priority"
+        (ngModelChange)="reclamation.update(r => ({...r, priority: $event})); onTypeOrPriorityChange()"
+        required
+      >
+        <option *ngFor="let p of reclamationPriorities" [value]="p">{{ p }}</option>
+      </select>
+    </div>
+  </div>
+
+</div>
+
+            <!-- ✅ Prediction Card -->
+            <div *ngIf="isLoadingPrediction()" class="recl-predict-loading">
+              <div class="recl-ai-spinner"></div>
+              <span>Estimating resolution time...</span>
+            </div>
+
+            <div *ngIf="prediction() && !isLoadingPrediction()" class="recl-predict-card">
+              <div class="recl-predict-card__header">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"/>
+                  <polyline points="12 6 12 12 16 14"/>
+                </svg>
+                Estimated resolution time
+              </div>
+              <div class="recl-predict-card__body">
+                <span class="recl-predict-card__label">
+                  ⏱ {{ prediction()!.label }}
+                </span>
+                <div class="recl-predict-card__meta">
+                  <span class="recl-predict-card__confidence">
+                    {{ prediction()!.confidence }}% confidence
+                  </span>
+                  <span class="recl-predict-card__based">
+                    Based on {{ prediction()!.basedOn }} cases
+                  </span>
                 </div>
               </div>
-
-              <!-- Priority -->
-              <div class="recl-field">
-                <label class="recl-label">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
-                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/>
-                    <line x1="4" y1="22" x2="4" y2="15"/>
-                  </svg>
-                  Priority
-                </label>
-                <div class="recl-select-wrap">
-                  <select
-                    class="recl-input recl-select"
-                    name="priority"
-                    [(ngModel)]="reclamation().priority"
-                    required
-                  >
-                    <option *ngFor="let p of reclamationPriorities" [value]="p">{{ p }}</option>
-                  </select>
-                </div>
-              </div>
-
             </div>
 
             <!-- Offer -->

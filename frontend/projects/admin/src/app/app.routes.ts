@@ -88,6 +88,13 @@ export const routes: Routes = [
           ),
       },
       {
+  path: 'associations',
+  loadComponent: () =>
+    import('./pages/associations/associations-list/association-list.component').then(
+      (m) => m.AssociationListComponent,
+    ),
+},
+      {
         path: '**',
         redirectTo: 'dashboard',
       },

@@ -16,7 +16,7 @@ import { CommonModule } from '@angular/common';
 import { FrontLayoutService } from '../../core/services/front-layout.service';
 import { AuthService } from '../../core/services/auth.service';
 
-const STICKY_THRESHOLD = 445;
+const STICKY_THRESHOLD = 150;
 
 @Component({
   selector: 'app-header',

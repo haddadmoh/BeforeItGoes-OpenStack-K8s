@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { HttpClient } from '@angular/common/http';
 import { finalize } from 'rxjs';
 
 import { AuthService } from '../../core/services/auth.service';
@@ -12,6 +13,17 @@ import {
   CreateDonationDto,
 } from '../../core/services/donation.service';
 import { OfferDto } from '../../core/models/offer.model';
+import { environment } from '../../../environments/environment';
+
+// ✅ Interface Association
+interface AssociationDto {
+  id: number;
+  name: string;
+  description: string;
+  email: string;
+  domain: string;
+  active: boolean;
+}
 
 @Component({
   selector: 'app-donations',
@@ -24,6 +36,7 @@ export class DonationsComponent implements OnInit {
   private readonly donationService = inject(DonationService);
   private readonly offerService = inject(OfferService);
   private readonly authService = inject(AuthService);
+  private readonly http = inject(HttpClient);
 
   readonly isAuthenticated = computed(() => this.authService.isAuthenticated());
 
@@ -44,25 +57,31 @@ export class DonationsComponent implements OnInit {
   offers = signal<OfferDto[]>([]);
   isOffersLoading = signal(false);
 
-  form: CreateDonationDto & { offerId: number | null } = {
+  // ✅ Associations dynamiques
+  associations = signal<AssociationDto[]>([]);
+  isAssociationsLoading = signal(false);
+
+  form: { quantity: number; associationId: number | null; offerId: number | null } = {
     quantity: 1,
-    associationName: '',
+    associationId: null,
     offerId: null,
   };
 
   // ── Edit ──
   editingDonation: DonationDto | null = null;
-  editForm: { quantity: number; associationName: string } = {
+  editForm: { quantity: number; associationId: number | null } = {
     quantity: 1,
-    associationName: '',
+    associationId: null,
   };
   isUpdating = false;
   editError = '';
   editSuccess = '';
+  isExporting = false;
 
   ngOnInit(): void {
     this.loadDonations();
     this.loadOffers();
+    this.loadAssociations(); // ✅
   }
 
   // ── Chargement ──
@@ -98,6 +117,20 @@ export class DonationsComponent implements OnInit {
     });
   }
 
+  // ✅ Charge les associations actives
+  loadAssociations(): void {
+    this.isAssociationsLoading.set(true);
+    this.http.get<AssociationDto[]>(
+      `${environment.apiBaseUrl}/api/associations/active`
+    ).subscribe({
+      next: (data) => {
+        this.associations.set(data);
+        this.isAssociationsLoading.set(false);
+      },
+      error: () => this.isAssociationsLoading.set(false),
+    });
+  }
+
   // ── Création ──
   toggleForm(): void {
     this.showForm.set(!this.showForm());
@@ -108,8 +141,8 @@ export class DonationsComponent implements OnInit {
 
   submit(): void {
     const vendorId = this.authService.session()?.userId;
-    if (!vendorId || !this.form.offerId) {
-      this.formError.set('Please fill all fields including an offer.');
+    if (!vendorId || !this.form.offerId || !this.form.associationId) {
+      this.formError.set('Please fill all fields including an offer and an association.');
       return;
     }
 
@@ -119,9 +152,10 @@ export class DonationsComponent implements OnInit {
 
     this.donationService
       .create(
-        { quantity: this.form.quantity, associationName: this.form.associationName },
+        { quantity: this.form.quantity },
         vendorId,
-        this.form.offerId
+        this.form.offerId,
+        this.form.associationId // ✅
       )
       .pipe(finalize(() => this.isSaving.set(false)))
       .subscribe({
@@ -142,7 +176,7 @@ export class DonationsComponent implements OnInit {
     this.editingDonation = d;
     this.editForm = {
       quantity: d.quantity,
-      associationName: d.associationName,
+      associationId: d.association?.id ?? null, // ✅
     };
     this.editError = '';
     this.editSuccess = '';
@@ -160,11 +194,16 @@ export class DonationsComponent implements OnInit {
     this.editError = '';
     this.editSuccess = '';
 
+    // ✅ Envoie association comme objet
+    const payload: any = {
+      quantity: this.editForm.quantity,
+      association: this.editForm.associationId
+        ? { id: this.editForm.associationId }
+        : null,
+    };
+
     this.donationService
-      .update(this.editingDonation.id, {
-        quantity: this.editForm.quantity,
-        associationName: this.editForm.associationName,
-      })
+      .update(this.editingDonation.id, payload)
       .subscribe({
         next: () => {
           this.editSuccess = 'Donation updated successfully!';
@@ -197,40 +236,36 @@ export class DonationsComponent implements OnInit {
     });
   }
 
+  // ── PDF ──
+  exportPdf(): void {
+    const vendorId = this.authService.session()?.userId;
+    if (!vendorId) return;
+
+    this.isExporting = true;
+    this.donationService.exportPdf(vendorId).subscribe({
+      next: (blob) => {
+        blob.text().then(html => {
+          const win = window.open('', '_blank');
+          if (win) {
+            win.document.write(html);
+            win.document.close();
+            setTimeout(() => win.print(), 500);
+          }
+        });
+        this.isExporting = false;
+      },
+      error: () => {
+        alert('Unable to export PDF.');
+        this.isExporting = false;
+      },
+    });
+  }
+
   // ── Pagination ──
   goToPage(p: number): void {
     this.page.set(p);
     this.loadDonations();
   }
-
-  // ── PDF ──
-isExporting = false;
-
-
- exportPdf(): void {
-  const vendorId = this.authService.session()?.userId;
-  if (!vendorId) return;
-
-  this.isExporting = true;
-  this.donationService.exportPdf(vendorId).subscribe({
-    next: (blob) => {
-      // ✅ Crée un fichier HTML et l'ouvre pour impression
-      const text = blob.text().then(html => {
-        const win = window.open('', '_blank');
-        if (win) {
-          win.document.write(html);
-          win.document.close();
-          setTimeout(() => win.print(), 500);
-        }
-      });
-      this.isExporting = false;
-    },
-    error: () => {
-      alert('Unable to export PDF.');
-      this.isExporting = false;
-    },
-  });
-}
 
   // ── Helpers ──
   getStatusClass(status: string): string {
@@ -243,16 +278,8 @@ isExporting = false;
     }
   }
 
-  canEdit(status: string): boolean {
-    return status === 'EN_ATTENTE';
-  }
-
-  canCancel(status: string): boolean {
-    return status === 'EN_ATTENTE';
-  }
-
-  canDelete(status: string): boolean {
-    return status === 'EN_ATTENTE';
+  getAssociationName(d: DonationDto): string {
+    return (d as any).association?.name ?? (d as any).associationName ?? 'N/A';
   }
 
   get pages(): number[] {
@@ -260,6 +287,6 @@ isExporting = false;
   }
 
   private resetForm(): void {
-    this.form = { quantity: 1, associationName: '', offerId: null };
+    this.form = { quantity: 1, associationId: null, offerId: null };
   }
 }
