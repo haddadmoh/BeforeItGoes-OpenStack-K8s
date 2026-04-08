@@ -10,10 +10,8 @@ import java.util.List;
 
 @Entity
 @Table(name = "offers")
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
+@Getter @Setter
+@NoArgsConstructor @AllArgsConstructor
 @Builder
 public class Offer {
 
@@ -27,16 +25,12 @@ public class Offer {
     @Column(columnDefinition = "TEXT")
     private String description;
 
-    private Double originalPrice;
-
-    private Double discountedPrice;
-
+    private Double  originalPrice;
+    private Double  discountedPrice;
     private Integer quantityAvailable;
-
-    private String imageUrl;
+    private String  imageUrl;
 
     private LocalDateTime pickupStartTime;
-
     private LocalDateTime pickupEndTime;
 
     @Enumerated(EnumType.STRING)
@@ -48,6 +42,9 @@ public class Offer {
 
     @Column(updatable = false)
     private LocalDateTime createdAt;
+
+    // ✅ AJOUT — date d'archivage pour calculer les 7 jours
+    private LocalDateTime archivedAt;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "vendor_id", nullable = false)

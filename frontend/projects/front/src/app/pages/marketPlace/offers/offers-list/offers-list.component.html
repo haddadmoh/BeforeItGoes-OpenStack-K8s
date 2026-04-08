@@ -33,10 +33,12 @@
           <span class="offer-hero__stat-number">{{ totalOffers }}</span>
           <span class="offer-hero__stat-label">Total Offers</span>
         </div>
-        <div class="offer-hero__stat">
-          <span class="offer-hero__stat-number">{{ activeOffers }}</span>
-          <span class="offer-hero__stat-label">Active</span>
-        </div>
+        @if (isVendor) {
+          <div class="offer-hero__stat">
+            <span class="offer-hero__stat-number">{{ activeOffers }}</span>
+            <span class="offer-hero__stat-label">Active</span>
+          </div>
+        }
         <div class="offer-hero__stat">
           <span class="offer-hero__stat-number">{{ avgDiscount }}%</span>
           <span class="offer-hero__stat-label">Avg Discount</span>
@@ -95,28 +97,41 @@
 
     <!-- ✅ Search + Filter bar ──────────────────── -->
     <div class="search-bar">
+      <!-- Search input — tous les rôles -->
       <mat-form-field appearance="outline" class="search-field">
         <mat-label>Search offers by title…</mat-label>
         <input matInput [formControl]="searchCtrl" placeholder="e.g. bread, sushi, pastry" />
         <mat-icon matSuffix>search</mat-icon>
       </mat-form-field>
 
-      <mat-form-field appearance="outline" class="filter-field">
-        <mat-label>Status</mat-label>
-        <mat-select [formControl]="statusCtrl">
-          @for (opt of statusOptions; track opt.value) {
-            <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
-          }
-        </mat-select>
-        <mat-icon matSuffix>filter_list</mat-icon>
-      </mat-form-field>
+      <!-- ✅ Status filter — VENDOR uniquement -->
+      @if (isVendor) {
+        <mat-form-field appearance="outline" class="filter-field">
+          <mat-label>Status</mat-label>
+          <mat-select [formControl]="statusCtrl">
+            @for (opt of statusOptions; track opt.value) {
+              <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
+            }
+          </mat-select>
+          <mat-icon matSuffix>filter_list</mat-icon>
+        </mat-form-field>
+      }
 
-      @if (searchCtrl.value || statusCtrl.value !== 'ALL') {
+      <!-- Reset — VENDOR uniquement (car filtre status masqué pour CLIENT) -->
+      @if (isVendor && (searchCtrl.value || statusCtrl.value !== 'ALL')) {
         <button
           mat-stroked-button
           class="btn-reset"
           (click)="searchCtrl.reset(''); statusCtrl.reset('ALL')"
         >
+          <mat-icon>close</mat-icon>
+          Reset
+        </button>
+      }
+
+      <!-- Reset search only — CLIENT -->
+      @if (isClient && searchCtrl.value) {
+        <button mat-stroked-button class="btn-reset" (click)="searchCtrl.reset('')">
           <mat-icon>close</mat-icon>
           Reset
         </button>
@@ -146,7 +161,7 @@
     @else if (offers.length === 0) {
       <div class="state-box">
         <mat-icon>search_off</mat-icon>
-        @if (searchCtrl.value || statusCtrl.value !== 'ALL') {
+        @if (searchCtrl.value || (isVendor && statusCtrl.value !== 'ALL')) {
           <p>No offers match your search or filter.</p>
           <button
             mat-stroked-button
@@ -184,28 +199,25 @@
                 </div>
               }
 
-              <span class="offer-card__status" [class]="'status--' + offer.status.toLowerCase()">
-                {{ getStatusLabel(offer.status) }}
-              </span>
+              <!-- ✅ Status badge — VENDOR uniquement -->
+              @if (isVendor) {
+                <span class="offer-card__status" [class]="'status--' + offer.status.toLowerCase()">
+                  {{ getStatusLabel(offer.status) }}
+                </span>
+              }
 
               <span class="offer-card__discount">-{{ getDiscount(offer) }}%</span>
 
-              <!-- ✅ Favorite button — CLIENT + ACTIVE offers only -->
+              <!-- ✅ Favorite button — CLIENT + offres ACTIVE uniquement -->
               @if (isClient && offer.status === 'ACTIVE') {
                 <button
                   class="favorite-btn"
                   [class.favorite-btn--active]="favoritesService.isFavorite(offer.id)"
-                  [class.favorite-btn--disabled]="
-                    offer.status !== 'ACTIVE' && !favoritesService.isFavorite(offer.id)
-                  "
                   (click)="onToggleFavorite($event, offer.id)"
-                  [disabled]="offer.status !== 'ACTIVE' && !favoritesService.isFavorite(offer.id)"
                   [matTooltip]="
-                    offer.status !== 'ACTIVE' && !favoritesService.isFavorite(offer.id)
-                      ? 'Only active offers can be added to favorites'
-                      : favoritesService.isFavorite(offer.id)
-                        ? 'Remove from favorites'
-                        : 'Add to favorites'
+                    favoritesService.isFavorite(offer.id)
+                      ? 'Remove from favorites'
+                      : 'Add to favorites'
                   "
                 >
                   <mat-icon class="favorite-btn__icon">

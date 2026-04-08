@@ -111,7 +111,8 @@ export class OfferDetailsComponent implements OnInit {
   }
 
   formatTnd(value: number): string {
-    return `${value.toFixed(3)}TND`;
+    const cleanValue = Number(value);
+    return `${cleanValue} TND`;
   }
 
   getStatusLabel(status: string): string {

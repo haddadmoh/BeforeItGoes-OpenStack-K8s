@@ -21,7 +21,7 @@ import { OfferResponseDTO, OfferPageResponseDTO } from '../models/offer.model';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
 import { EditOfferDialogComponent } from '../edit-offer-dialog/edit-offer-dialog.component';
 import { AuthService } from '../../../../core/services/auth.service';
-import { FavoritesService } from '../services/favorites.service'; // ✅ AJOUT
+import { FavoritesService } from '../services/favorites.service';
 
 @Component({
   selector: 'app-offers-list',
@@ -66,6 +66,7 @@ export class OffersListComponent implements OnInit, OnDestroy {
   readonly statusOptions = [
     { value: 'ALL', label: 'All Statuses' },
     { value: 'ACTIVE', label: 'Active' },
+    { value: 'ARCHIVED', label: 'Archived' },
     { value: 'SOLD_OUT', label: 'Sold Out' },
     { value: 'EXPIRED', label: 'Expired' },
   ];
@@ -75,7 +76,7 @@ export class OffersListComponent implements OnInit, OnDestroy {
   constructor(
     private offerService: OfferService,
     private authService: AuthService,
-    public favoritesService: FavoritesService, // ✅ AJOUT — public pour le template
+    public favoritesService: FavoritesService,
     private router: Router,
     private cdr: ChangeDetectorRef,
     @Inject(Overlay) private overlay: Overlay,
@@ -128,8 +129,10 @@ export class OffersListComponent implements OnInit, OnDestroy {
         .subscribe(() => this.resetAndLoad()),
     );
 
-    // ✅ Filter — reload immédiat
-    this.subs.add(this.statusCtrl.valueChanges.subscribe(() => this.resetAndLoad()));
+    // ✅ Filter status — VENDOR uniquement
+    if (this.isVendor) {
+      this.subs.add(this.statusCtrl.valueChanges.subscribe(() => this.resetAndLoad()));
+    }
 
     this.loadOffers();
   }
@@ -152,7 +155,8 @@ export class OffersListComponent implements OnInit, OnDestroy {
     this.cdr.detectChanges();
 
     const search = this.searchCtrl.value ?? '';
-    const status = this.statusCtrl.value ?? 'ALL';
+    // ✅ CLIENT → ignorer le filtre status (backend force ACTIVE)
+    const status = this.isClient ? 'ALL' : (this.statusCtrl.value ?? 'ALL');
 
     const request$ = this.isVendor
       ? this.offerService.getMyOffers(this.currentPage, this.pageSize, search, status)
@@ -186,7 +190,7 @@ export class OffersListComponent implements OnInit, OnDestroy {
 
   // ── ✅ Toggle Favorite (CLIENT uniquement) ──────────────
   onToggleFavorite(event: Event, offerId: number): void {
-    event.stopPropagation(); // empêche la navigation vers le détail
+    event.stopPropagation();
 
     this.favoritesService.toggleFavorite(offerId).subscribe({
       next: () => {
@@ -276,12 +280,14 @@ export class OffersListComponent implements OnInit, OnDestroy {
   }
 
   formatTnd(value: number): string {
-    return `${value.toFixed(3)}TND`;
+    const cleanValue = Number(value);
+    return `${cleanValue} TND`;
   }
 
   getStatusLabel(status: string): string {
     const map: Record<string, string> = {
       ACTIVE: 'Active',
+      ARCHIVED: 'Archived',
       SOLD_OUT: 'Sold Out',
       EXPIRED: 'Expired',
     };

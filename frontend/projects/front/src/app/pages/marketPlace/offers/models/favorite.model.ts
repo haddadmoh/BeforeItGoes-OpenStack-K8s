@@ -8,7 +8,8 @@ export interface FavoriteResponseDTO {
   originalPrice: number;
   discountedPrice: number;
   imageUrl: string;
-  status: string;
+  status?: string | null;
+  offerStatus?: string | null;
   category: string;
   pickupStartTime: string;
   pickupEndTime: string;

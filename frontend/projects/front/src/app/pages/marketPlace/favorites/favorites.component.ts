@@ -66,17 +66,8 @@ export class FavoritesComponent implements OnInit {
   }
 
   formatTnd(value: number): string {
-    return `${value.toFixed(3)}TND`;
-  }
-
-  getStatusLabel(status: string): string {
-    const map: Record<string, string> = {
-      ACTIVE: 'Active',
-      SOLD_OUT: 'Sold Out',
-      EXPIRED: 'Expired',
-      CANCELLED: 'Cancelled',
-    };
-    return map[status] ?? status;
+    const cleanValue = Number(value);
+    return `${cleanValue} TND`;
   }
 
   getCategoryIcon(category: string): string {

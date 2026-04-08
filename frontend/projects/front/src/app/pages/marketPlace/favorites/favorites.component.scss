@@ -301,6 +301,12 @@
       color: var(--status-expired);
       border: 1px solid rgba(148, 163, 184, 0.3);
     }
+
+    &.status--unknown {
+      background: rgba(148, 163, 184, 0.12);
+      color: #64748b;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
   }
 
   &__discount {
@@ -480,7 +486,6 @@
   &:active {
     transform: scale(0.92);
   }
-
 }
 
 @keyframes heartPop {

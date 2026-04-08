@@ -1,12 +1,10 @@
 <div class="add-offer-page">
-
   <!-- ══════════════════════════════════════════════
        HERO BANNER
   ══════════════════════════════════════════════ -->
   <div class="offer-hero">
     <div class="offer-hero__inner">
       <div class="offer-hero__left">
-
         <div class="offer-hero__top">
           <a routerLink="/offers" class="offer-hero__back">
             <mat-icon>arrow_back</mat-icon>
@@ -34,7 +32,7 @@
           <span class="offer-hero__stat-label">Food Waste</span>
         </div>
         <div class="offer-hero__stat">
-          <span class="offer-hero__stat-number">+€</span>
+          <span class="offer-hero__stat-number">+TND</span>
           <span class="offer-hero__stat-label">Extra Revenue</span>
         </div>
       </div>
@@ -45,68 +43,85 @@
        FORM CONTAINER
   ══════════════════════════════════════════════ -->
   <div class="form-container">
-
     <!-- ── Progress Steps ────────────────────────── -->
     <div class="progress-bar">
-
-      <div class="progress-step"
-           [class.progress-step--active]="activeStep >= 1"
-           [class.progress-step--done]="activeStep > 1">
+      <div
+        class="progress-step"
+        [class.progress-step--active]="activeStep >= 1"
+        [class.progress-step--done]="activeStep > 1"
+      >
         <div class="progress-step__dot">
-          @if (activeStep > 1) { <mat-icon>check</mat-icon> }
-          @else { <span>01</span> }
+          @if (activeStep > 1) {
+            <mat-icon>check</mat-icon>
+          } @else {
+            <span>01</span>
+          }
         </div>
         <span class="progress-step__label">Details</span>
       </div>
 
-      <div class="progress-step"
-           [class.progress-step--active]="activeStep >= 2"
-           [class.progress-step--done]="activeStep > 2">
+      <div
+        class="progress-step"
+        [class.progress-step--active]="activeStep >= 2"
+        [class.progress-step--done]="activeStep > 2"
+      >
         <div class="progress-step__dot">
-          @if (activeStep > 2) { <mat-icon>check</mat-icon> }
-          @else { <span>02</span> }
+          @if (activeStep > 2) {
+            <mat-icon>check</mat-icon>
+          } @else {
+            <span>02</span>
+          }
         </div>
         <span class="progress-step__label">Pricing</span>
       </div>
 
-      <div class="progress-step"
-           [class.progress-step--active]="activeStep >= 3"
-           [class.progress-step--done]="activeStep > 3">
+      <div
+        class="progress-step"
+        [class.progress-step--active]="activeStep >= 3"
+        [class.progress-step--done]="activeStep > 3"
+      >
         <div class="progress-step__dot">
-          @if (activeStep > 3) { <mat-icon>check</mat-icon> }
-          @else { <span>03</span> }
+          @if (activeStep > 3) {
+            <mat-icon>check</mat-icon>
+          } @else {
+            <span>03</span>
+          }
         </div>
         <span class="progress-step__label">Availability</span>
       </div>
 
-      <div class="progress-step"
-           [class.progress-step--active]="activeStep >= 4"
-           [class.progress-step--done]="activeStep > 4">
+      <div
+        class="progress-step"
+        [class.progress-step--active]="activeStep >= 4"
+        [class.progress-step--done]="activeStep > 4"
+      >
         <div class="progress-step__dot">
-          @if (activeStep > 4) { <mat-icon>check</mat-icon> }
-          @else { <span>04</span> }
+          @if (activeStep > 4) {
+            <mat-icon>check</mat-icon>
+          } @else {
+            <span>04</span>
+          }
         </div>
         <span class="progress-step__label">Image</span>
       </div>
 
-      <div class="progress-step"
-           [class.progress-step--active]="activeStep >= 5">
+      <div class="progress-step" [class.progress-step--active]="activeStep >= 5">
         <div class="progress-step__dot">
-          @if (activeStep >= 5) { <mat-icon>check</mat-icon> }
-          @else { <span>05</span> }
+          @if (activeStep >= 5) {
+            <mat-icon>check</mat-icon>
+          } @else {
+            <span>05</span>
+          }
         </div>
         <span class="progress-step__label">Publish</span>
       </div>
-
     </div>
 
     <!-- ── Form ──────────────────────────────────── -->
     <form [formGroup]="offerForm" (ngSubmit)="onSubmit()" autocomplete="off">
       <div class="form-grid">
-
         <!-- ════ LEFT COLUMN ════ -->
         <div class="col-left">
-
           <!-- SECTION 1 — Offer Details -->
           <div class="section-card">
             <div class="section-header">
@@ -122,25 +137,32 @@
               }
             </div>
             <div class="section-body">
-
               <mat-form-field appearance="outline" class="full-width">
                 <mat-label>Offer Title</mat-label>
-                <input matInput formControlName="title"
-                       placeholder="e.g. Surprise bread basket" />
+                <input matInput formControlName="title" placeholder="e.g. Surprise bread basket" />
                 <mat-icon matSuffix>drive_file_rename_outline</mat-icon>
                 <mat-error>
-                  @if (titleCtrl.hasError('required')) { Title is required }
-                  @else if (titleCtrl.hasError('minlength')) { Minimum 5 characters }
+                  @if (titleCtrl.hasError('required')) {
+                    Title is required
+                  } @else if (titleCtrl.hasError('minlength')) {
+                    Minimum 5 characters
+                  }
                 </mat-error>
               </mat-form-field>
 
               <mat-form-field appearance="outline" class="full-width">
                 <mat-label>Description</mat-label>
-                <textarea matInput formControlName="description" rows="3"
-                  placeholder="Describe the contents, freshness, allergens…"></textarea>
+                <textarea
+                  matInput
+                  formControlName="description"
+                  rows="3"
+                  placeholder="Describe the contents, freshness, allergens…"
+                ></textarea>
                 <mat-icon matSuffix>notes</mat-icon>
                 <mat-error>
-                  @if (descriptionCtrl.hasError('required')) { Description is required }
+                  @if (descriptionCtrl.hasError('required')) {
+                    Description is required
+                  }
                 </mat-error>
               </mat-form-field>
 
@@ -153,10 +175,11 @@
                 </mat-select>
                 <mat-icon matSuffix>label</mat-icon>
                 <mat-error>
-                  @if (categoryCtrl.hasError('required')) { Category is required }
+                  @if (categoryCtrl.hasError('required')) {
+                    Category is required
+                  }
                 </mat-error>
               </mat-form-field>
-
             </div>
           </div>
 
@@ -175,7 +198,6 @@
               }
             </div>
             <div class="section-body">
-
               @if (discountPercent > 0) {
                 <div class="discount-pill">
                   <mat-icon>local_offer</mat-icon>
@@ -188,11 +210,19 @@
               <div class="price-row">
                 <mat-form-field appearance="outline" class="half-width">
                   <mat-label>Original Price</mat-label>
-                  <input matInput type="number" formControlName="originalPrice" placeholder="0.00" />
-                  <span matPrefix>€&nbsp;</span>
+                  <input
+                    matInput
+                    type="number"
+                    formControlName="originalPrice"
+                    placeholder="0.00"
+                  />
+                  <span matSuffix>&nbsp;TND</span>
                   <mat-error>
-                    @if (originalCtrl.hasError('required')) { Required }
-                    @else if (originalCtrl.hasError('min')) { Must be > 0 }
+                    @if (originalCtrl.hasError('required')) {
+                      Required
+                    } @else if (originalCtrl.hasError('min')) {
+                      Must be > 0
+                    }
                   </mat-error>
                 </mat-form-field>
 
@@ -200,11 +230,19 @@
 
                 <mat-form-field appearance="outline" class="half-width">
                   <mat-label>Discounted Price</mat-label>
-                  <input matInput type="number" formControlName="discountedPrice" placeholder="0.00" />
-                  <span matPrefix>€&nbsp;</span>
+                  <input
+                    matInput
+                    type="number"
+                    formControlName="discountedPrice"
+                    placeholder="0.00"
+                  />
+                  <span matSuffix>&nbsp;TND</span>
                   <mat-error>
-                    @if (discountedCtrl.hasError('required')) { Required }
-                    @else if (discountedCtrl.hasError('min')) { Must be > 0 }
+                    @if (discountedCtrl.hasError('required')) {
+                      Required
+                    } @else if (discountedCtrl.hasError('min')) {
+                      Must be > 0
+                    }
                   </mat-error>
                 </mat-form-field>
               </div>
@@ -215,15 +253,13 @@
                   Discounted price must be less than original price
                 </p>
               }
-
             </div>
           </div>
-
-        </div><!-- /col-left -->
+        </div>
+        <!-- /col-left -->
 
         <!-- ════ RIGHT COLUMN ════ -->
         <div class="col-right">
-
           <!-- SECTION 3 — Availability -->
           <div class="section-card">
             <div class="section-header">
@@ -239,33 +275,39 @@
               }
             </div>
             <div class="section-body">
-
               <mat-form-field appearance="outline" class="full-width">
                 <mat-label>Quantity Available</mat-label>
-                <input matInput type="number" formControlName="quantityAvailable"
-                       placeholder="e.g. 10" />
+                <input
+                  matInput
+                  type="number"
+                  formControlName="quantityAvailable"
+                  placeholder="e.g. 10"
+                />
                 <mat-icon matSuffix>inventory_2</mat-icon>
                 <mat-error>
-                  @if (quantityCtrl.hasError('required')) { Required }
-                  @else if (quantityCtrl.hasError('min')) { Minimum 1 }
+                  @if (quantityCtrl.hasError('required')) {
+                    Required
+                  } @else if (quantityCtrl.hasError('min')) {
+                    Minimum 1
+                  }
                 </mat-error>
               </mat-form-field>
 
               <div [formGroup]="timeGroup">
-
                 <!-- Pickup Start -->
                 <div class="time-block">
-                  <div class="time-block-label">
-                    <mat-icon>login</mat-icon> Pickup Start
-                  </div>
+                  <div class="time-block-label"><mat-icon>login</mat-icon> Pickup Start</div>
                   <div class="date-time-row">
                     <mat-form-field appearance="outline">
                       <mat-label>Start Date</mat-label>
-                      <input matInput [matDatepicker]="startPicker"
-                             [min]="minDate"
-                             formControlName="pickupStartDate" readonly />
-                      <mat-datepicker-toggle matSuffix [for]="startPicker">
-                      </mat-datepicker-toggle>
+                      <input
+                        matInput
+                        [matDatepicker]="startPicker"
+                        [min]="minDate"
+                        formControlName="pickupStartDate"
+                        readonly
+                      />
+                      <mat-datepicker-toggle matSuffix [for]="startPicker"> </mat-datepicker-toggle>
                       <mat-datepicker #startPicker></mat-datepicker>
                       <mat-error>
                         @if (timeGroup.get('pickupStartDate')?.hasError('required')) {
@@ -293,17 +335,18 @@
 
                 <!-- Pickup End -->
                 <div class="time-block">
-                  <div class="time-block-label">
-                    <mat-icon>logout</mat-icon> Pickup End
-                  </div>
+                  <div class="time-block-label"><mat-icon>logout</mat-icon> Pickup End</div>
                   <div class="date-time-row">
                     <mat-form-field appearance="outline">
                       <mat-label>End Date</mat-label>
-                      <input matInput [matDatepicker]="endPicker"
-                             [min]="minDate"
-                             formControlName="pickupEndDate" readonly />
-                      <mat-datepicker-toggle matSuffix [for]="endPicker">
-                      </mat-datepicker-toggle>
+                      <input
+                        matInput
+                        [matDatepicker]="endPicker"
+                        [min]="minDate"
+                        formControlName="pickupEndDate"
+                        readonly
+                      />
+                      <mat-datepicker-toggle matSuffix [for]="endPicker"> </mat-datepicker-toggle>
                       <mat-datepicker #endPicker></mat-datepicker>
                       <mat-error>
                         @if (timeGroup.get('pickupEndDate')?.hasError('required')) {
@@ -344,7 +387,6 @@
                     End time must be after start time.
                   </p>
                 }
-
               </div>
             </div>
           </div>
@@ -364,7 +406,6 @@
               }
             </div>
             <div class="section-body">
-
               @if (imagePreview) {
                 <div class="image-preview-wrap">
                   <img [src]="imagePreview" alt="Preview" class="image-preview" />
@@ -379,12 +420,14 @@
                   </div>
                 </div>
               } @else {
-                <div class="drop-zone"
-                     [class.drag-over]="isDragOver"
-                     (dragover)="onDragOver($event)"
-                     (dragleave)="onDragLeave()"
-                     (drop)="onDrop($event)"
-                     (click)="fileInputRef.click()">
+                <div
+                  class="drop-zone"
+                  [class.drag-over]="isDragOver"
+                  (dragover)="onDragOver($event)"
+                  (dragleave)="onDragLeave()"
+                  (drop)="onDrop($event)"
+                  (click)="fileInputRef.click()"
+                >
                   <div class="drop-zone-inner">
                     <div class="drop-icon-wrap">
                       <mat-icon>cloud_upload</mat-icon>
@@ -396,18 +439,23 @@
                 </div>
               }
 
-              <input #fileInputRef id="fileInput" type="file"
-                     accept="image/*" (change)="onFileSelected($event)" hidden />
-
+              <input
+                #fileInputRef
+                id="fileInput"
+                type="file"
+                accept="image/*"
+                (change)="onFileSelected($event)"
+                hidden
+              />
             </div>
           </div>
-
-        </div><!-- /col-right -->
-      </div><!-- /form-grid -->
+        </div>
+        <!-- /col-right -->
+      </div>
+      <!-- /form-grid -->
 
       <!-- ══ SUBMIT BAR ════════════════════════════ -->
       <div class="submit-bar">
-
         <div class="submit-info">
           <div class="submit-icon"><mat-icon>rocket_launch</mat-icon></div>
           <div class="submit-text">
@@ -430,14 +478,17 @@
             Cancel
           </button>
           <button type="submit" mat-raised-button class="btn-publish" [disabled]="isLoading">
-            @if (isLoading) { <mat-spinner diameter="18"></mat-spinner> }
-            @else           { <mat-icon>publish</mat-icon> }
+            @if (isLoading) {
+              <mat-spinner diameter="18"></mat-spinner>
+            } @else {
+              <mat-icon>publish</mat-icon>
+            }
             <span>{{ isLoading ? 'Publishing…' : 'Publish Offer' }}</span>
           </button>
         </div>
-
       </div>
-
     </form>
-  </div><!-- /form-container -->
-</div><!-- /add-offer-page -->
+  </div>
+  <!-- /form-container -->
+</div>
+<!-- /add-offer-page -->

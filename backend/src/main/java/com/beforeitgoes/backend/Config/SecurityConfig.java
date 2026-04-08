@@ -53,13 +53,13 @@ public class SecurityConfig {
             OAuth2AuthenticationFailureHandler oauth2AuthenticationFailureHandler,
             ObjectProvider<org.springframework.security.oauth2.client.registration.ClientRegistrationRepository> clientRegistrationRepositoryProvider
     ) {
-        this.jwtAuthenticationFilter = jwtAuthenticationFilter;
-        this.customUserDetailsService = customUserDetailsService;
-        this.passwordEncoder = passwordEncoder;
-        this.authenticationEntryPoint = authenticationEntryPoint;
-        this.authorizationRequestRepository = authorizationRequestRepository;
-        this.oauth2AuthenticationSuccessHandler = oauth2AuthenticationSuccessHandler;
-        this.oauth2AuthenticationFailureHandler = oauth2AuthenticationFailureHandler;
+        this.jwtAuthenticationFilter              = jwtAuthenticationFilter;
+        this.customUserDetailsService             = customUserDetailsService;
+        this.passwordEncoder                      = passwordEncoder;
+        this.authenticationEntryPoint             = authenticationEntryPoint;
+        this.authorizationRequestRepository       = authorizationRequestRepository;
+        this.oauth2AuthenticationSuccessHandler   = oauth2AuthenticationSuccessHandler;
+        this.oauth2AuthenticationFailureHandler   = oauth2AuthenticationFailureHandler;
         this.clientRegistrationRepositoryProvider = clientRegistrationRepositoryProvider;
     }
 
@@ -68,17 +68,37 @@ public class SecurityConfig {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .sessionManagement(session -> session
+                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(exception -> exception
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(authenticationEntryPoint)
                 )
                 .authenticationProvider(authenticationProvider())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/signin").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/auth/confirm-email", "/api/auth/recaptcha-config", "/api/auth/external/**", "/oauth2/**", "/login/oauth2/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/public/**", "/uploads/**").permitAll()
+
+                        // ── OPTIONS (CORS preflight) ───────────────────────
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
+                        // ✅ N8N AUTOMATION — en premier pour éviter tout conflit
+                        .requestMatchers(HttpMethod.POST,   "/offers/archive-expired").permitAll()
+                        .requestMatchers(HttpMethod.DELETE, "/offers/delete-old-archived").permitAll()
+
+                        // ── Auth publique ──────────────────────────────────
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/auth/signup",
+                                "/api/auth/signin").permitAll()
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/auth/confirm-email",
+                                "/api/auth/recaptcha-config",
+                                "/api/auth/external/**",
+                                "/oauth2/**",
+                                "/login/oauth2/**").permitAll()
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/public/**",
+                                "/uploads/**").permitAll()
+
+                        // ── Roles ──────────────────────────────────────────
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/users/me/**").authenticated()
                         .anyRequest().authenticated()
@@ -88,8 +108,7 @@ public class SecurityConfig {
         if (clientRegistrationRepositoryProvider.getIfAvailable() != null) {
             http.oauth2Login(oauth2 -> oauth2
                     .authorizationEndpoint(authorization -> authorization
-                            .authorizationRequestRepository(authorizationRequestRepository)
-                    )
+                            .authorizationRequestRepository(authorizationRequestRepository))
                     .successHandler(oauth2AuthenticationSuccessHandler)
                     .failureHandler(oauth2AuthenticationFailureHandler)
             );
@@ -120,8 +139,16 @@ public class SecurityConfig {
                 "http://localhost:4201",
                 "http://127.0.0.1:4201"
         ));
-        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "Origin"));
+        configuration.setAllowedMethods(List.of(
+                "GET", "POST", "PUT", "DELETE", "OPTIONS"
+        ));
+        configuration.setAllowedHeaders(List.of(
+                "Authorization",
+                "Content-Type",
+                "Accept",
+                "Origin",
+                "X-API-Key"   // ✅ pour les endpoints n8n
+        ));
         configuration.setExposedHeaders(List.of("Authorization"));
         configuration.setAllowCredentials(true);
 

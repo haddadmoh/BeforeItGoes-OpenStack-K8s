@@ -9,6 +9,7 @@ import com.beforeitgoes.backend.dto.dtoMarketPlace.OfferUpdateDTO;
 import com.beforeitgoes.backend.security.CustomUserDetails;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -16,12 +17,18 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.Map;
+
 @RestController
 @RequestMapping("/offers")
 @RequiredArgsConstructor
 public class OfferController {
 
     private final OfferService offerService;
+
+    // ✅ Clé API pour les endpoints n8n automation
+    @Value("${n8n.api.key:beforeitgoes-n8n-secret-2026}")
+    private String n8nApiKey;
 
     // ── POST /offers — VENDOR crée une offre ──────────────
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -35,35 +42,27 @@ public class OfferController {
                         currentUser.getUsername(), requestDTO, image));
     }
 
-    // ── ✅ GET /offers — paginé + search + filter (CLIENT) ─
-    // Exemples :
-    //   GET /offers
-    //   GET /offers?page=0&size=9
-    //   GET /offers?search=bread
-    //   GET /offers?status=ACTIVE
-    //   GET /offers?search=bread&status=ACTIVE&page=0&size=9
+    // ── GET /offers — CLIENT voit ACTIVE, VENDOR voit tout ─
     @GetMapping
     public ResponseEntity<OfferPageResponseDTO> getAllOffers(
-            @RequestParam(required = false)              String     search,
-            @RequestParam(required = false)              OfferStatus status,
-            @RequestParam(defaultValue = "0")            int        page,
-            @RequestParam(defaultValue = "9")            int        size) {
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestParam(required = false)   String      search,
+            @RequestParam(required = false)   OfferStatus status,
+            @RequestParam(defaultValue = "0") int         page,
+            @RequestParam(defaultValue = "9") int         size) {
 
         return ResponseEntity.ok(
-                offerService.getAllOffers(search, status, page, size));
+                offerService.getAllOffers(search, status, page, size,
+                        userDetails.getUsername()));
     }
 
-    // ── GET /offers/{id} — public ─────────────────────────
+    // ── GET /offers/{id} ──────────────────────────────────
     @GetMapping("/{id}")
     public ResponseEntity<OfferResponseDTO> getOfferById(@PathVariable Long id) {
         return ResponseEntity.ok(offerService.getOfferById(id));
     }
 
-    // ── ✅ GET /offers/my — VENDOR, paginé + search + filter
-    // Exemples :
-    //   GET /offers/my
-    //   GET /offers/my?search=pain&page=0&size=9
-    //   GET /offers/my?status=SOLD_OUT
+    // ── GET /offers/my — VENDOR ───────────────────────────
     @GetMapping("/my")
     public ResponseEntity<OfferPageResponseDTO> getMyOffers(
             @AuthenticationPrincipal CustomUserDetails currentUser,
@@ -77,7 +76,7 @@ public class OfferController {
                         currentUser.getUsername(), search, status, page, size));
     }
 
-    // ── PUT /offers/{id} — VENDOR propriétaire ────────────
+    // ── PUT /offers/{id} — VENDOR ─────────────────────────
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<OfferResponseDTO> updateOffer(
             @PathVariable Long id,
@@ -89,7 +88,7 @@ public class OfferController {
                 id, currentUser.getUsername(), updateDTO, image));
     }
 
-    // ── DELETE /offers/{id} — VENDOR propriétaire ─────────
+    // ── DELETE /offers/{id} — VENDOR ──────────────────────
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteOffer(
             @PathVariable Long id,
@@ -97,5 +96,52 @@ public class OfferController {
 
         offerService.deleteOffer(id, currentUser.getUsername());
         return ResponseEntity.noContent().build();
+    }
+
+    // ══════════════════════════════════════════════════════
+    // ✅ ENDPOINTS N8N AUTOMATION — Lifecycle management
+    //    Sécurisés par X-API-Key (pas de JWT)
+    // ══════════════════════════════════════════════════════
+
+    // ── POST /offers/archive-expired ──────────────────────
+    // Appelé par n8n chaque jour à 01h00
+    // EXPIRED → ARCHIVED
+    @PostMapping("/archive-expired")
+    public ResponseEntity<?> archiveExpiredOffers(
+            @RequestHeader(value = "X-API-Key", required = false) String apiKey) {
+
+        // ✅ Vérifier la clé API
+        if (apiKey == null || !n8nApiKey.equals(apiKey)) {
+            return ResponseEntity
+                    .status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of(
+                            "error",   "Unauthorized",
+                            "message", "Invalid or missing X-API-Key header"
+                    ));
+        }
+
+        OfferService.ArchiveResultDTO result = offerService.archiveExpiredOffers();
+        return ResponseEntity.ok(result);
+    }
+
+    // ── DELETE /offers/delete-old-archived ────────────────
+    // Appelé par n8n après archivage
+    // Supprime les offres ARCHIVED depuis > 7 jours
+    @DeleteMapping("/delete-old-archived")
+    public ResponseEntity<?> deleteOldArchivedOffers(
+            @RequestHeader(value = "X-API-Key", required = false) String apiKey) {
+
+        // ✅ Vérifier la clé API
+        if (apiKey == null || !n8nApiKey.equals(apiKey)) {
+            return ResponseEntity
+                    .status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of(
+                            "error",   "Unauthorized",
+                            "message", "Invalid or missing X-API-Key header"
+                    ));
+        }
+
+        OfferService.DeleteResultDTO result = offerService.deleteOldArchivedOffers();
+        return ResponseEntity.ok(result);
     }
 }
