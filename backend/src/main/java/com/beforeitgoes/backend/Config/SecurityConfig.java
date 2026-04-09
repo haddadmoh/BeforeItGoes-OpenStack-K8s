@@ -98,6 +98,15 @@ public class SecurityConfig {
                                 "/api/public/**",
                                 "/uploads/**").permitAll()
 
+                        // ✅ REVIEWS — GET public, POST + ME authentifiés
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/offers/*/reviews",
+                                "/api/offers/*/rating").permitAll()
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/reviews").authenticated()
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/offers/*/reviews/me").authenticated()
+
                         // ── Roles ──────────────────────────────────────────
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/users/me/**").authenticated()

@@ -45,6 +45,14 @@
             </span>
             <span class="offer-hero__stat-label">Status</span>
           </div>
+          @if (ratingSummary && ratingSummary.totalReviews > 0) {
+            <div class="offer-hero__stat">
+              <span class="offer-hero__stat-number offer-hero__stat-number--rating">
+                ⭐ {{ ratingSummary.averageRating }}
+              </span>
+              <span class="offer-hero__stat-label"> {{ ratingSummary.totalReviews }} Reviews </span>
+            </div>
+          }
         </div>
       }
     </div>
@@ -54,30 +62,22 @@
        CONTENT
   ══════════════════════════════════════════════ -->
   <div class="page-container">
-    <!-- ── Loading ──────────────────────────────── -->
     @if (isLoading) {
       <div class="state-box">
         <mat-spinner diameter="48"></mat-spinner>
         <p>Loading offer details…</p>
       </div>
-    }
-
-    <!-- ── Error ────────────────────────────────── -->
-    @else if (hasError) {
+    } @else if (hasError) {
       <div class="state-box state-box--error">
         <mat-icon>error_outline</mat-icon>
         <p>Failed to load offer details.</p>
         <a routerLink="/offers" mat-raised-button class="btn-back">
-          <mat-icon>arrow_back</mat-icon>
-          Back to Offers
+          <mat-icon>arrow_back</mat-icon> Back to Offers
         </a>
       </div>
-    }
-
-    <!-- ── Main Content ─────────────────────────── -->
-    @else if (offer) {
+    } @else if (offer) {
       <div class="details-grid">
-        <!-- ════ LEFT — Image ════ -->
+        <!-- ════ LEFT ════ -->
         <div class="col-left">
           <div class="image-card">
             <div class="image-card__header">
@@ -117,7 +117,6 @@
             </div>
           </div>
 
-          <!-- ── Actions Card ── -->
           <div class="actions-card">
             <p class="actions-card__title">Actions</p>
             <div class="actions-list">
@@ -134,23 +133,19 @@
                   class="action-btn action-btn--edit"
                   (click)="openEditDialog()"
                 >
-                  <mat-icon>edit</mat-icon>
-                  Edit Offer
+                  <mat-icon>edit</mat-icon> Edit Offer
                 </button>
-
                 <button
                   mat-raised-button
                   class="action-btn action-btn--delete"
                   (click)="confirmDelete()"
                 >
-                  <mat-icon>delete</mat-icon>
-                  Delete Offer
+                  <mat-icon>delete</mat-icon> Delete Offer
                 </button>
               }
 
               <a routerLink="/offers" mat-stroked-button class="action-btn action-btn--list">
-                <mat-icon>list_alt</mat-icon>
-                Offers List
+                <mat-icon>list_alt</mat-icon> Offers List
               </a>
             </div>
           </div>
@@ -159,7 +154,6 @@
         <!-- ════ RIGHT — Tabs ════ -->
         <div class="col-right">
           <div class="tabs-card">
-            <!-- ✅ Tab headers -->
             <div class="tabs-header">
               <button
                 class="tab-btn"
@@ -183,10 +177,21 @@
                   }
                 </button>
               }
+
+              <button
+                class="tab-btn"
+                [class.tab-btn--active]="activeTab === 'reviews'"
+                (click)="setTab('reviews')"
+              >
+                <mat-icon>reviews</mat-icon>
+                Reviews
+                @if (ratingSummary && ratingSummary.totalReviews > 0) {
+                  <span class="tab-badge tab-badge--count">{{ ratingSummary.totalReviews }}</span>
+                }
+              </button>
             </div>
 
-            <!-- ✅ TAB : Offer Information
-                 [hidden] garde le DOM en vie → pas de problème de rendu -->
+            <!-- ✅ TAB : Offer Information -->
             <div class="tab-content" [hidden]="activeTab !== 'info'">
               <div class="details-card__body">
                 <div class="detail-row detail-row--title">
@@ -194,24 +199,17 @@
                 </div>
 
                 <mat-divider></mat-divider>
-
                 <div class="detail-row">
-                  <div class="detail-label">
-                    <mat-icon>notes</mat-icon>
-                    Description
-                  </div>
+                  <div class="detail-label"><mat-icon>notes</mat-icon> Description</div>
                   <p class="detail-value detail-value--desc">{{ offer.description }}</p>
                 </div>
 
                 @if ((offer.items?.length ?? 0) > 0) {
                   <mat-divider></mat-divider>
-
                   <div class="detail-row">
                     <div class="detail-label">
-                      <mat-icon>inventory_2</mat-icon>
-                      Possible Contents
+                      <mat-icon>inventory_2</mat-icon> Possible Contents
                     </div>
-
                     <div class="possible-contents-wrap">
                       @for (item of offer.items ?? []; track item.id) {
                         <div class="possible-content-chip">
@@ -227,12 +225,8 @@
                 }
 
                 <mat-divider></mat-divider>
-
                 <div class="detail-row">
-                  <div class="detail-label">
-                    <mat-icon>payments</mat-icon>
-                    Pricing
-                  </div>
+                  <div class="detail-label"><mat-icon>payments</mat-icon> Pricing</div>
                   <div class="pricing-wrap">
                     <span class="price-discounted">{{ formatTnd(offer.discountedPrice) }}</span>
                     <span class="price-original">{{ formatTnd(offer.originalPrice) }}</span>
@@ -241,11 +235,9 @@
                 </div>
 
                 <mat-divider></mat-divider>
-
                 <div class="detail-row">
                   <div class="detail-label">
-                    <mat-icon>inventory_2</mat-icon>
-                    Quantity Available
+                    <mat-icon>inventory_2</mat-icon> Quantity Available
                   </div>
                   <div class="detail-value">
                     <span class="quantity-badge">{{ offer.quantityAvailable }} items</span>
@@ -253,12 +245,8 @@
                 </div>
 
                 <mat-divider></mat-divider>
-
                 <div class="detail-row">
-                  <div class="detail-label">
-                    <mat-icon>circle</mat-icon>
-                    Status
-                  </div>
+                  <div class="detail-label"><mat-icon>circle</mat-icon> Status</div>
                   <div class="detail-value">
                     <span
                       class="status-chip"
@@ -270,12 +258,8 @@
                 </div>
 
                 <mat-divider></mat-divider>
-
                 <div class="detail-row">
-                  <div class="detail-label">
-                    <mat-icon>event_available</mat-icon>
-                    Pickup Window
-                  </div>
+                  <div class="detail-label"><mat-icon>event_available</mat-icon> Pickup Window</div>
                   <div class="pickup-wrap">
                     <div class="pickup-item">
                       <div class="pickup-item__dot pickup-item__dot--start"></div>
@@ -300,12 +284,8 @@
                 </div>
 
                 <mat-divider></mat-divider>
-
                 <div class="detail-row">
-                  <div class="detail-label">
-                    <mat-icon>calendar_today</mat-icon>
-                    Created At
-                  </div>
+                  <div class="detail-label"><mat-icon>calendar_today</mat-icon> Created At</div>
                   <div class="detail-value">{{ formatDate(offer.createdAt) }}</div>
                 </div>
               </div>
@@ -317,10 +297,308 @@
                 <app-offer-items
                   [offerId]="offer.id"
                   [readOnly]="offer.status === 'EXPIRED' || offer.status === 'SOLD_OUT'"
-                >
-                </app-offer-items>
+                ></app-offer-items>
               </div>
             }
+
+            <!-- ✅ TAB : Reviews -->
+            <div class="tab-content" [hidden]="activeTab !== 'reviews'">
+              <div class="reviews-tab">
+                <div class="reviews-tab__header">
+                  <div>
+                    <p class="reviews-tab__eyebrow">Customer feedback</p>
+                    <h3 class="reviews-tab__title">Reviews and reputation</h3>
+                    <p class="reviews-tab__subtitle">
+                      A clean snapshot of how this offer performs in the real world.
+                    </p>
+                  </div>
+                </div>
+
+                <!-- Rating Summary -->
+                @if (ratingSummary && ratingSummary.totalReviews > 0) {
+                  <div class="reviews-overview">
+                    <div class="reviews-overview__score-panel">
+                      <div class="reviews-overview__score">
+                        {{ ratingSummary.averageRating | number: '1.1-1' }}
+                      </div>
+                      <div class="reviews-overview__content">
+                        <div class="stars-row stars-row--large">
+                          @for (star of getStarsArray(ratingSummary.averageRating); track $index) {
+                            <mat-icon
+                              class="star-display"
+                              [class.star-display--full]="star.full"
+                              [class.star-display--half]="star.half"
+                            >
+                              {{ star.full ? 'star' : star.half ? 'star_half' : 'star_border' }}
+                            </mat-icon>
+                          }
+                        </div>
+                        <span class="reviews-overview__count">
+                          Based on {{ ratingSummary.totalReviews }}
+                          {{ ratingSummary.totalReviews === 1 ? 'review' : 'reviews' }}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div class="reviews-overview__insight">
+                      <mat-icon>verified</mat-icon>
+                      <div>
+                        <strong>Trusted feedback</strong>
+                        <p>Ratings are summarized to help you assess quality at a glance.</p>
+                      </div>
+                    </div>
+                  </div>
+                } @else {
+                  <div class="rating-empty rating-empty--premium">
+                    <mat-icon>star_border</mat-icon>
+                    <div>
+                      <strong>No reviews yet</strong>
+                      <span>Be the first to share your experience with this offer.</span>
+                    </div>
+                  </div>
+                }
+
+                <!-- ✅ WRITE REVIEW (CLIENT + pas encore reviewé) -->
+                @if (isLoggedIn && isClient && !hasReviewed) {
+                  <div class="review-form">
+                    <h3 class="review-form__title">
+                      <mat-icon>rate_review</mat-icon> Write a Review
+                    </h3>
+
+                    <div class="star-picker">
+                      <span class="star-picker__label">Your rating</span>
+                      <div class="star-picker__stars">
+                        @for (star of [1, 2, 3, 4, 5]; track star) {
+                          <button
+                            type="button"
+                            class="star-btn"
+                            [class.star-btn--active]="(hoveredStar || selectedRating) >= star"
+                            (click)="setRating(star)"
+                            (mouseenter)="hoverStar(star)"
+                            (mouseleave)="resetHover()"
+                          >
+                            <mat-icon>{{
+                              (hoveredStar || selectedRating) >= star ? 'star' : 'star_border'
+                            }}</mat-icon>
+                          </button>
+                        }
+                      </div>
+                      @if (selectedRating > 0) {
+                        <span class="star-picker__value">{{ selectedRating }}/5</span>
+                      }
+                    </div>
+
+                    <form [formGroup]="reviewForm" (ngSubmit)="submitReview()">
+                      <mat-form-field appearance="outline" class="review-field">
+                        <mat-label>Your comment</mat-label>
+                        <textarea
+                          matInput
+                          formControlName="comment"
+                          rows="4"
+                          placeholder="Share your experience with this offer…"
+                        ></textarea>
+                        @if (
+                          reviewForm.get('comment')?.hasError('required') &&
+                          reviewForm.get('comment')?.touched
+                        ) {
+                          <mat-error>Comment is required.</mat-error>
+                        }
+                        @if (reviewForm.get('comment')?.hasError('minlength')) {
+                          <mat-error>Minimum 5 characters.</mat-error>
+                        }
+                      </mat-form-field>
+
+                      <button
+                        mat-raised-button
+                        type="submit"
+                        class="btn-submit-review"
+                        [disabled]="isSubmitting || selectedRating === 0"
+                      >
+                        @if (isSubmitting) {
+                          <mat-spinner diameter="18"></mat-spinner>
+                        } @else {
+                          <mat-icon>send</mat-icon>
+                        }
+                        Submit Review
+                      </button>
+                    </form>
+                  </div>
+                }
+
+                <!-- ✅ DÉJÀ REVIEWÉ — Edit Review -->
+                @if (isLoggedIn && isClient && hasReviewed) {
+                  <div class="already-reviewed">
+                    <mat-icon>check_circle</mat-icon>
+                    <span>You have already reviewed this offer.</span>
+                  </div>
+                }
+
+                <!-- Non connecté -->
+                @if (!isLoggedIn) {
+                  <div class="login-prompt">
+                    <mat-icon>lock</mat-icon>
+                    <span>Please <a routerLink="/auth/login">sign in</a> to write a review.</span>
+                  </div>
+                }
+
+                <!-- Liste des reviews -->
+                @if (reviews.length === 0) {
+                  <div class="no-reviews">
+                    <mat-icon>chat_bubble_outline</mat-icon>
+                    <p>No reviews yet. Be the first to share your experience.</p>
+                  </div>
+                } @else {
+                  <div class="reviews-list">
+                    @for (review of reviews; track review.id) {
+                      <div class="review-card" [class.review-card--mine]="isOwnReview(review)">
+                        <div class="review-card__top">
+                          <div class="review-card__avatar">
+                            {{ review.userName.charAt(0).toUpperCase() }}
+                          </div>
+
+                          <div class="review-card__meta">
+                            <div class="review-card__name-row">
+                              <span class="review-card__name">{{ review.userName }}</span>
+                              @if (isOwnReview(review)) {
+                                <span class="review-card__owner-tag">Your review</span>
+                              }
+                              @if (isOwnReview(review)) {
+                                <button
+                                  type="button"
+                                  class="review-card__edit-trigger"
+                                  (click)="openEditReview(review)"
+                                  aria-label="Edit your review"
+                                  title="Edit your review"
+                                >
+                                  <mat-icon class="review-card__edit-icon">edit</mat-icon>
+                                </button>
+                              }
+                            </div>
+                            <span class="review-card__date">
+                              {{ formatDateShort(review.createdAt) }}
+                              @if (review.updatedAt) {
+                                <span class="review-card__edited"
+                                  >Updated {{ formatDateShort(review.updatedAt) }}</span
+                                >
+                              }
+                            </span>
+                          </div>
+
+                          <div class="review-card__rating">
+                            <span class="review-card__rating-value">{{ review.rating }}/5</span>
+                            <div class="review-card__stars">
+                              @for (star of [1, 2, 3, 4, 5]; track star) {
+                                <mat-icon
+                                  class="review-star"
+                                  [class.review-star--filled]="star <= review.rating"
+                                >
+                                  {{ star <= review.rating ? 'star' : 'star_border' }}
+                                </mat-icon>
+                              }
+                            </div>
+                          </div>
+                        </div>
+
+                        @if (isEditMode && editingReviewId === review.id) {
+                          <div class="review-inline-editor">
+                            <div class="review-inline-editor__head">
+                              <h4>
+                                <mat-icon>edit</mat-icon>
+                                Editing your review
+                              </h4>
+                              <span>Update it directly here</span>
+                            </div>
+
+                            <div class="star-picker star-picker--inline-edit">
+                              <span class="star-picker__label">New rating</span>
+                              <div class="star-picker__stars">
+                                @for (star of [1, 2, 3, 4, 5]; track star) {
+                                  <button
+                                    type="button"
+                                    class="star-btn"
+                                    [class.star-btn--active]="
+                                      (editHoveredStar || editSelectedRating) >= star
+                                    "
+                                    (click)="setEditRating(star)"
+                                    (mouseenter)="hoverEditStar(star)"
+                                    (mouseleave)="resetEditHover()"
+                                  >
+                                    <mat-icon>{{
+                                      (editHoveredStar || editSelectedRating) >= star
+                                        ? 'star'
+                                        : 'star_border'
+                                    }}</mat-icon>
+                                  </button>
+                                }
+                              </div>
+                              @if (editSelectedRating > 0) {
+                                <span class="star-picker__value">{{ editSelectedRating }}/5</span>
+                              }
+                            </div>
+
+                            <form [formGroup]="editReviewForm" (ngSubmit)="submitEditReview()">
+                              <mat-form-field
+                                appearance="outline"
+                                class="review-field review-field--inline-edit"
+                              >
+                                <mat-label>Update your comment</mat-label>
+                                <textarea
+                                  matInput
+                                  formControlName="comment"
+                                  rows="4"
+                                  placeholder="Update your experience…"
+                                ></textarea>
+                                @if (
+                                  editReviewForm.get('comment')?.hasError('required') &&
+                                  editReviewForm.get('comment')?.touched
+                                ) {
+                                  <mat-error>Comment is required.</mat-error>
+                                }
+                                @if (editReviewForm.get('comment')?.hasError('minlength')) {
+                                  <mat-error>Minimum 5 characters.</mat-error>
+                                }
+                              </mat-form-field>
+
+                              <div class="edit-actions">
+                                <button
+                                  mat-raised-button
+                                  type="submit"
+                                  class="btn-submit-review"
+                                  [disabled]="isUpdating || editSelectedRating === 0"
+                                >
+                                  @if (isUpdating) {
+                                    <mat-spinner diameter="18"></mat-spinner>
+                                  } @else {
+                                    <mat-icon>save</mat-icon>
+                                  }
+                                  Save Changes
+                                </button>
+                                <button
+                                  mat-stroked-button
+                                  type="button"
+                                  class="btn-cancel-edit"
+                                  (click)="cancelEditReview()"
+                                >
+                                  <mat-icon>close</mat-icon>
+                                  Cancel
+                                </button>
+                              </div>
+                            </form>
+                          </div>
+                        } @else {
+                          <div class="review-card__body">
+                            <mat-icon class="review-card__quote">format_quote</mat-icon>
+                            <p class="review-card__comment">
+                              {{ review.comment || 'No comment provided.' }}
+                            </p>
+                          </div>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
           </div>
         </div>
       </div>
