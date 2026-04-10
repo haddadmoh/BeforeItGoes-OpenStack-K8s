@@ -661,6 +661,28 @@
                                 formatReactionCount(review.dislikes)
                               }}</span>
                             </button>
+
+                            <!-- Report Button -->
+                            @if (
+                              isLoggedIn &&
+                              !isOwnReview(review) &&
+                              !reportedReviewIds.has(review.id)
+                            ) {
+                              <button
+                                type="button"
+                                class="btn-report"
+                                (click)="openReportDialog(review)"
+                                [disabled]="reportingReviewId === review.id"
+                                title="Report this review"
+                              >
+                                🚩 Report
+                              </button>
+                            }
+
+                            <!-- Already Reported Label -->
+                            @if (reportedReviewIds.has(review.id)) {
+                              <span class="report-done">🚩 Reported</span>
+                            }
                           </div>
                         }
                       </div>

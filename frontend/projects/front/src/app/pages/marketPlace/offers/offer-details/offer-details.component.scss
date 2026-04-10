@@ -1649,6 +1649,56 @@
   }
 }
 
+// ──────────────────────────────────────────────────────────
+// REPORT BUTTON
+// ──────────────────────────────────────────────────────────
+.btn-report {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  justify-content: center;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #e53935;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity 0.2s ease,
+    color 0.2s ease,
+    background 0.2s ease,
+    transform 0.2s ease;
+
+  .review-card:hover & {
+    opacity: 1;
+  }
+
+  &:hover:not(:disabled) {
+    color: #c62828;
+    background: rgba(229, 57, 53, 0.08);
+    transform: translateY(-1px);
+  }
+
+  &:disabled {
+    opacity: 1;
+    cursor: not-allowed;
+    color: #999;
+  }
+}
+
+.report-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: #999;
+  font-style: italic;
+  padding: 3px 8px;
+}
+
 // ══════════════════════════════════════════════════════════
 // RESPONSIVE
 // ══════════════════════════════════════════════════════════

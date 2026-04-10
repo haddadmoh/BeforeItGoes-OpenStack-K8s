@@ -30,6 +30,7 @@ import {
   ConfirmDialogComponent,
   ConfirmDialogData,
 } from '../confirm-dialog/confirm-dialog.component';
+import { ReportDialogComponent } from '../report-dialog/report-dialog.component';
 import { EditOfferDialogComponent } from '../edit-offer-dialog/edit-offer-dialog.component';
 import { OfferItemsComponent } from '../offer-items/offer-items.component';
 
@@ -81,6 +82,8 @@ export class OfferDetailsComponent implements OnInit, OnDestroy {
   reviewSort: 'newest' | 'mostLiked' = 'newest';
   readonly reactionPending = new Set<number>();
   readonly deletePending = new Set<number>();
+  reportingReviewId: number | null = null;
+  readonly reportedReviewIds = new Set<number>();
 
   private subs = new Subscription();
 
@@ -190,7 +193,7 @@ export class OfferDetailsComponent implements OnInit, OnDestroy {
       rating: this.reviewService.getRatingSummary(id).pipe(catchError(() => of(null))),
     };
 
-    if (this.isLoggedIn && this.isClient) {
+    if (this.isLoggedIn) {
       sources['hasReviewed'] = this.reviewService
         .hasUserReviewed(id)
         .pipe(catchError(() => of(false)));
@@ -203,6 +206,9 @@ export class OfferDetailsComponent implements OnInit, OnDestroy {
           this.reviews = res['reviews'] ?? [];
           this.applyReviewSorting();
           this.hydrateReactionCounts();
+          if (this.isLoggedIn) {
+            this.hydrateReportedState();
+          }
           this.ratingSummary = res['rating'] ?? null;
           this.hasReviewed = res['hasReviewed'] ?? false;
           this.isLoading = false;
@@ -250,6 +256,27 @@ export class OfferDetailsComponent implements OnInit, OnDestroy {
           };
         });
         this.applyReviewSorting();
+        this.cdr.detectChanges();
+      }),
+    );
+  }
+
+  private hydrateReportedState(): void {
+    if (this.reviews.length === 0) {
+      return;
+    }
+
+    const reportedByReview = this.reviews.map((review) =>
+      this.reviewService.hasUserReported(review.id).pipe(catchError(() => of(false))),
+    );
+
+    this.subs.add(
+      forkJoin(reportedByReview).subscribe((reportedList) => {
+        this.reviews.forEach((review, index) => {
+          if (reportedList[index]) {
+            this.reportedReviewIds.add(review.id);
+          }
+        });
         this.cdr.detectChanges();
       }),
     );
@@ -502,7 +529,7 @@ export class OfferDetailsComponent implements OnInit, OnDestroy {
   }
 
   canReactToReview(review: ReviewResponseDTO): boolean {
-    return this.isLoggedIn && this.isClient;
+    return this.isLoggedIn;
   }
 
   private openConfirmDialog(data: ConfirmDialogData) {
@@ -683,6 +710,81 @@ export class OfferDetailsComponent implements OnInit, OnDestroy {
     review.myReaction = nextReaction;
     this.applyReviewSorting();
     this.cdr.detectChanges();
+  }
+
+  openReportDialog(review: ReviewResponseDTO): void {
+    if (!this.isLoggedIn || this.isOwnReview(review)) {
+      return;
+    }
+
+    const ref = this.dialog.open(ReportDialogComponent, {
+      width: '560px',
+      maxWidth: '95vw',
+      autoFocus: false,
+      restoreFocus: true,
+      panelClass: 'report-dialog-panel',
+      data: {},
+    });
+
+    ref.afterClosed().subscribe((result) => {
+      if (!result || !result.reason) {
+        return;
+      }
+
+      this.reportReview(review, result.reason);
+    });
+  }
+
+  private reportReview(review: ReviewResponseDTO, reason: string): void {
+    this.reportingReviewId = review.id;
+    this.cdr.detectChanges();
+
+    this.subs.add(
+      this.reviewService
+        .reportReview(review.id, { reason: reason as any })
+        .pipe(
+          finalize(() => {
+            this.reportingReviewId = null;
+            this.cdr.detectChanges();
+          }),
+        )
+        .subscribe({
+          next: (response) => {
+            // Add to reported set
+            this.reportedReviewIds.add(review.id);
+
+            // If review is hidden, remove from list
+            if (response.hidden) {
+              this.reviews = this.reviews.filter((r) => r.id !== review.id);
+              this._updateRatingAfterDelete(review.rating);
+              this.snackBar.open('🔒 This review has been hidden by the community.', 'Close', {
+                duration: 4000,
+                panelClass: ['snack-info'],
+                horizontalPosition: 'right',
+                verticalPosition: 'top',
+              });
+            } else {
+              // Show success message
+              this.snackBar.open('✅ Report submitted. Thank you.', 'Close', {
+                duration: 3000,
+                panelClass: ['snack-success'],
+                horizontalPosition: 'right',
+                verticalPosition: 'top',
+              });
+            }
+
+            this.cdr.detectChanges();
+          },
+          error: (err) => {
+            this.snackBar.open(err?.error?.message || '❌ Failed to report review.', 'Close', {
+              duration: 3500,
+              panelClass: ['snack-error'],
+              horizontalPosition: 'right',
+              verticalPosition: 'top',
+            });
+          },
+        }),
+    );
   }
 
   private loadRatingSummary(): void {

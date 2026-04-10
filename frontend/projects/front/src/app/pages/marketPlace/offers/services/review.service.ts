@@ -8,11 +8,12 @@ import {
   ReviewResponseDTO,
   RatingSummaryDTO,
   ReactionCountsDTO,
+  ReportRequestDTO,
+  ReportResponseDTO,
 } from '../models/review.model';
 
 @Injectable({ providedIn: 'root' })
 export class ReviewService {
-
   private readonly base = 'http://localhost:8089/backend/api';
 
   constructor(private http: HttpClient) {}
@@ -34,50 +35,46 @@ export class ReviewService {
 
   // ── GET /api/offers/{offerId}/reviews ────────────────
   getReviewsByOffer(offerId: number): Observable<ReviewResponseDTO[]> {
-    return this.http.get<ReviewResponseDTO[]>(
-      `${this.base}/offers/${offerId}/reviews`
-    );
+    return this.http.get<ReviewResponseDTO[]>(`${this.base}/offers/${offerId}/reviews`);
   }
 
   // ── GET /api/offers/{offerId}/rating ─────────────────
   getRatingSummary(offerId: number): Observable<RatingSummaryDTO> {
-    return this.http.get<RatingSummaryDTO>(
-      `${this.base}/offers/${offerId}/rating`
-    );
+    return this.http.get<RatingSummaryDTO>(`${this.base}/offers/${offerId}/rating`);
   }
 
   // ── GET /api/offers/{offerId}/reviews/me ─────────────
   hasUserReviewed(offerId: number): Observable<boolean> {
-    return this.http.get<boolean>(
-      `${this.base}/offers/${offerId}/reviews/me`
-    );
+    return this.http.get<boolean>(`${this.base}/offers/${offerId}/reviews/me`);
   }
 
   // ── GET /api/offers/{offerId}/reviews/my-review ──────
   getUserReviewForOffer(offerId: number): Observable<ReviewResponseDTO> {
-    return this.http.get<ReviewResponseDTO>(
-      `${this.base}/offers/${offerId}/reviews/my-review`
-    );
+    return this.http.get<ReviewResponseDTO>(`${this.base}/offers/${offerId}/reviews/my-review`);
   }
 
   // ── ✅ POST /api/reviews/{reviewId}/react ─────────────
   reactToReview(reviewId: number, dto: ReactionRequestDTO): Observable<ReactionCountsDTO> {
-    return this.http.post<ReactionCountsDTO>(
-      `${this.base}/reviews/${reviewId}/react`, dto
-    );
+    return this.http.post<ReactionCountsDTO>(`${this.base}/reviews/${reviewId}/react`, dto);
   }
 
   // ── ✅ DELETE /api/reviews/{reviewId}/react ───────────
   removeReaction(reviewId: number): Observable<ReactionCountsDTO> {
-    return this.http.delete<ReactionCountsDTO>(
-      `${this.base}/reviews/${reviewId}/react`
-    );
+    return this.http.delete<ReactionCountsDTO>(`${this.base}/reviews/${reviewId}/react`);
   }
 
   // ── ✅ GET /api/reviews/{reviewId}/reactions ──────────
   getReactions(reviewId: number): Observable<ReactionCountsDTO> {
-    return this.http.get<ReactionCountsDTO>(
-      `${this.base}/reviews/${reviewId}/reactions`
-    );
+    return this.http.get<ReactionCountsDTO>(`${this.base}/reviews/${reviewId}/reactions`);
+  }
+
+  // ── ✅ POST /api/reviews/{reviewId}/report ─────────────
+  reportReview(reviewId: number, dto: ReportRequestDTO): Observable<ReportResponseDTO> {
+    return this.http.post<ReportResponseDTO>(`${this.base}/reviews/${reviewId}/report`, dto);
+  }
+
+  // ── ✅ GET /api/reviews/{reviewId}/report/me ──────────
+  hasUserReported(reviewId: number): Observable<boolean> {
+    return this.http.get<boolean>(`${this.base}/reviews/${reviewId}/report/me`);
   }
 }

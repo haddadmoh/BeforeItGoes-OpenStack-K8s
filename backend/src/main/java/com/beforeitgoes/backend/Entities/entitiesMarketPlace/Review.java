@@ -37,8 +37,17 @@ public class Review {
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    // ✅ Timestamp de dernière modification
     private LocalDateTime updatedAt;
+
+    // ✅ Modération automatique
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    @Builder.Default
+    private ReviewStatus status = ReviewStatus.VISIBLE;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private int reportCount = 0;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
@@ -51,11 +60,14 @@ public class Review {
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
+        if (this.status == null)      this.status      = ReviewStatus.VISIBLE;
     }
 
-    // ✅ Mis à jour automatiquement à chaque modification
     @PreUpdate
     protected void onUpdate() {
         this.updatedAt = LocalDateTime.now();
     }
+
+    // ✅ Enum de statut de modération
+    public enum ReviewStatus { VISIBLE, HIDDEN }
 }

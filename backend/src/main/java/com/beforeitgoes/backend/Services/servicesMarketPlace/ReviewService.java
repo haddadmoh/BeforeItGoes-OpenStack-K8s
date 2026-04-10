@@ -4,6 +4,7 @@ import com.beforeitgoes.backend.Entities.Role;
 import com.beforeitgoes.backend.Entities.User;
 import com.beforeitgoes.backend.Entities.entitiesMarketPlace.Offer;
 import com.beforeitgoes.backend.Entities.entitiesMarketPlace.Review;
+import com.beforeitgoes.backend.Entities.entitiesMarketPlace.Review.ReviewStatus;
 import com.beforeitgoes.backend.Entities.entitiesMarketPlace.ReviewReaction;
 import com.beforeitgoes.backend.Entities.entitiesMarketPlace.ReviewReaction.ReactionType;
 import com.beforeitgoes.backend.Exceptions.exceptionsMarketPlace.ResourceNotFoundException;
@@ -12,6 +13,7 @@ import com.beforeitgoes.backend.Repositories.UserRepository;
 import com.beforeitgoes.backend.Repositories.repositoriesMarketPlace.OfferRepository;
 import com.beforeitgoes.backend.Repositories.repositoriesMarketPlace.ReviewRepository;
 import com.beforeitgoes.backend.Repositories.repositoriesMarketPlace.ReviewReactionRepository;
+import com.beforeitgoes.backend.Repositories.repositoriesMarketPlace.ReportRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -30,6 +32,7 @@ public class ReviewService {
 
     private final ReviewRepository         reviewRepository;
     private final ReviewReactionRepository reactionRepository;
+    private final ReportRepository         reportRepository;
     private final UserRepository           userRepository;
     private final OfferRepository          offerRepository;
 
@@ -69,9 +72,10 @@ public class ReviewService {
     // UPDATE REVIEW
     // ──────────────────────────────────────────────
 
-    public ReviewResponseDTO updateReview(String userEmail, Long reviewId, ReviewUpdateDTO dto) {
+    public ReviewResponseDTO updateReview(String userEmail, Long reviewId,
+                                          ReviewUpdateDTO dto) {
 
-        User user     = getUser(userEmail);
+        User   user   = getUser(userEmail);
         Review review = getReview(reviewId);
 
         if (!review.getUser().getId().equals(user.getId()))
@@ -85,18 +89,18 @@ public class ReviewService {
         Review updated = reviewRepository.save(review);
         log.info("✅ Review #{} updated by {}", reviewId, userEmail);
 
-        ReactionCounts counts = getReactionCounts(reviewId);
-        ReactionType myReaction = getUserReaction(user.getId(), reviewId);
+        ReactionCounts counts     = getReactionCounts(reviewId);
+        ReactionType   myReaction = getUserReaction(user.getId(), reviewId);
         return mapToResponseDTO(updated, myReaction, counts.likes(), counts.dislikes());
     }
 
     // ──────────────────────────────────────────────
-    // ✅ DELETE REVIEW
+    // DELETE REVIEW
     // ──────────────────────────────────────────────
 
     public void deleteReview(String userEmail, Long reviewId) {
 
-        User user     = getUser(userEmail);
+        User   user   = getUser(userEmail);
         Review review = getReview(reviewId);
 
         boolean isOwner = review.getUser().getId().equals(user.getId());
@@ -105,14 +109,14 @@ public class ReviewService {
         if (!isOwner && !isAdmin)
             throw new UnauthorizedRoleException("You are not allowed to delete this review.");
 
-        // Supprimer d'abord les réactions liées
+        reportRepository.deleteByReviewId(reviewId);
         reactionRepository.deleteByReviewId(reviewId);
         reviewRepository.delete(review);
         log.info("🗑️ Review #{} deleted by {}", reviewId, userEmail);
     }
 
     // ──────────────────────────────────────────────
-    // GET REVIEWS BY OFFER
+    // ✅ GET REVIEWS BY OFFER — VISIBLE uniquement
     // ──────────────────────────────────────────────
 
     @Transactional(readOnly = true)
@@ -129,11 +133,13 @@ public class ReviewService {
 
         final Long finalUserId = userId;
 
-        return reviewRepository.findByOfferIdOrderByCreatedAtDesc(offerId)
+        // ✅ Filtre : uniquement les reviews VISIBLE
+        return reviewRepository
+                .findByOfferIdAndStatusOrderByCreatedAtDesc(offerId, ReviewStatus.VISIBLE)
                 .stream()
                 .map(r -> {
-                    ReactionCounts counts = getReactionCounts(r.getId());
-                    ReactionType myReaction = finalUserId != null
+                    ReactionCounts counts     = getReactionCounts(r.getId());
+                    ReactionType   myReaction = finalUserId != null
                             ? getUserReaction(finalUserId, r.getId())
                             : null;
                     return mapToResponseDTO(r, myReaction, counts.likes(), counts.dislikes());
@@ -142,7 +148,7 @@ public class ReviewService {
     }
 
     // ──────────────────────────────────────────────
-    // GET RATING SUMMARY
+    // GET RATING SUMMARY — sur reviews VISIBLE
     // ──────────────────────────────────────────────
 
     @Transactional(readOnly = true)
@@ -152,7 +158,7 @@ public class ReviewService {
             throw new ResourceNotFoundException("Offer not found with id: " + offerId);
 
         Double avg   = reviewRepository.findAverageRatingByOfferId(offerId);
-        long   total = reviewRepository.countByOfferId(offerId);
+        long   total = reviewRepository.countByOfferIdAndStatus(offerId, ReviewStatus.VISIBLE);
         double averageRating = avg != null ? Math.round(avg * 10.0) / 10.0 : 0.0;
 
         return new RatingSummaryDTO(offerId, averageRating, total);
@@ -182,18 +188,19 @@ public class ReviewService {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Review not found for this user and offer."));
 
-        ReactionCounts counts    = getReactionCounts(review.getId());
+        ReactionCounts counts     = getReactionCounts(review.getId());
         ReactionType   myReaction = getUserReaction(user.getId(), review.getId());
         return mapToResponseDTO(review, myReaction, counts.likes(), counts.dislikes());
     }
 
     // ──────────────────────────────────────────────
-    // ✅ REACT TO REVIEW (LIKE / DISLIKE)
+    // REACT TO REVIEW
     // ──────────────────────────────────────────────
 
-    public ReactionCountsDTO reactToReview(String userEmail, Long reviewId, ReactionRequestDTO dto) {
+    public ReactionCountsDTO reactToReview(String userEmail, Long reviewId,
+                                           ReactionRequestDTO dto) {
 
-        User user     = getUser(userEmail);
+        User   user   = getUser(userEmail);
         Review review = getReview(reviewId);
 
         Optional<ReviewReaction> existing =
@@ -202,22 +209,16 @@ public class ReviewService {
         if (existing.isPresent()) {
             ReviewReaction reaction = existing.get();
             if (reaction.getType() == dto.type()) {
-                // Même réaction → on la supprime (toggle off)
                 reactionRepository.delete(reaction);
                 log.info("💬 Reaction removed by {} on review #{}", userEmail, reviewId);
             } else {
-                // Réaction différente → on la change
                 reaction.setType(dto.type());
                 reactionRepository.save(reaction);
                 log.info("💬 Reaction changed to {} by {} on review #{}", dto.type(), userEmail, reviewId);
             }
         } else {
-            // Nouvelle réaction
             ReviewReaction reaction = ReviewReaction.builder()
-                    .type(dto.type())
-                    .user(user)
-                    .review(review)
-                    .build();
+                    .type(dto.type()).user(user).review(review).build();
             reactionRepository.save(reaction);
             log.info("💬 Reaction {} added by {} on review #{}", dto.type(), userEmail, reviewId);
         }
@@ -227,29 +228,26 @@ public class ReviewService {
     }
 
     // ──────────────────────────────────────────────
-    // ✅ REMOVE REACTION
+    // REMOVE REACTION
     // ──────────────────────────────────────────────
 
     public ReactionCountsDTO removeReaction(String userEmail, Long reviewId) {
 
         User user = getUser(userEmail);
-
         reactionRepository.findByUserIdAndReviewId(user.getId(), reviewId)
                 .ifPresent(reactionRepository::delete);
-
-        log.info("💬 Reaction removed by {} on review #{}", userEmail, reviewId);
 
         ReactionCounts counts = getReactionCounts(reviewId);
         return new ReactionCountsDTO(reviewId, counts.likes(), counts.dislikes());
     }
 
     // ──────────────────────────────────────────────
-    // ✅ GET REACTIONS FOR A REVIEW
+    // GET REACTIONS
     // ──────────────────────────────────────────────
 
     @Transactional(readOnly = true)
     public ReactionCountsDTO getReactions(Long reviewId) {
-        getReview(reviewId); // vérifier que la review existe
+        getReview(reviewId);
         ReactionCounts counts = getReactionCounts(reviewId);
         return new ReactionCountsDTO(reviewId, counts.likes(), counts.dislikes());
     }
@@ -303,7 +301,9 @@ public class ReviewService {
                 review.getOffer().getId(),
                 likes,
                 dislikes,
-                myReaction != null ? myReaction.name() : null
+                myReaction != null ? myReaction.name() : null,
+                review.getStatus().name(),    // ✅
+                review.getReportCount()        // ✅
         );
     }
 
@@ -326,15 +326,16 @@ public class ReviewService {
             Long                    userId,
             String                  userName,
             Long                    offerId,
-            long                    likes,       // ✅
-            long                    dislikes,    // ✅
-            String                  myReaction   // ✅ "LIKE" | "DISLIKE" | null
+            long                    likes,
+            long                    dislikes,
+            String                  myReaction,
+            String                  status,       // ✅ "VISIBLE" | "HIDDEN"
+            int                     reportCount   // ✅
     ) {}
 
     public record RatingSummaryDTO(Long offerId, Double averageRating, Long totalReviews) {}
 
     public record ReactionCountsDTO(Long reviewId, long likes, long dislikes) {}
 
-    // Record interne pour le calcul
     private record ReactionCounts(long likes, long dislikes) {}
 }
