@@ -4,8 +4,10 @@ import { Observable } from 'rxjs';
 import {
   ReviewRequestDTO,
   ReviewUpdateDTO,
+  ReactionRequestDTO,
   ReviewResponseDTO,
   RatingSummaryDTO,
+  ReactionCountsDTO,
 } from '../models/review.model';
 
 @Injectable({ providedIn: 'root' })
@@ -20,9 +22,14 @@ export class ReviewService {
     return this.http.post<ReviewResponseDTO>(`${this.base}/reviews`, dto);
   }
 
-  // ── PUT /api/reviews/{reviewId} — modifier une review ─
+  // ── PUT /api/reviews/{reviewId} ──────────────────────
   updateReview(reviewId: number, dto: ReviewUpdateDTO): Observable<ReviewResponseDTO> {
     return this.http.put<ReviewResponseDTO>(`${this.base}/reviews/${reviewId}`, dto);
+  }
+
+  // ── ✅ DELETE /api/reviews/{reviewId} ────────────────
+  deleteReview(reviewId: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/reviews/${reviewId}`);
   }
 
   // ── GET /api/offers/{offerId}/reviews ────────────────
@@ -47,10 +54,30 @@ export class ReviewService {
   }
 
   // ── GET /api/offers/{offerId}/reviews/my-review ──────
-  // ✅ Récupérer la review de l'user pour pré-remplir le form d'édition
   getUserReviewForOffer(offerId: number): Observable<ReviewResponseDTO> {
     return this.http.get<ReviewResponseDTO>(
       `${this.base}/offers/${offerId}/reviews/my-review`
+    );
+  }
+
+  // ── ✅ POST /api/reviews/{reviewId}/react ─────────────
+  reactToReview(reviewId: number, dto: ReactionRequestDTO): Observable<ReactionCountsDTO> {
+    return this.http.post<ReactionCountsDTO>(
+      `${this.base}/reviews/${reviewId}/react`, dto
+    );
+  }
+
+  // ── ✅ DELETE /api/reviews/{reviewId}/react ───────────
+  removeReaction(reviewId: number): Observable<ReactionCountsDTO> {
+    return this.http.delete<ReactionCountsDTO>(
+      `${this.base}/reviews/${reviewId}/react`
+    );
+  }
+
+  // ── ✅ GET /api/reviews/{reviewId}/reactions ──────────
+  getReactions(reviewId: number): Observable<ReactionCountsDTO> {
+    return this.http.get<ReactionCountsDTO>(
+      `${this.base}/reviews/${reviewId}/reactions`
     );
   }
 }

@@ -237,11 +237,18 @@ export class OffersListComponent implements OnInit, OnDestroy {
   // ── Delete (VENDOR) ─────────────────────────────────────
   confirmDelete(offer: OfferResponseDTO): void {
     const ref = this.dialog.open(ConfirmDialogComponent, {
-      width: '420px',
+      width: '560px',
+      maxWidth: '95vw',
+      autoFocus: false,
+      restoreFocus: true,
       data: {
         title: 'Delete Offer',
-        message: `Are you sure you want to delete "<strong>${offer.title}</strong>"? This action cannot be undone.`,
-        confirmLabel: 'Delete',
+        message: `You are about to delete <strong>${offer.title}</strong>. This action cannot be undone.`,
+        variant: 'review',
+        icon: 'delete_forever',
+        confirmIcon: 'delete_forever',
+        tone: 'danger',
+        confirmLabel: 'Delete offer',
         cancelLabel: 'Cancel',
       },
     });

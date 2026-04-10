@@ -1,4 +1,11 @@
-import { ChangeDetectorRef, Component, OnInit, OnDestroy, Inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  OnDestroy,
+  OnInit,
+  Inject,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, ActivatedRoute, Router } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -12,20 +19,24 @@ import { MatNativeDateModule } from '@angular/material/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Subscription, forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, finalize } from 'rxjs/operators';
 
 import { OfferService } from '../services/offer.service';
 import { ReviewService } from '../services/review.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { OfferResponseDTO } from '../models/offer.model';
 import { ReviewResponseDTO, RatingSummaryDTO } from '../models/review.model';
-import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
+import {
+  ConfirmDialogComponent,
+  ConfirmDialogData,
+} from '../confirm-dialog/confirm-dialog.component';
 import { EditOfferDialogComponent } from '../edit-offer-dialog/edit-offer-dialog.component';
 import { OfferItemsComponent } from '../offer-items/offer-items.component';
 
 @Component({
   selector: 'app-offer-details',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     RouterModule,
@@ -67,6 +78,9 @@ export class OfferDetailsComponent implements OnInit, OnDestroy {
   editSelectedRating = 0;
   editReviewForm!: FormGroup;
   isUpdating = false;
+  reviewSort: 'newest' | 'mostLiked' = 'newest';
+  readonly reactionPending = new Set<number>();
+  readonly deletePending = new Set<number>();
 
   private subs = new Subscription();
 
@@ -120,6 +134,28 @@ export class OfferDetailsComponent implements OnInit, OnDestroy {
     this.reviews = [...ownReviews, ...otherReviews];
   }
 
+  setReviewSort(sort: 'newest' | 'mostLiked'): void {
+    this.reviewSort = sort;
+    this.applyReviewSorting();
+    this.cdr.detectChanges();
+  }
+
+  private applyReviewSorting(): void {
+    const sorted = [...this.reviews].sort((a, b) => {
+      if (this.reviewSort === 'mostLiked') {
+        const byLikes = (b.likes ?? 0) - (a.likes ?? 0);
+        if (byLikes !== 0) {
+          return byLikes;
+        }
+      }
+
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+
+    this.reviews = sorted;
+    this.prioritizeConnectedUserReview();
+  }
+
   // ── Lifecycle ─────────────────────────────────────────
   ngOnInit(): void {
     this.reviewForm = this.fb.group({
@@ -165,7 +201,8 @@ export class OfferDetailsComponent implements OnInit, OnDestroy {
         next: (res: any) => {
           this.offer = { ...res['offer'] };
           this.reviews = res['reviews'] ?? [];
-          this.prioritizeConnectedUserReview();
+          this.applyReviewSorting();
+          this.hydrateReactionCounts();
           this.ratingSummary = res['rating'] ?? null;
           this.hasReviewed = res['hasReviewed'] ?? false;
           this.isLoading = false;
@@ -176,6 +213,44 @@ export class OfferDetailsComponent implements OnInit, OnDestroy {
           this.isLoading = false;
           this.cdr.detectChanges();
         },
+      }),
+    );
+  }
+
+  private hydrateReactionCounts(): void {
+    if (this.reviews.length === 0) {
+      return;
+    }
+
+    const reactionsByReview = this.reviews.map((review) =>
+      this.reviewService.getReactions(review.id).pipe(
+        catchError(() =>
+          of({
+            reviewId: review.id,
+            likes: review.likes ?? 0,
+            dislikes: review.dislikes ?? 0,
+          }),
+        ),
+      ),
+    );
+
+    this.subs.add(
+      forkJoin(reactionsByReview).subscribe((reactionList) => {
+        const reactionMap = new Map(reactionList.map((r) => [r.reviewId, r]));
+        this.reviews = this.reviews.map((review) => {
+          const counters = reactionMap.get(review.id);
+          if (!counters) {
+            return review;
+          }
+
+          return {
+            ...review,
+            likes: counters.likes,
+            dislikes: counters.dislikes,
+          };
+        });
+        this.applyReviewSorting();
+        this.cdr.detectChanges();
       }),
     );
   }
@@ -239,7 +314,7 @@ export class OfferDetailsComponent implements OnInit, OnDestroy {
         .subscribe({
           next: (review) => {
             this.reviews.unshift(review);
-            this.prioritizeConnectedUserReview();
+            this.applyReviewSorting();
             this.hasReviewed = true;
             this.isSubmitting = false;
             this.reviewForm.reset();
@@ -338,7 +413,7 @@ export class OfferDetailsComponent implements OnInit, OnDestroy {
             if (idx !== -1) {
               const oldRating = this.reviews[idx].rating;
               this.reviews[idx] = updated;
-              this.prioritizeConnectedUserReview();
+              this.applyReviewSorting();
               // Recalcul de la moyenne
               this._updateRatingAfterEdit(oldRating, updated.rating);
             }
@@ -395,6 +470,237 @@ export class OfferDetailsComponent implements OnInit, OnDestroy {
     }
   }
 
+  private _updateRatingAfterDelete(deletedRating: number): void {
+    if (!this.ratingSummary || this.ratingSummary.totalReviews <= 0) {
+      return;
+    }
+
+    const totalBeforeDelete = this.ratingSummary.totalReviews;
+    const totalAfterDelete = totalBeforeDelete - 1;
+
+    if (totalAfterDelete <= 0) {
+      this.ratingSummary = {
+        ...this.ratingSummary,
+        averageRating: 0,
+        totalReviews: 0,
+      };
+      return;
+    }
+
+    const totalRating = this.ratingSummary.averageRating * totalBeforeDelete;
+    const nextAverage = (totalRating - deletedRating) / totalAfterDelete;
+
+    this.ratingSummary = {
+      ...this.ratingSummary,
+      averageRating: Math.round(nextAverage * 10) / 10,
+      totalReviews: totalAfterDelete,
+    };
+  }
+
+  isReactionSelected(review: ReviewResponseDTO, type: 'LIKE' | 'DISLIKE'): boolean {
+    return review.myReaction === type;
+  }
+
+  canReactToReview(review: ReviewResponseDTO): boolean {
+    return this.isLoggedIn && this.isClient;
+  }
+
+  private openConfirmDialog(data: ConfirmDialogData) {
+    return this.dialog.open(ConfirmDialogComponent, {
+      width: '560px',
+      maxWidth: '95vw',
+      autoFocus: false,
+      restoreFocus: true,
+      data,
+    });
+  }
+
+  onDeleteReview(review: ReviewResponseDTO): void {
+    if (!this.isOwnReview(review) || this.deletePending.has(review.id)) {
+      return;
+    }
+
+    const ref = this.openConfirmDialog({
+      title: 'Delete Review',
+      message:
+        'You are about to delete your review. This action cannot be undone and the review will be removed immediately.',
+      confirmLabel: 'Delete review',
+      cancelLabel: 'Cancel',
+      variant: 'review',
+      icon: 'delete_forever',
+      confirmIcon: 'delete_forever',
+      tone: 'danger',
+    });
+
+    ref.afterClosed().subscribe((confirmed) => {
+      if (!confirmed) {
+        return;
+      }
+
+      const previousReviews = [...this.reviews];
+      this.deletePending.add(review.id);
+      this.reviews = this.reviews.filter((r) => r.id !== review.id);
+      this._updateRatingAfterDelete(review.rating);
+      this.hasReviewed = false;
+      this.cdr.detectChanges();
+
+      this.subs.add(
+        this.reviewService
+          .deleteReview(review.id)
+          .pipe(
+            finalize(() => {
+              this.deletePending.delete(review.id);
+              this.cdr.detectChanges();
+            }),
+          )
+          .subscribe({
+            next: () => {
+              this.snackBar.open('Review deleted.', 'Close', {
+                duration: 3000,
+                panelClass: ['snack-success'],
+                horizontalPosition: 'right',
+                verticalPosition: 'top',
+              });
+            },
+            error: (err) => {
+              this.reviews = previousReviews;
+              this.applyReviewSorting();
+              this.hasReviewed = true;
+              this.loadRatingSummary();
+              this.snackBar.open(err?.error?.message || 'Failed to delete review.', 'Close', {
+                duration: 3500,
+                panelClass: ['snack-error'],
+                horizontalPosition: 'right',
+                verticalPosition: 'top',
+              });
+            },
+          }),
+      );
+    });
+  }
+
+  onToggleReaction(review: ReviewResponseDTO, type: 'LIKE' | 'DISLIKE'): void {
+    if (!this.canReactToReview(review) || this.reactionPending.has(review.id)) {
+      return;
+    }
+
+    const previousReaction = review.myReaction ?? null;
+    const previousLikes = review.likes;
+    const previousDislikes = review.dislikes;
+
+    this.reactionPending.add(review.id);
+
+    if (previousReaction === type) {
+      this.applyReactionLocally(review, null);
+      this.subs.add(
+        this.reviewService
+          .removeReaction(review.id)
+          .pipe(
+            finalize(() => {
+              this.reactionPending.delete(review.id);
+              this.cdr.detectChanges();
+            }),
+          )
+          .subscribe({
+            next: (counts) => {
+              review.likes = counts.likes;
+              review.dislikes = counts.dislikes;
+              this.applyReviewSorting();
+            },
+            error: (err) => {
+              review.myReaction = previousReaction;
+              review.likes = previousLikes;
+              review.dislikes = previousDislikes;
+              this.applyReviewSorting();
+              this.snackBar.open(err?.error?.message || 'Failed to remove reaction.', 'Close', {
+                duration: 3500,
+                panelClass: ['snack-error'],
+                horizontalPosition: 'right',
+                verticalPosition: 'top',
+              });
+            },
+          }),
+      );
+      return;
+    }
+
+    this.applyReactionLocally(review, type);
+    this.subs.add(
+      this.reviewService
+        .reactToReview(review.id, { type })
+        .pipe(
+          finalize(() => {
+            this.reactionPending.delete(review.id);
+            this.cdr.detectChanges();
+          }),
+        )
+        .subscribe({
+          next: (counts) => {
+            review.likes = counts.likes;
+            review.dislikes = counts.dislikes;
+            this.applyReviewSorting();
+            this.snackBar.open('Reaction added.', 'Close', {
+              duration: 2000,
+              panelClass: ['snack-success'],
+              horizontalPosition: 'right',
+              verticalPosition: 'top',
+            });
+          },
+          error: (err) => {
+            review.myReaction = previousReaction;
+            review.likes = previousLikes;
+            review.dislikes = previousDislikes;
+            this.applyReviewSorting();
+            this.snackBar.open(err?.error?.message || 'Failed to save reaction.', 'Close', {
+              duration: 3500,
+              panelClass: ['snack-error'],
+              horizontalPosition: 'right',
+              verticalPosition: 'top',
+            });
+          },
+        }),
+    );
+  }
+
+  private applyReactionLocally(
+    review: ReviewResponseDTO,
+    nextReaction: 'LIKE' | 'DISLIKE' | null,
+  ): void {
+    const currentReaction = review.myReaction ?? null;
+
+    if (currentReaction === 'LIKE') {
+      review.likes = Math.max(0, (review.likes ?? 0) - 1);
+    } else if (currentReaction === 'DISLIKE') {
+      review.dislikes = Math.max(0, (review.dislikes ?? 0) - 1);
+    }
+
+    if (nextReaction === 'LIKE') {
+      review.likes = (review.likes ?? 0) + 1;
+    } else if (nextReaction === 'DISLIKE') {
+      review.dislikes = (review.dislikes ?? 0) + 1;
+    }
+
+    review.myReaction = nextReaction;
+    this.applyReviewSorting();
+    this.cdr.detectChanges();
+  }
+
+  private loadRatingSummary(): void {
+    if (!this.offer) {
+      return;
+    }
+
+    this.subs.add(
+      this.reviewService
+        .getRatingSummary(this.offer.id)
+        .pipe(catchError(() => of(null)))
+        .subscribe((summary) => {
+          this.ratingSummary = summary;
+          this.cdr.detectChanges();
+        }),
+    );
+  }
+
   // ── Helpers UI ────────────────────────────────────────
   getDiscount(): number {
     if (!this.offer) return 0;
@@ -449,6 +755,30 @@ export class OfferDetailsComponent implements OnInit, OnDestroy {
     });
   }
 
+  formatReactionCount(value: number): string {
+    const absValue = Math.abs(value);
+
+    if (absValue < 1000) {
+      return `${value}`;
+    }
+
+    const sign = value < 0 ? '-' : '';
+
+    if (absValue >= 1_000_000) {
+      const millionValue = absValue / 1_000_000;
+      const formatted = (
+        millionValue >= 10 ? millionValue.toFixed(0) : millionValue.toFixed(1)
+      ).replace('.', ',');
+      return `${sign}${formatted}M`;
+    }
+
+    const thousandValue = absValue / 1_000;
+    const formatted = (
+      thousandValue >= 10 ? thousandValue.toFixed(0) : thousandValue.toFixed(1)
+    ).replace('.', ',');
+    return `${sign}${formatted}K`;
+  }
+
   // ── Edit Offer ────────────────────────────────────────
   openEditDialog(): void {
     if (!this.offer) return;
@@ -477,14 +807,15 @@ export class OfferDetailsComponent implements OnInit, OnDestroy {
   // ── Delete Offer ──────────────────────────────────────
   confirmDelete(): void {
     if (!this.offer) return;
-    const ref = this.dialog.open(ConfirmDialogComponent, {
-      width: '420px',
-      data: {
-        title: 'Delete Offer',
-        message: `Are you sure you want to delete "<strong>${this.offer.title}</strong>"? This action cannot be undone.`,
-        confirmLabel: 'Delete',
-        cancelLabel: 'Cancel',
-      },
+    const ref = this.openConfirmDialog({
+      title: 'Delete Offer',
+      message: `You are about to delete <strong>${this.offer.title}</strong>. This action cannot be undone.`,
+      confirmLabel: 'Delete offer',
+      cancelLabel: 'Cancel',
+      variant: 'offer',
+      icon: 'delete_forever',
+      confirmIcon: 'delete_forever',
+      tone: 'danger',
     });
     ref.afterClosed().subscribe((confirmed) => {
       if (confirmed) this.deleteOffer();

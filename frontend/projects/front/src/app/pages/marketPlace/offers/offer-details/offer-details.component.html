@@ -312,6 +312,24 @@
                       A clean snapshot of how this offer performs in the real world.
                     </p>
                   </div>
+                  <div class="reviews-sort" role="group" aria-label="Sort reviews">
+                    <button
+                      type="button"
+                      class="reviews-sort__btn"
+                      [class.reviews-sort__btn--active]="reviewSort === 'newest'"
+                      (click)="setReviewSort('newest')"
+                    >
+                      Newest
+                    </button>
+                    <button
+                      type="button"
+                      class="reviews-sort__btn"
+                      [class.reviews-sort__btn--active]="reviewSort === 'mostLiked'"
+                      (click)="setReviewSort('mostLiked')"
+                    >
+                      Most Liked
+                    </button>
+                  </div>
                 </div>
 
                 <!-- Rating Summary -->
@@ -472,6 +490,18 @@
                                 >
                                   <mat-icon class="review-card__edit-icon">edit</mat-icon>
                                 </button>
+                                <button
+                                  type="button"
+                                  class="review-card__delete-trigger"
+                                  [disabled]="deletePending.has(review.id)"
+                                  (click)="onDeleteReview(review)"
+                                  aria-label="Delete your review"
+                                  title="Delete your review"
+                                >
+                                  <mat-icon class="review-card__delete-icon">
+                                    {{ deletePending.has(review.id) ? 'hourglass_top' : 'delete' }}
+                                  </mat-icon>
+                                </button>
                               }
                             </div>
                             <span class="review-card__date">
@@ -591,6 +621,46 @@
                             <p class="review-card__comment">
                               {{ review.comment || 'No comment provided.' }}
                             </p>
+                          </div>
+
+                          <div class="review-reactions">
+                            <button
+                              type="button"
+                              class="reaction-btn"
+                              [class.reaction-btn--active]="isReactionSelected(review, 'LIKE')"
+                              [class.reaction-btn--pending]="reactionPending.has(review.id)"
+                              [attr.aria-pressed]="isReactionSelected(review, 'LIKE')"
+                              [disabled]="
+                                !canReactToReview(review) || reactionPending.has(review.id)
+                              "
+                              (click)="onToggleReaction(review, 'LIKE')"
+                            >
+                              <mat-icon class="reaction-btn__icon" aria-hidden="true"
+                                >thumb_up</mat-icon
+                              >
+                              <span class="reaction-btn__count">{{
+                                formatReactionCount(review.likes)
+                              }}</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              class="reaction-btn reaction-btn--dislike"
+                              [class.reaction-btn--active]="isReactionSelected(review, 'DISLIKE')"
+                              [class.reaction-btn--pending]="reactionPending.has(review.id)"
+                              [attr.aria-pressed]="isReactionSelected(review, 'DISLIKE')"
+                              [disabled]="
+                                !canReactToReview(review) || reactionPending.has(review.id)
+                              "
+                              (click)="onToggleReaction(review, 'DISLIKE')"
+                            >
+                              <mat-icon class="reaction-btn__icon" aria-hidden="true"
+                                >thumb_down</mat-icon
+                              >
+                              <span class="reaction-btn__count">{{
+                                formatReactionCount(review.dislikes)
+                              }}</span>
+                            </button>
                           </div>
                         }
                       </div>
