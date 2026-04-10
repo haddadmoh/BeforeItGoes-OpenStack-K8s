@@ -49,6 +49,7 @@
                 <li *ngIf="!isAuthenticated()"><a routerLink="/sign-in" routerLinkActive="active-link">Sign In</a></li>
                 <li *ngIf="!isAuthenticated()"><a routerLink="/sign-up" routerLinkActive="active-link">Sign Up</a></li>
                 <li *ngIf="isAuthenticated()"><a routerLink="/profile" routerLinkActive="active-link">Profile</a></li>
+                <li *ngIf="isAuthenticated()"><a routerLink="/my-registrations" routerLinkActive="active-link">My Registrations</a></li>
                 <li *ngIf="canAccessAdmin()">
                   <button type="button" class="header-action-button" (click)="openAdminPortal()">Admin Portal</button>
                 </li>
@@ -82,6 +83,7 @@
       <a *ngIf="!isAuthenticated()" routerLink="/sign-in" routerLinkActive="active-link" (click)="closeMobileMenu()">Sign In</a>
       <a *ngIf="!isAuthenticated()" routerLink="/sign-up" routerLinkActive="active-link" (click)="closeMobileMenu()">Sign Up</a>
       <a *ngIf="isAuthenticated()" routerLink="/profile" routerLinkActive="active-link" (click)="closeMobileMenu()">Profile</a>
+      <a *ngIf="isAuthenticated()" routerLink="/my-registrations" routerLinkActive="active-link" (click)="closeMobileMenu()">My Registrations</a>
       <button *ngIf="canAccessAdmin()" type="button" class="front-mobile-action" (click)="openAdminPortal()">Admin Portal</button>
       <button *ngIf="isAuthenticated()" type="button" class="front-mobile-action" (click)="logout()">Logout</button>
     </nav>

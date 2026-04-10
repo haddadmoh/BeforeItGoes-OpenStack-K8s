@@ -1,134 +1,161 @@
-<!-- Page Title -->
-<section
-  class="ltn__breadcrumb-area ltn__breadcrumb-area-4 ltn__breadcrumb-color-white text-left bg-image"
-  style="background-image: url('img/bg/8.jpg')"
->
+<!-- ── Hero ── -->
+<section class="events-hero">
   <div class="container">
-    <div class="row">
-      <div class="col-lg-12">
-        <div class="ltn__breadcrumb-inner">
-          <h1 class="page-title">Community Events</h1>
-        </div>
-      </div>
+    <div class="events-hero__inner">
+      <h1 class="events-hero__title">Community Events</h1>
+      <p class="events-hero__sub">Join local campaigns, food markets, workshops and collection drives near you.</p>
+      <a *ngIf="isAuthenticated()" routerLink="/my-registrations" class="events-hero__link">
+        My Registrations →
+      </a>
     </div>
   </div>
 </section>
 
-<!-- Filters -->
-<div class="ltn__product-area pt-60 pb-20">
+<!-- ── Filters bar ── -->
+<section class="events-filters-bar">
   <div class="container">
-    <div class="row">
-      <div class="col-lg-12">
-        <div class="events-filter-bar">
+    <div class="events-filters-bar__inner">
 
-          <div class="filter-group">
-            <label>Status</label>
-            <div class="filter-buttons">
-              <button
-                *ngFor="let s of statuses"
-                [class.active]="selectedStatus === s"
-                (click)="onStatusChange(s)"
-                class="filter-btn">
-                {{ s }}
-              </button>
-            </div>
-          </div>
-
-          <div class="filter-group mt-20">
-            <label>Category</label>
-            <div class="filter-buttons">
-              <button
-                *ngFor="let c of categories"
-                [class.active]="selectedCategory === c"
-                (click)="onCategoryChange(c)"
-                class="filter-btn">
-                {{ c }}
-              </button>
-            </div>
-          </div>
-
-        </div>
+      <!-- Search -->
+      <div class="events-search">
+        <i class="fas fa-search events-search__icon"></i>
+        <input class="events-search__input" type="text" [(ngModel)]="searchQuery"
+               (ngModelChange)="applyFilters()" placeholder="Title or location…" />
       </div>
+
+      <select [(ngModel)]="selectedCategory" (ngModelChange)="applyFilters()" class="events-select">
+        <option value="">All categories</option>
+        <option *ngFor="let c of categories" [value]="c">{{ c }}</option>
+      </select>
+
+      <button class="events-reset" (click)="clearFilters()" type="button">Reset</button>
+
+      <div class="events-view-toggle">
+        <button [class.active]="view === 'calendar'" (click)="switchView('calendar')"
+                type="button" title="Calendar view">
+          <i class="fas fa-calendar-alt"></i> Calendar
+        </button>
+        <button [class.active]="view === 'map'" (click)="switchView('map')"
+                type="button" title="Map view">
+          <i class="fas fa-map-marked-alt"></i> Map
+        </button>
+      </div>
+
     </div>
+  </div>
+</section>
+
+<!-- ── Alerts ── -->
+<div class="container" *ngIf="successMessage || errorMessage">
+  <div *ngIf="successMessage" class="events-alert events-alert--success mt-3">
+    <i class="fas fa-check-circle"></i> {{ successMessage }}
+    <a routerLink="/my-registrations" class="ms-2 fw-bold">View My Registrations</a>
+    <button type="button" (click)="successMessage = ''"><i class="fas fa-times"></i></button>
+  </div>
+  <div *ngIf="errorMessage" class="events-alert events-alert--error mt-3">
+    <i class="fas fa-exclamation-circle"></i> {{ errorMessage }}
+    <button type="button" (click)="errorMessage = ''"><i class="fas fa-times"></i></button>
   </div>
 </div>
 
-<!-- Events Grid -->
-<div class="ltn__product-area pb-85">
+<!-- ── Loading ── -->
+<div *ngIf="isLoading" class="events-loading">
+  <div class="events-spinner"></div>
+  <p>Loading events…</p>
+</div>
+
+<!-- ── CALENDAR VIEW ── -->
+<section *ngIf="!isLoading && view === 'calendar'" class="events-calendar-section">
   <div class="container">
+    <full-calendar [options]="calendarOptions"></full-calendar>
+  </div>
+</section>
 
-    <!-- Loading -->
-    <div *ngIf="isLoading" class="text-center pt-50 pb-50">
-      <p>Loading events...</p>
-    </div>
+<!-- ── MAP VIEW ── -->
+<section *ngIf="!isLoading && view === 'map'" class="events-map-section">
+  <div class="container">
+    <p class="events-map__hint">
+      <i class="fas fa-info-circle"></i>
+      Click a pin to see event details and register.
+    </p>
+    <div #mapRef class="events-map"></div>
+  </div>
+</section>
 
-    <!-- Empty state -->
-    <div *ngIf="!isLoading && filteredEvents.length === 0" class="text-center pt-50 pb-50">
-      <h4>No events found.</h4>
-    </div>
+<!-- ── Detail Modal ── -->
+<div class="event-modal-backdrop" *ngIf="selectedEvent" (click)="closeModal()">
+  <div class="event-modal" (click)="$event.stopPropagation()">
 
-    <!-- Cards -->
-    <div *ngIf="!isLoading && filteredEvents.length > 0" class="row">
-      <div class="col-lg-4 col-sm-6" *ngFor="let event of filteredEvents">
-        <div class="ltn__product-item ltn__product-item-4 text-center event-card">
-
-          <!-- Status badge -->
-          <div class="event-status-badge" [ngClass]="getStatusClass(event.status)">
-            {{ event.status }}
-          </div>
-
-          <div class="product-info pt-20 pb-10 px-20">
-
-            <!-- Category tag -->
-            <span class="event-category-tag">{{ event.category }}</span>
-
-            <!-- Title -->
-            <h4 class="product-title mt-10">
-              <a routerLink="/events">{{ event.title }}</a>
-            </h4>
-
-            <!-- Description -->
-            <p class="event-description">{{ event.description }}</p>
-
-            <!-- Details -->
-            <ul class="event-meta-list">
-              <li>
-                <i class="fas fa-map-marker-alt"></i>
-                {{ event.location }}
-              </li>
-              <li>
-                <i class="fas fa-calendar-alt"></i>
-                {{ formatDate(event.startDate) }}
-              </li>
-              <li *ngIf="event.maxParticipants">
-                <i class="fas fa-users"></i>
-                Max {{ event.maxParticipants }} participants
-              </li>
-              <li>
-                <i class="fas fa-user"></i>
-                {{ event.organizer?.fullName }}
-              </li>
-            </ul>
-
-            <!-- Action button -->
-            <div class="btn-wrapper mt-20">
-              <button
-                *ngIf="event.status === 'UPCOMING' || event.status === 'ONGOING'"
-                class="theme-btn-1 btn btn-effect-1 btn-sm w-100"
-                (click)="onRegisterClick()">
-                Register
-              </button>
-              <button
-                *ngIf="event.status === 'FINISHED' || event.status === 'CANCELLED'"
-                class="btn btn-transparent btn-sm w-100"
-                disabled>
-                {{ event.status === 'FINISHED' ? 'Event Ended' : 'Cancelled' }}
-              </button>
-            </div>
-
-          </div>
-        </div>
+    <!-- Header -->
+    <div class="event-modal__header">
+      <div class="event-modal__badges">
+        <span class="event-badge" [ngClass]="statusClass(selectedEvent.status)">
+          {{ selectedEvent.status }}
+        </span>
+        <span class="event-modal__category">{{ categoryLabel(selectedEvent.category) }}</span>
       </div>
+      <button class="event-modal__close" type="button" (click)="closeModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <!-- Title -->
+    <h2 class="event-modal__title">{{ selectedEvent.title }}</h2>
+
+    <!-- Weather for event day -->
+    <div *ngIf="getWeatherForEvent(selectedEvent) as w" class="event-modal__weather">
+      <img [src]="weatherIconUrl(w.icon)" [alt]="w.description" />
+      <span>{{ w.temp }}°C — {{ w.description }}</span>
+    </div>
+
+    <!-- Description -->
+    <p class="event-modal__desc" *ngIf="selectedEvent.description">
+      {{ selectedEvent.description }}
+    </p>
+
+    <!-- Meta -->
+    <ul class="event-modal__meta">
+      <li>
+        <i class="fas fa-map-marker-alt"></i>
+        {{ selectedEvent.locationLabel || selectedEvent.location }}
+      </li>
+      <li>
+        <i class="fas fa-calendar-alt"></i>
+        {{ selectedEvent.startDate | date:'EEEE, d MMMM y — HH:mm' }}
+      </li>
+      <li>
+        <i class="fas fa-clock"></i>
+        Ends {{ selectedEvent.endDate | date:'d MMMM y — HH:mm' }}
+      </li>
+      <li>
+        <i class="fas fa-users"></i>
+        {{ spotsLabel(selectedEvent) }}
+      </li>
+    </ul>
+
+    <!-- Action -->
+    <div class="event-modal__footer">
+      <span *ngIf="isAuthenticated() && isAlreadyRegistered(selectedEvent.id)"
+            class="event-registered-badge">
+        <i class="fas fa-check-circle"></i> You're registered
+        <a routerLink="/my-registrations" (click)="closeModal()" class="ms-2">View</a>
+      </span>
+
+      <button *ngIf="canRegister(selectedEvent) && !isAlreadyRegistered(selectedEvent.id)"
+              class="theme-btn-1 btn btn-effect-1 event-modal__btn"
+              type="button"
+              [disabled]="isRegistering(selectedEvent.id)"
+              (click)="register(selectedEvent)">
+        <span *ngIf="isRegistering(selectedEvent.id)">Registering…</span>
+        <span *ngIf="!isRegistering(selectedEvent.id)">
+          {{ isAuthenticated() ? 'Register Now' : 'Sign In to Register' }}
+        </span>
+      </button>
+
+      <span *ngIf="selectedEvent.status === 'FULL' && !isAlreadyRegistered(selectedEvent.id)"
+            class="event-full-badge">
+        <i class="fas fa-ban"></i> Event Full
+      </span>
     </div>
 
   </div>

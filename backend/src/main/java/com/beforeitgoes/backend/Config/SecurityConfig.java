@@ -79,6 +79,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/auth/confirm-email", "/api/auth/recaptcha-config", "/api/auth/external/**", "/oauth2/**", "/login/oauth2/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/public/**", "/uploads/**").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        // ── Event public endpoints ──
+                        .requestMatchers(HttpMethod.GET, "/Event/getEvents", "/Event/getEventById/**").permitAll()
+                        // ── Stats public ──
+                        .requestMatchers(HttpMethod.GET, "/EventStats/getStats").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/users/me/**").authenticated()
                         .anyRequest().authenticated()

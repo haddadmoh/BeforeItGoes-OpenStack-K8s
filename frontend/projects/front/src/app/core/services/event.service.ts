@@ -2,25 +2,67 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
-export interface Event {
+import { environment } from '../../../environments/environment';
+
+export type EventStatus   = 'UPCOMING' | 'ONGOING' | 'FINISHED' | 'CANCELLED' | 'FULL';
+export type EventCategory = 'CAMPAIGN' | 'MARKET' | 'WORKSHOP' | 'COLLECTION' | 'OTHER';
+export type ParticipationStatus = 'REGISTERED' | 'ATTENDED' | 'CANCELLED';
+
+export interface FrontEvent {
   id: number;
   title: string;
   description: string;
   location: string;
+  latitude: number | null;
+  longitude: number | null;
+  locationLabel: string | null;
   startDate: string;
   endDate: string;
-  category: string;
-  status: string;
-  maxParticipants: number;
-  organizer?: { id: number; fullName: string; email: string };
+  category: EventCategory;
+  status: EventStatus;
+  maxParticipants: number | null;
+  availableSpots: number | null;
+  organizer: { id: number; fullName: string; email: string };
+}
+
+export interface FrontParticipation {
+  id: number;
+  status: ParticipationStatus;
+  registeredAt: string;
+  cancelledAt: string | null;
+  event: FrontEvent;
+}
+
+export interface RegistrationCheck {
+  registered: boolean;
+  participationId: number;
 }
 
 @Injectable({ providedIn: 'root' })
 export class EventService {
-  private http = inject(HttpClient);
-  private baseUrl = 'http://localhost:8089/backend/Event';
+  private readonly http    = inject(HttpClient);
+  private readonly baseUrl = `${environment.apiBaseUrl}/Event`;
+  private readonly partUrl = `${environment.apiBaseUrl}/EventParticipation`;
 
-  getEvents(): Observable<Event[]> {
-    return this.http.get<Event[]>(`${this.baseUrl}/getEvents`);
+  // ── Events ────────────────────────────────────────────
+  getEvents(): Observable<FrontEvent[]> {
+    return this.http.get<FrontEvent[]>(`${this.baseUrl}/getEvents`);
+  }
+
+  // ── Participation ─────────────────────────────────────
+  register(eventId: number): Observable<FrontParticipation> {
+    return this.http.post<FrontParticipation>(`${this.partUrl}/register/${eventId}`, {});
+  }
+
+  checkRegistration(eventId: number): Observable<RegistrationCheck> {
+    return this.http.get<RegistrationCheck>(`${this.partUrl}/checkRegistration/${eventId}`);
+  }
+
+  getMyParticipations(): Observable<FrontParticipation[]> {
+    return this.http.get<FrontParticipation[]>(`${this.partUrl}/myParticipations`);
+  }
+
+  cancelParticipation(participationId: number): Observable<FrontParticipation> {
+    return this.http.put<FrontParticipation>(`${this.partUrl}/cancelParticipation/${participationId}`, {});
   }
 }

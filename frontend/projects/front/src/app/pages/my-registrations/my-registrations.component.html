@@ -1,0 +1,87 @@
+<!-- Hero -->
+<section class="reg-hero">
+  <div class="container">
+    <div class="reg-hero__inner">
+      <h1 class="reg-hero__title">My Registrations</h1>
+      <p class="reg-hero__sub">Track your event participations and manage your bookings.</p>
+      <a routerLink="/events" class="reg-hero__link">← Browse Events</a>
+    </div>
+  </div>
+</section>
+
+<section class="reg-section">
+  <div class="container">
+
+    <!-- Alerts -->
+    <div *ngIf="successMessage" class="reg-alert reg-alert--success">
+      <i class="fas fa-check-circle"></i> {{ successMessage }}
+      <button type="button" (click)="successMessage = ''"><i class="fas fa-times"></i></button>
+    </div>
+    <div *ngIf="errorMessage" class="reg-alert reg-alert--error">
+      <i class="fas fa-exclamation-circle"></i> {{ errorMessage }}
+      <button type="button" (click)="errorMessage = ''"><i class="fas fa-times"></i></button>
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="isLoading" class="reg-loading">
+      <div class="reg-spinner"></div>
+      <p>Loading your registrations…</p>
+    </div>
+
+    <!-- Empty -->
+    <div *ngIf="!isLoading && participations.length === 0" class="reg-empty">
+      <i class="fas fa-calendar-times"></i>
+      <h4>No registrations yet</h4>
+      <p>You haven't signed up for any events. Browse the events page to get started.</p>
+      <a routerLink="/events" class="theme-btn-1 btn btn-effect-1">Browse Events</a>
+    </div>
+
+    <!-- List -->
+    <div *ngIf="!isLoading && participations.length > 0" class="reg-list">
+      <div *ngFor="let p of participations" class="reg-card">
+
+        <div class="reg-card__stripe" [ngClass]="'stripe--' + p.status.toLowerCase()"></div>
+
+        <div class="reg-card__body">
+
+          <div class="reg-card__header">
+            <div>
+              <h3 class="reg-card__title">{{ p.event.title }}</h3>
+              <div class="reg-card__badges">
+                <span class="reg-badge" [ngClass]="statusClass(p.status)">
+                  {{ p.status }}
+                </span>
+                <span class="reg-badge" [ngClass]="eventStatusClass(p.event.status)">
+                  Event: {{ p.event.status }}
+                </span>
+              </div>
+            </div>
+
+            <!-- Cancel button -->
+            <button *ngIf="canCancel(p)"
+                    class="reg-cancel-btn"
+                    type="button"
+                    [disabled]="isCancelling(p.id)"
+                    (click)="cancel(p)">
+              <span *ngIf="isCancelling(p.id)">Cancelling…</span>
+              <span *ngIf="!isCancelling(p.id)"><i class="fas fa-times-circle"></i> Cancel</span>
+            </button>
+          </div>
+
+          <ul class="reg-card__meta">
+            <li><i class="fas fa-map-marker-alt"></i> {{ p.event.locationLabel || p.event.location }}</li>
+            <li><i class="fas fa-calendar-alt"></i> {{ p.event.startDate | date:'d MMM y, HH:mm' }}</li>
+            <li><i class="fas fa-clock"></i> Ends {{ p.event.endDate | date:'d MMM y, HH:mm' }}</li>
+            <li><i class="fas fa-tag"></i> {{ p.event.category }}</li>
+            <li><i class="fas fa-check-circle"></i> Registered {{ p.registeredAt | date:'d MMM y, HH:mm' }}</li>
+            <li *ngIf="p.cancelledAt">
+              <i class="fas fa-ban"></i> Cancelled {{ p.cancelledAt | date:'d MMM y, HH:mm' }}
+            </li>
+          </ul>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>

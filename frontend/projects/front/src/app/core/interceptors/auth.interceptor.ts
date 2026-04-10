@@ -10,7 +10,10 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   const token = authService.getToken();
 
-  const request = token
+  // Don't add auth header to external API calls
+  const isExternal = req.url.startsWith('http') && !req.url.includes('localhost');
+
+  const request = token && !isExternal
     ? req.clone({
         setHeaders: {
           Authorization: `Bearer ${token}`,
