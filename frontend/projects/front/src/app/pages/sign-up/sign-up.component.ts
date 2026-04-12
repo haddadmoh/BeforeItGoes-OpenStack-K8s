@@ -76,6 +76,8 @@ export class SignUpComponent implements OnInit {
     },
   ];
 
+  readonly totalSteps = 5;
+
   readonly signUpForm = this.formBuilder.group(
     {
       fullName: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(120)]],
@@ -154,21 +156,43 @@ export class SignUpComponent implements OnInit {
   }
 
   get progressWidth(): string {
-    return this.currentStep === 1 ? '50%' : '100%';
+    return `${(this.currentStep / this.totalSteps) * 100}%`;
   }
 
   get stepTitle(): string {
-    return this.currentStep === 1 ? 'Create your access' : 'Finish your profile';
+    switch (this.currentStep) {
+      case 1:
+        return 'Choose your role';
+      case 2:
+        return 'Add your personal details';
+      case 3:
+        return 'Secure your account';
+      case 4:
+        return this.showBusinessFields ? 'Complete your public profile' : 'Review your role setup';
+      case 5:
+        return 'Review and submit';
+      default:
+        return 'Create your account';
+    }
   }
 
   get stepDescription(): string {
-    if (this.currentStep === 1) {
-      return 'Choose the right role, then add the account essentials only once.';
+    switch (this.currentStep) {
+      case 1:
+        return 'Start by choosing the experience that matches how you will use BeforeItGoes.';
+      case 2:
+        return 'Add the personal and location details that will be linked to your account.';
+      case 3:
+        return 'Create a strong password to protect your BeforeItGoes access.';
+      case 4:
+        return this.showBusinessFields
+          ? 'Add the public business information people will see on your profile.'
+          : 'Clients can continue without any extra business configuration.';
+      case 5:
+        return 'Review your details, complete captcha and submit your account creation request.';
+      default:
+        return 'Create your BeforeItGoes account.';
     }
-
-    return this.showBusinessFields
-      ? 'Complete the public details your customers or partners will actually see.'
-      : 'Add your location details and finish your account verification setup.';
   }
 
   get rolePanelTitle(): string {
@@ -195,6 +219,74 @@ export class SignUpComponent implements OnInit {
     return 'A compact location section is enough for a clean client onboarding experience.';
   }
 
+  get workflowStepLabels(): string[] {
+    return ['Role', 'Details', 'Security', this.showBusinessFields ? 'Profile' : 'Review', 'Submit'];
+  }
+
+  get isFirstStep(): boolean {
+    return this.currentStep === 1;
+  }
+
+  get isLastStep(): boolean {
+    return this.currentStep === this.totalSteps;
+  }
+
+  get nextButtonLabel(): string {
+    switch (this.currentStep) {
+      case 1:
+        return 'Continue to Details';
+      case 2:
+        return 'Continue to Security';
+      case 3:
+        return this.showBusinessFields ? 'Continue to Profile' : 'Continue to Review';
+      case 4:
+        return 'Continue to Submit';
+      default:
+        return 'Continue';
+    }
+  }
+
+  get summaryRoleLabel(): string {
+    return this.accountTypes.find((accountType) => accountType.value === this.selectedRole)?.label ?? 'Client';
+  }
+
+  get summaryLocationLabel(): string {
+    const parts = [
+      this.normalizeNullable(this.signUpForm.controls.city.value),
+      this.normalizeNullable(this.signUpForm.controls.address.value),
+      this.normalizeNullable(this.signUpForm.controls.postalCode.value),
+    ].filter((value): value is string => !!value);
+
+    return parts.length ? parts.join(', ') : 'No location details added yet.';
+  }
+
+  get summaryHoursLabel(): string {
+    if (!this.showBusinessFields) {
+      return 'No business hours required for this role.';
+    }
+
+    const openingTime = this.normalizeNullable(this.signUpForm.controls.openingTime.value);
+    const closingTime = this.normalizeNullable(this.signUpForm.controls.closingTime.value);
+    if (!openingTime || !closingTime) {
+      return 'Business hours are still incomplete.';
+    }
+
+    return `${openingTime} - ${closingTime}`;
+  }
+
+  get summaryDescriptionLabel(): string {
+    const description = this.normalizeNullable(this.signUpForm.controls.description.value);
+    return description || 'No description added.';
+  }
+
+  get summaryPhotoLabel(): string {
+    if (!this.requiresBusinessImage) {
+      return 'No business image required.';
+    }
+
+    return this.selectedPhotoFile?.name ?? 'No image selected yet.';
+  }
+
   get photoLabel(): string {
     return this.isVendor ? 'Store Image' : 'Facility Image';
   }
@@ -218,20 +310,20 @@ export class SignUpComponent implements OnInit {
   }
 
   nextStep(): void {
-    if (!this.isStepOneValid()) {
-      this.markStepOneTouched();
+    if (!this.isCurrentStepValid()) {
+      this.markCurrentStepTouched();
       return;
     }
 
-    this.currentStep = 2;
+    this.currentStep = Math.min(this.currentStep + 1, this.totalSteps);
   }
 
   previousStep(): void {
-    this.currentStep = 1;
+    this.currentStep = Math.max(this.currentStep - 1, 1);
   }
 
   submit(): void {
-    if (this.currentStep !== 2) {
+    if (this.currentStep !== this.totalSteps) {
       this.nextStep();
       return;
     }
@@ -321,26 +413,70 @@ export class SignUpComponent implements OnInit {
     this.updatePreviewUrl(file);
   }
 
-  private isStepOneValid(): boolean {
-    const stepOneControls = [
-      this.signUpForm.controls.role,
-      this.signUpForm.controls.fullName,
-      this.signUpForm.controls.email,
-      this.signUpForm.controls.phone,
-      this.signUpForm.controls.password,
-      this.signUpForm.controls.confirmPassword,
-    ];
+  private isCurrentStepValid(): boolean {
+    switch (this.currentStep) {
+      case 1:
+        return this.signUpForm.controls.role.valid;
+      case 2:
+        return [
+          this.signUpForm.controls.fullName,
+          this.signUpForm.controls.email,
+          this.signUpForm.controls.phone,
+          this.signUpForm.controls.city,
+          this.signUpForm.controls.address,
+          this.signUpForm.controls.postalCode,
+        ].every((control) => control.valid);
+      case 3:
+        return (
+          this.signUpForm.controls.password.valid &&
+          this.signUpForm.controls.confirmPassword.valid &&
+          !this.signUpForm.hasError('passwordMismatch')
+        );
+      case 4:
+        if (!this.showBusinessFields) {
+          return true;
+        }
 
-    return stepOneControls.every((control) => control.valid) && !this.signUpForm.hasError('passwordMismatch');
+        return (
+          this.signUpForm.controls.openingTime.valid &&
+          this.signUpForm.controls.closingTime.valid &&
+          this.signUpForm.controls.description.valid &&
+          !this.signUpForm.hasError('businessHoursRequired') &&
+          !this.signUpForm.hasError('invalidBusinessHours')
+        );
+      case 5:
+        return this.signUpForm.valid;
+      default:
+        return false;
+    }
   }
 
-  private markStepOneTouched(): void {
-    this.signUpForm.controls.role.markAsTouched();
-    this.signUpForm.controls.fullName.markAsTouched();
-    this.signUpForm.controls.email.markAsTouched();
-    this.signUpForm.controls.phone.markAsTouched();
-    this.signUpForm.controls.password.markAsTouched();
-    this.signUpForm.controls.confirmPassword.markAsTouched();
+  private markCurrentStepTouched(): void {
+    switch (this.currentStep) {
+      case 1:
+        this.signUpForm.controls.role.markAsTouched();
+        break;
+      case 2:
+        this.signUpForm.controls.fullName.markAsTouched();
+        this.signUpForm.controls.email.markAsTouched();
+        this.signUpForm.controls.phone.markAsTouched();
+        this.signUpForm.controls.city.markAsTouched();
+        this.signUpForm.controls.address.markAsTouched();
+        this.signUpForm.controls.postalCode.markAsTouched();
+        break;
+      case 3:
+        this.signUpForm.controls.password.markAsTouched();
+        this.signUpForm.controls.confirmPassword.markAsTouched();
+        break;
+      case 4:
+        this.signUpForm.controls.openingTime.markAsTouched();
+        this.signUpForm.controls.closingTime.markAsTouched();
+        this.signUpForm.controls.description.markAsTouched();
+        break;
+      default:
+        this.signUpForm.markAllAsTouched();
+        break;
+    }
   }
 
   private matchPasswordsValidator(): ValidatorFn {

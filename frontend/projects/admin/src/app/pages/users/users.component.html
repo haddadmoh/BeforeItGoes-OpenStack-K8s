@@ -5,8 +5,11 @@
         <h4 class="mb-1">Users</h4>
         <p class="text-muted mb-0">Review user accounts, inspect details and manage logical blocking only.</p>
       </div>
-      <div class="d-flex gap-2 align-items-center">
+      <div class="d-flex gap-2 align-items-center users-header-actions">
         <span class="badge bg-label-primary">{{ users.length }} loaded</span>
+        <button class="btn btn-primary" type="button" [disabled]="isLoading || isExportingPdf" (click)="exportUsersPdf()">
+          {{ isExportingPdf ? 'Generating PDF...' : 'Export PDF' }}
+        </button>
       </div>
     </div>
 

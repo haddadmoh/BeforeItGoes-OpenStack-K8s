@@ -10,3 +10,11 @@
 .form-label {
   font-weight: 600;
 }
+
+.users-header-actions {
+  flex-wrap: wrap;
+}
+
+.users-header-actions .btn {
+  min-width: 135px;
+}

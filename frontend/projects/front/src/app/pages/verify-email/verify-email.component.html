@@ -1,27 +1,63 @@
-<section class="verify-shell section-bg-1">
-  <div class="container">
-    <div class="row justify-content-center">
-      <div class="col-12 col-xl-7 col-lg-8">
-        <div class="verify-card" [class.is-error]="state !== 'FORM' && state !== 'SUCCESS'">
-          <div class="verify-card__header">
-            <span class="verify-badge">BeforeItGoes verification</span>
-            <h2 class="verify-title">
-              {{ state === 'SUCCESS' ? 'Email verified' : 'Verify your email' }}
-            </h2>
-            <p class="verify-copy">{{ infoMessage }}</p>
+<section class="auth-shell auth-shell--split">
+  <div class="auth-shell__grid">
+    <aside class="auth-shell__brand">
+      <div class="auth-brand">
+        <div class="auth-brand__mark">
+          <span class="auth-brand__logo">B</span>
+          <div>
+            <strong>BeforeItGoes</strong>
+            <span>Email security step</span>
           </div>
+        </div>
 
+        <div class="auth-brand__copy">
+          <span class="auth-brand__eyebrow">Verification</span>
+          <h1>One quick code and your account is ready.</h1>
+          <p>
+            We keep verification simple: enter the 6-digit code we sent by email and finish activating your BeforeItGoes account securely.
+          </p>
+        </div>
+
+        <div class="auth-brand__highlights">
+          <article class="auth-highlight">
+            <span class="auth-highlight__dot"></span>
+            <div>
+              <strong>Fast confirmation</strong>
+              <p>Verify your email without leaving the flow or dealing with complicated account setup screens.</p>
+            </div>
+          </article>
+
+          <article class="auth-highlight">
+            <span class="auth-highlight__dot"></span>
+            <div>
+              <strong>Friendly recovery path</strong>
+              <p>Expired or incorrect code? You can retry immediately or request a fresh code when needed.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </aside>
+
+    <div class="auth-shell__content">
+      <div class="auth-shell__content-inner">
+        <div class="auth-header">
+          <span class="auth-header__eyebrow">BeforeItGoes verification</span>
+          <h2>{{ state === 'SUCCESS' ? 'Email verified' : 'Verify your email' }}</h2>
+          <p>{{ infoMessage }}</p>
+        </div>
+
+        <div class="auth-card" [class.is-error]="state !== 'FORM' && state !== 'SUCCESS'">
           <div *ngIf="errorMessage" class="alert alert-danger mb-20">{{ errorMessage }}</div>
 
-          <form *ngIf="showForm" [formGroup]="verifyForm" (ngSubmit)="submit()" class="verify-form verify-form--compact">
-            <div class="verify-field">
+          <form *ngIf="showForm" [formGroup]="verifyForm" (ngSubmit)="submit()" class="auth-form auth-form--compact">
+            <div class="auth-field">
               <label for="email">Email</label>
               <input id="email" type="email" formControlName="email" />
               <small *ngIf="verifyForm.controls.email.touched && verifyForm.controls.email.hasError('required')">Email is required.</small>
               <small *ngIf="verifyForm.controls.email.touched && verifyForm.controls.email.hasError('email')">Please enter a valid email.</small>
             </div>
 
-            <div class="verify-field">
+            <div class="auth-field">
               <label for="code">6-digit code</label>
               <input
                 #codeInput
@@ -37,24 +73,24 @@
               <small *ngIf="verifyForm.controls.code.touched && verifyForm.controls.code.hasError('pattern')">Please enter the 6-digit code from your email.</small>
             </div>
 
-            <button class="theme-btn-1 btn btn-effect-1" type="submit" [disabled]="isSubmitting || verifyForm.invalid">
+            <button class="theme-btn-1 btn btn-effect-1 auth-submit" type="submit" [disabled]="isSubmitting || verifyForm.invalid">
               {{ isSubmitting ? 'Verifying...' : 'Verify Email' }}
             </button>
 
-            <button class="verify-secondary" type="button" (click)="resendCode()" [disabled]="isResending || resendCountdown > 0">
+            <button class="auth-secondary" type="button" (click)="resendCode()" [disabled]="isResending || resendCountdown > 0">
               {{ resendLabel }}
             </button>
           </form>
 
-          <div *ngIf="state === 'SUCCESS'" class="verify-actions">
-            <a class="theme-btn-1 btn btn-effect-1" routerLink="/sign-in" [queryParams]="{ reason: 'verified', message: infoMessage }">Go to Sign In</a>
+          <div *ngIf="state === 'SUCCESS'" class="auth-actions">
+            <a class="theme-btn-1 btn btn-effect-1 auth-submit" routerLink="/sign-in" [queryParams]="{ reason: 'verified', message: infoMessage }">Go to Sign In</a>
           </div>
 
-          <div *ngIf="!showForm && state !== 'SUCCESS'" class="verify-actions">
-            <button class="theme-btn-1 btn btn-effect-1" type="button" (click)="resendCode()" [disabled]="isResending || resendCountdown > 0">
+          <div *ngIf="!showForm && state !== 'SUCCESS'" class="auth-actions">
+            <button class="theme-btn-1 btn btn-effect-1 auth-submit" type="button" (click)="resendCode()" [disabled]="isResending || resendCountdown > 0">
               {{ resendLabel }}
             </button>
-            <a class="verify-link" routerLink="/sign-in">Go to Sign In</a>
+            <a class="auth-link" routerLink="/sign-in">Go to Sign In</a>
           </div>
         </div>
       </div>
