@@ -32,6 +32,10 @@ public class User {
     @Builder.Default
     private Boolean localAuthEnabled = true;
 
+    @Column
+    @Builder.Default
+    private Boolean emailVerified = true;
+
     @Column(unique = true)
     private String phone;
 
@@ -100,6 +104,9 @@ public class User {
         if (this.localAuthEnabled == null) {
             this.localAuthEnabled = true;
         }
+        if (this.emailVerified == null) {
+            this.emailVerified = true;
+        }
     }
 
     @PreUpdate
@@ -141,6 +148,14 @@ public class User {
 
     public String getPhone() {
         return phone;
+    }
+
+    public Boolean getEmailVerified() {
+        return emailVerified;
+    }
+
+    public void setEmailVerified(Boolean emailVerified) {
+        this.emailVerified = emailVerified;
     }
 
     public void setPhone(String phone) {

@@ -1,7 +1,14 @@
 export type UserRole = 'ADMIN' | 'CLIENT' | 'VENDOR' | 'RECYCLE_PARTNER';
 export type UserStatus = 'ACTIVE' | 'BLOCKED' | 'SUSPENDED';
 export type AccountType = Exclude<UserRole, 'ADMIN'>;
-export type EmailVerificationResult = 'VERIFIED' | 'INVALID_TOKEN' | 'EXPIRED_TOKEN';
+export type EmailVerificationResult =
+  | 'VERIFIED'
+  | 'VERIFIED_BLOCKED'
+  | 'ALREADY_VERIFIED'
+  | 'INVALID_CODE'
+  | 'EXPIRED_CODE'
+  | 'RESEND_COOLDOWN';
+export type PasswordResetTokenStatusResult = 'VALID' | 'INVALID_TOKEN' | 'EXPIRED_TOKEN' | 'USED_TOKEN';
 
 export interface AuthResponseDto {
   userId: number;
@@ -42,6 +49,15 @@ export interface SignUpResponseDto {
 export interface EmailVerificationResponseDto {
   result: EmailVerificationResult;
   message: string;
+}
+
+export interface EmailVerificationCodeRequestDto {
+  email: string;
+  code: string;
+}
+
+export interface ResendVerificationCodeRequestDto {
+  email: string;
 }
 
 export interface RecaptchaConfigResponseDto {
@@ -103,6 +119,21 @@ export interface ChangePasswordRequestDto {
 }
 
 export interface ApiMessageResponse {
+  message: string;
+}
+
+export interface ForgotPasswordRequestDto {
+  email: string;
+}
+
+export interface ResetPasswordRequestDto {
+  token: string;
+  password: string;
+  confirmPassword: string;
+}
+
+export interface PasswordResetTokenStatusResponseDto {
+  result: PasswordResetTokenStatusResult;
   message: string;
 }
 

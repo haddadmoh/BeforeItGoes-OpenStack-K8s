@@ -2,7 +2,12 @@ package com.beforeitgoes.backend.Controllers;
 
 import com.beforeitgoes.backend.dto.auth.AuthResponseDto;
 import com.beforeitgoes.backend.dto.auth.EmailVerificationResponseDto;
+import com.beforeitgoes.backend.dto.auth.EmailVerificationCodeRequestDto;
+import com.beforeitgoes.backend.dto.auth.ForgotPasswordRequestDto;
+import com.beforeitgoes.backend.dto.auth.PasswordResetTokenStatusResponseDto;
 import com.beforeitgoes.backend.dto.auth.RecaptchaConfigResponseDto;
+import com.beforeitgoes.backend.dto.auth.ResendVerificationCodeRequestDto;
+import com.beforeitgoes.backend.dto.auth.ResetPasswordRequestDto;
 import com.beforeitgoes.backend.dto.auth.SignUpFormDataDto;
 import com.beforeitgoes.backend.dto.auth.SignInRequestDto;
 import com.beforeitgoes.backend.dto.auth.SignUpRequestDto;
@@ -49,9 +54,29 @@ public class AuthController {
         return ResponseEntity.ok(new RecaptchaConfigResponseDto(recaptchaService.getSiteKey()));
     }
 
-    @GetMapping("/confirm-email")
-    public ResponseEntity<EmailVerificationResponseDto> confirmEmail(@RequestParam String token) {
-        return ResponseEntity.ok(authService.confirmEmail(token));
+    @PostMapping("/verify-email")
+    public ResponseEntity<EmailVerificationResponseDto> verifyEmail(@Valid @RequestBody EmailVerificationCodeRequestDto requestDto) {
+        return ResponseEntity.ok(authService.verifyEmailCode(requestDto));
+    }
+
+    @PostMapping("/resend-verification-code")
+    public ResponseEntity<ApiMessageResponse> resendVerificationCode(@Valid @RequestBody ResendVerificationCodeRequestDto requestDto) {
+        return ResponseEntity.ok(authService.resendVerificationCode(requestDto));
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<ApiMessageResponse> forgotPassword(@Valid @RequestBody ForgotPasswordRequestDto requestDto) {
+        return ResponseEntity.ok(authService.requestPasswordReset(requestDto));
+    }
+
+    @GetMapping("/reset-password/validate")
+    public ResponseEntity<PasswordResetTokenStatusResponseDto> validateResetPasswordToken(@RequestParam String token) {
+        return ResponseEntity.ok(authService.validatePasswordResetToken(token));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<ApiMessageResponse> resetPassword(@Valid @RequestBody ResetPasswordRequestDto requestDto) {
+        return ResponseEntity.ok(authService.resetPassword(requestDto));
     }
 
     @PostMapping("/logout")

@@ -1,19 +1,16 @@
 package com.beforeitgoes.backend.Services;
 
+import com.beforeitgoes.backend.Entities.PasswordResetToken;
 import com.beforeitgoes.backend.Entities.Role;
 import com.beforeitgoes.backend.Entities.Status;
 import com.beforeitgoes.backend.Entities.User;
-import com.beforeitgoes.backend.Entities.EmailVerificationToken;
 import com.beforeitgoes.backend.Exceptions.AccountBlockedException;
 import com.beforeitgoes.backend.Exceptions.EmailVerificationException;
 import com.beforeitgoes.backend.Exceptions.InvalidCaptchaException;
 import com.beforeitgoes.backend.Exceptions.InvalidCredentialsException;
-import com.beforeitgoes.backend.Repositories.UserRepository;
-import com.beforeitgoes.backend.dto.auth.AuthResponseDto;
-import com.beforeitgoes.backend.dto.auth.EmailVerificationResponseDto;
-import com.beforeitgoes.backend.dto.auth.SignInRequestDto;
-import com.beforeitgoes.backend.dto.auth.SignUpRequestDto;
+import com.beforeitgoes.backend.dto.auth.*;
 import com.beforeitgoes.backend.dto.common.ApiMessageResponse;
+import com.beforeitgoes.backend.Repositories.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -26,40 +23,44 @@ import org.springframework.web.util.UriComponentsBuilder;
 public class AuthService {
 
     private static final int MAX_FAILED_ATTEMPTS = 3;
+    private static final String FORGOT_PASSWORD_GENERIC_MESSAGE = "If an account exists for this email, a reset link has been sent.";
 
     private final UserRepository userRepository;
     private final UserAccountService userAccountService;
     private final PasswordEncoder passwordEncoder;
     private final AuthTokenService authTokenService;
-    private final EmailVerificationTokenService emailVerificationTokenService;
+    private final EmailVerificationCodeService emailVerificationCodeService;
+    private final PasswordResetTokenService passwordResetTokenService;
     private final RecaptchaService recaptchaService;
     private final MailService mailService;
     private final LocalFileStorageService localFileStorageService;
     private final String frontBaseUrl;
-    private final String emailConfirmationPath;
+    private final String passwordResetPath;
 
     public AuthService(
             UserRepository userRepository,
             UserAccountService userAccountService,
             PasswordEncoder passwordEncoder,
             AuthTokenService authTokenService,
-            EmailVerificationTokenService emailVerificationTokenService,
+            EmailVerificationCodeService emailVerificationCodeService,
+            PasswordResetTokenService passwordResetTokenService,
             RecaptchaService recaptchaService,
             MailService mailService,
             LocalFileStorageService localFileStorageService,
             @Value("${beforeitgoes.front-base-url:http://localhost:4200}") String frontBaseUrl,
-            @Value("${beforeitgoes.auth.email-confirmation-path:/auth/verify-email}") String emailConfirmationPath
+            @Value("${beforeitgoes.auth.password-reset-path:/reset-password}") String passwordResetPath
     ) {
         this.userRepository = userRepository;
         this.userAccountService = userAccountService;
         this.passwordEncoder = passwordEncoder;
         this.authTokenService = authTokenService;
-        this.emailVerificationTokenService = emailVerificationTokenService;
+        this.emailVerificationCodeService = emailVerificationCodeService;
+        this.passwordResetTokenService = passwordResetTokenService;
         this.recaptchaService = recaptchaService;
         this.mailService = mailService;
         this.localFileStorageService = localFileStorageService;
         this.frontBaseUrl = frontBaseUrl;
-        this.emailConfirmationPath = emailConfirmationPath;
+        this.passwordResetPath = passwordResetPath;
     }
 
     @Transactional
@@ -87,8 +88,8 @@ public class AuthService {
                 requestDto.openingTime(),
                 requestDto.closingTime()
         );
-        String storedPhotoUrl = role == Role.VENDOR && localFileStorageService.hasFile(photo)
-                ? localFileStorageService.storeVendorPhoto(photo)
+        String storedPhotoUrl = isBusinessPhotoRole(role) && localFileStorageService.hasFile(photo)
+                ? localFileStorageService.storeBusinessPhoto(photo)
                 : userAccountService.normalizeNullable(requestDto.photoUrl());
 
         User user = User.builder()
@@ -105,21 +106,18 @@ public class AuthService {
                 .photoUrl(resolvePhotoUrl(role, storedPhotoUrl))
                 .role(role)
                 .status(Status.SUSPENDED)
+                .emailVerified(false)
                 .failedLoginAttempts(0)
                 .localAuthEnabled(true)
                 .build();
 
         userAccountService.setEncodedPassword(user, requestDto.password());
         User savedUser = userAccountService.save(user);
-        EmailVerificationToken verificationToken = emailVerificationTokenService.createForUser(savedUser);
 
-        mailService.sendAccountConfirmationEmail(
-                savedUser,
-                buildConfirmationLink(verificationToken.getToken()),
-                emailVerificationTokenService.getExpirationHours()
-        );
+        EmailVerificationCodeService.IssuedEmailVerificationCode issuedCode = emailVerificationCodeService.issueForUser(savedUser);
+        mailService.sendEmailVerificationCodeEmail(savedUser, issuedCode.code(), issuedCode.expirationMinutes());
 
-        return new ApiMessageResponse("Your account has been created. Please check your email to confirm your account.");
+        return new ApiMessageResponse("Your account has been created. Enter the 6-digit verification code sent to your email.");
     }
 
     public AuthResponseDto signIn(SignInRequestDto requestDto) {
@@ -154,28 +152,43 @@ public class AuthService {
 
         userAccountService.markLoginSuccess(user);
         userAccountService.save(user);
-        return buildAuthResponse(user);
+        return authTokenService.issue(user);
     }
 
     @Transactional
-    public EmailVerificationResponseDto confirmEmail(String token) {
-        EmailVerificationToken verificationToken = emailVerificationTokenService.getRequiredByToken(token);
+    public EmailVerificationResponseDto verifyEmailCode(EmailVerificationCodeRequestDto requestDto) {
+        User user = userRepository.findByEmailIgnoreCase(userAccountService.normalizeEmail(requestDto.email()))
+                .orElseThrow(() -> new EmailVerificationException(
+                        HttpStatus.BAD_REQUEST,
+                        "INVALID_CODE",
+                        "The verification code you entered is invalid."
+                ));
 
-        if (emailVerificationTokenService.isExpired(verificationToken)) {
-            emailVerificationTokenService.delete(verificationToken);
-            throw new EmailVerificationException(
-                    HttpStatus.GONE,
-                    "EXPIRED_TOKEN",
-                    "This confirmation link has expired. Please request a new one."
+        if (Boolean.TRUE.equals(user.getEmailVerified())) {
+            return new EmailVerificationResponseDto(
+                    "ALREADY_VERIFIED",
+                    "Your email is already verified. You can sign in to BeforeItGoes."
             );
         }
 
-        User user = verificationToken.getUser();
-        user.setStatus(Status.ACTIVE);
-        user.setBlockedAt(null);
-        user.setFailedLoginAttempts(0);
+        emailVerificationCodeService.ensureValidCode(user, requestDto.code().trim());
+
+        user.setEmailVerified(true);
+        if (user.getStatus() == Status.SUSPENDED) {
+            user.setStatus(Status.ACTIVE);
+            user.setBlockedAt(null);
+            user.setFailedLoginAttempts(0);
+        }
+
         userAccountService.save(user);
-        emailVerificationTokenService.delete(verificationToken);
+        emailVerificationCodeService.deleteByUser(user);
+
+        if (user.getStatus() == Status.BLOCKED) {
+            return new EmailVerificationResponseDto(
+                    "VERIFIED_BLOCKED",
+                    "Your email has been verified, but the account remains blocked. Please contact an administrator."
+            );
+        }
 
         return new EmailVerificationResponseDto(
                 "VERIFIED",
@@ -183,15 +196,66 @@ public class AuthService {
         );
     }
 
+    @Transactional
+    public ApiMessageResponse resendVerificationCode(ResendVerificationCodeRequestDto requestDto) {
+        User user = userRepository.findByEmailIgnoreCase(userAccountService.normalizeEmail(requestDto.email()))
+                .orElse(null);
+
+        if (user == null || Boolean.TRUE.equals(user.getEmailVerified())) {
+            return new ApiMessageResponse("If the account is waiting for verification, a new code has been sent.");
+        }
+
+        EmailVerificationCodeService.IssuedEmailVerificationCode issuedCode = emailVerificationCodeService.resendForUser(user);
+        mailService.sendEmailVerificationCodeEmail(user, issuedCode.code(), issuedCode.expirationMinutes());
+
+        return new ApiMessageResponse("If the account is waiting for verification, a new code has been sent.");
+    }
+
+    @Transactional
+    public ApiMessageResponse requestPasswordReset(ForgotPasswordRequestDto requestDto) {
+        User user = userRepository.findByEmailIgnoreCase(userAccountService.normalizeEmail(requestDto.email()))
+                .orElse(null);
+
+        if (user == null || !user.hasUsableLocalPassword() || user.getStatus() != Status.ACTIVE) {
+            return new ApiMessageResponse(FORGOT_PASSWORD_GENERIC_MESSAGE);
+        }
+
+        PasswordResetToken resetToken = passwordResetTokenService.createForUser(user);
+        mailService.sendPasswordResetEmail(
+                user,
+                buildResetPasswordLink(resetToken.getToken()),
+                passwordResetTokenService.getExpirationMinutes()
+        );
+
+        return new ApiMessageResponse(FORGOT_PASSWORD_GENERIC_MESSAGE);
+    }
+
+    public PasswordResetTokenStatusResponseDto validatePasswordResetToken(String token) {
+        passwordResetTokenService.getRequiredValidToken(token);
+        return new PasswordResetTokenStatusResponseDto("VALID", "This reset link is valid.");
+    }
+
+    @Transactional
+    public ApiMessageResponse resetPassword(ResetPasswordRequestDto requestDto) {
+        if (!requestDto.password().equals(requestDto.confirmPassword())) {
+            throw new IllegalArgumentException("Password and confirm password must match.");
+        }
+
+        PasswordResetToken resetToken = passwordResetTokenService.getRequiredValidToken(requestDto.token());
+        User user = resetToken.getUser();
+        userAccountService.setEncodedPassword(user, requestDto.password());
+        user.setFailedLoginAttempts(0);
+        userAccountService.save(user);
+        passwordResetTokenService.markUsed(resetToken);
+
+        return new ApiMessageResponse("Your password has been updated successfully. You can now sign in.");
+    }
+
     public ApiMessageResponse logout(String email) {
         User user = userAccountService.getRequiredByEmail(email);
         userAccountService.markLogout(user);
         userAccountService.save(user);
         return new ApiMessageResponse("Signed out successfully.");
-    }
-
-    private AuthResponseDto buildAuthResponse(User user) {
-        return authTokenService.issue(user);
     }
 
     private Role resolveSignUpRole(Role requestedRole) {
@@ -203,9 +267,13 @@ public class AuthService {
     }
 
     private void validateRoleSpecificData(Role role, MultipartFile photo) {
-        if (role != Role.VENDOR && localFileStorageService.hasFile(photo)) {
-            throw new IllegalArgumentException("A photo can only be uploaded for vendor accounts.");
+        if (!isBusinessPhotoRole(role) && localFileStorageService.hasFile(photo)) {
+            throw new IllegalArgumentException("A photo can only be uploaded for vendor or recycle partner accounts.");
         }
+    }
+
+    private boolean isBusinessPhotoRole(Role role) {
+        return role == Role.VENDOR || role == Role.RECYCLE_PARTNER;
     }
 
     private String resolveDescription(Role role, String value) {
@@ -217,17 +285,16 @@ public class AuthService {
     }
 
     private String resolvePhotoUrl(Role role, String value) {
-        if (role == Role.VENDOR) {
+        if (isBusinessPhotoRole(role)) {
             return userAccountService.normalizeNullable(value);
         }
 
         return null;
     }
 
-    private String buildConfirmationLink(String token) {
-        // The email points to the Angular route so users land on a branded page that calls the backend confirmation endpoint.
+    private String buildResetPasswordLink(String token) {
         return UriComponentsBuilder.fromHttpUrl(frontBaseUrl)
-                .path(emailConfirmationPath)
+                .path(passwordResetPath)
                 .queryParam("token", token)
                 .build()
                 .toUriString();

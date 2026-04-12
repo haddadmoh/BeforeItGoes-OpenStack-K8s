@@ -39,6 +39,10 @@ public class UserAccountService {
     }
 
     public void ensureStatusActive(User user) {
+        if (Boolean.FALSE.equals(user.getEmailVerified())) {
+            throw new AccountSuspendedException("Please confirm your email before logging in.");
+        }
+
         if (user.getStatus() != Status.ACTIVE) {
             if (user.getStatus() == Status.SUSPENDED) {
                 throw new AccountSuspendedException("Please confirm your email before logging in.");
@@ -115,7 +119,7 @@ public class UserAccountService {
     }
 
     public void unblockUser(User user) {
-        user.setStatus(Status.ACTIVE);
+        user.setStatus(Boolean.FALSE.equals(user.getEmailVerified()) ? Status.SUSPENDED : Status.ACTIVE);
         user.setBlockedAt(null);
         user.setFailedLoginAttempts(0);
     }

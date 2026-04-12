@@ -44,8 +44,10 @@ export class SignUpComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+
   @ViewChild(RecaptchaWidgetComponent) private readonly recaptchaWidget?: RecaptchaWidgetComponent;
 
+  currentStep = 1;
   errorMessage = '';
   isSubmitting = false;
   isCaptchaLoading = true;
@@ -55,21 +57,22 @@ export class SignUpComponent implements OnInit {
   photoMessage = '';
   selectedPhotoFile: File | null = null;
   selectedPhotoPreview = '';
+
   readonly accountTypes: Array<{ value: AccountType; label: string; description: string }> = [
     {
       value: 'CLIENT',
       label: 'Client',
-      description: 'Create a clean personal account to browse vendors and manage your purchases.',
+      description: 'Browse vendors, follow your account and manage your activity with a lighter setup.',
     },
     {
       value: 'VENDOR',
       label: 'Vendor',
-      description: 'Set up a store profile with opening hours, description and a large storefront photo.',
+      description: 'Create a polished store profile with hours, description and a strong business image.',
     },
     {
       value: 'RECYCLE_PARTNER',
       label: 'Recycle Partner',
-      description: 'Present your collection point details and availability in a professional public listing.',
+      description: 'Present your recycling point clearly with opening hours, details and a facility image.',
     },
   ];
 
@@ -111,7 +114,7 @@ export class SignUpComponent implements OnInit {
     });
 
     this.signUpForm.controls.role.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((role) => {
-      if (role !== 'VENDOR') {
+      if (!this.requiresBusinessImage) {
         this.clearPhotoSelection();
       }
 
@@ -146,7 +149,93 @@ export class SignUpComponent implements OnInit {
     return this.isVendor || this.isRecyclePartner;
   }
 
+  get requiresBusinessImage(): boolean {
+    return this.showBusinessFields;
+  }
+
+  get progressWidth(): string {
+    return this.currentStep === 1 ? '50%' : '100%';
+  }
+
+  get stepTitle(): string {
+    return this.currentStep === 1 ? 'Create your access' : 'Finish your profile';
+  }
+
+  get stepDescription(): string {
+    if (this.currentStep === 1) {
+      return 'Choose the right role, then add the account essentials only once.';
+    }
+
+    return this.showBusinessFields
+      ? 'Complete the public details your customers or partners will actually see.'
+      : 'Add your location details and finish your account verification setup.';
+  }
+
+  get rolePanelTitle(): string {
+    if (this.isVendor) {
+      return 'Vendor store details';
+    }
+
+    if (this.isRecyclePartner) {
+      return 'Recycle partner details';
+    }
+
+    return 'Client details';
+  }
+
+  get rolePanelCopy(): string {
+    if (this.isVendor) {
+      return 'Keep your store card clear with accurate hours, a short description and a solid storefront image.';
+    }
+
+    if (this.isRecyclePartner) {
+      return 'Show where your recycling point is, when it is open, and add a clean facility image.';
+    }
+
+    return 'A compact location section is enough for a clean client onboarding experience.';
+  }
+
+  get photoLabel(): string {
+    return this.isVendor ? 'Store Image' : 'Facility Image';
+  }
+
+  get photoHint(): string {
+    return this.isVendor
+      ? 'Add a JPG, PNG or WEBP image to represent your storefront.'
+      : 'Add a JPG, PNG or WEBP image to represent your recycling facility.';
+  }
+
+  get photoEmptyTitle(): string {
+    return this.isVendor ? 'Drop your store image here' : 'Drop your facility image here';
+  }
+
+  get photoPreviewAlt(): string {
+    return this.isVendor ? 'Vendor store preview' : 'Recycle partner facility preview';
+  }
+
+  get photoButtonLabel(): string {
+    return this.isVendor ? 'Choose store image' : 'Choose facility image';
+  }
+
+  nextStep(): void {
+    if (!this.isStepOneValid()) {
+      this.markStepOneTouched();
+      return;
+    }
+
+    this.currentStep = 2;
+  }
+
+  previousStep(): void {
+    this.currentStep = 1;
+  }
+
   submit(): void {
+    if (this.currentStep !== 2) {
+      this.nextStep();
+      return;
+    }
+
     if (this.signUpForm.invalid) {
       this.signUpForm.markAllAsTouched();
       return;
@@ -161,11 +250,13 @@ export class SignUpComponent implements OnInit {
     this.captchaMessage = '';
     this.isSubmitting = true;
 
+    const email = (this.signUpForm.controls.email.value ?? '').trim();
+
     this.authService
       .signUpWithFile(
         {
           fullName: (this.signUpForm.controls.fullName.value ?? '').trim(),
-          email: (this.signUpForm.controls.email.value ?? '').trim(),
+          email,
           phone: this.normalizeNullable(this.signUpForm.controls.phone.value),
           address: this.normalizeNullable(this.signUpForm.controls.address.value),
           city: this.normalizeNullable(this.signUpForm.controls.city.value),
@@ -178,17 +269,18 @@ export class SignUpComponent implements OnInit {
           password: this.signUpForm.controls.password.value ?? '',
           confirmPassword: this.signUpForm.controls.confirmPassword.value ?? '',
         },
-        this.isVendor ? this.selectedPhotoFile : null,
+        this.requiresBusinessImage ? this.selectedPhotoFile : null,
       )
       .subscribe({
         next: (response) => {
           this.isSubmitting = false;
           this.signUpForm.reset({ role: 'CLIENT' });
+          this.currentStep = 1;
           this.resetCaptcha();
           this.clearPhotoSelection();
-          void this.router.navigate(['/sign-in'], {
+          void this.router.navigate(['/auth/verify-email'], {
             queryParams: {
-              reason: 'pending-verification',
+              email,
               message: response.message,
             },
           });
@@ -227,6 +319,28 @@ export class SignUpComponent implements OnInit {
     this.photoMessage = '';
     this.selectedPhotoFile = file;
     this.updatePreviewUrl(file);
+  }
+
+  private isStepOneValid(): boolean {
+    const stepOneControls = [
+      this.signUpForm.controls.role,
+      this.signUpForm.controls.fullName,
+      this.signUpForm.controls.email,
+      this.signUpForm.controls.phone,
+      this.signUpForm.controls.password,
+      this.signUpForm.controls.confirmPassword,
+    ];
+
+    return stepOneControls.every((control) => control.valid) && !this.signUpForm.hasError('passwordMismatch');
+  }
+
+  private markStepOneTouched(): void {
+    this.signUpForm.controls.role.markAsTouched();
+    this.signUpForm.controls.fullName.markAsTouched();
+    this.signUpForm.controls.email.markAsTouched();
+    this.signUpForm.controls.phone.markAsTouched();
+    this.signUpForm.controls.password.markAsTouched();
+    this.signUpForm.controls.confirmPassword.markAsTouched();
   }
 
   private matchPasswordsValidator(): ValidatorFn {

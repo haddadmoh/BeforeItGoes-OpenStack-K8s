@@ -99,12 +99,12 @@ public class UserProfileService {
     }
 
     private UserProfileUpdateRequestDto resolveProfileRequest(User user, UserProfileUpdateRequestDto requestDto, MultipartFile photo) {
-        if (user.getRole() != Role.VENDOR && localFileStorageService.hasFile(photo)) {
-            throw new IllegalArgumentException("Only vendor accounts can upload a profile photo.");
+        if (user.getRole() != Role.VENDOR && user.getRole() != Role.RECYCLE_PARTNER && localFileStorageService.hasFile(photo)) {
+            throw new IllegalArgumentException("Only vendor and recycle partner accounts can upload a profile photo.");
         }
 
-        String photoUrl = user.getRole() == Role.VENDOR && localFileStorageService.hasFile(photo)
-                ? localFileStorageService.storeVendorPhoto(photo)
+        String photoUrl = (user.getRole() == Role.VENDOR || user.getRole() == Role.RECYCLE_PARTNER) && localFileStorageService.hasFile(photo)
+                ? localFileStorageService.storeBusinessPhoto(photo)
                 : requestDto.photoUrl();
 
         if (user.getRole() == Role.CLIENT) {
@@ -133,7 +133,7 @@ public class UserProfileService {
                     requestDto.openingTime(),
                     requestDto.closingTime(),
                     requestDto.description(),
-                    null
+                    photoUrl
             );
         }
 

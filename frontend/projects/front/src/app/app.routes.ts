@@ -64,6 +64,22 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'forgot-password',
+        canActivate: [guestGuard],
+        loadComponent: () =>
+          import('./pages/forgot-password/forgot-password.component').then(
+            (module) => module.ForgotPasswordComponent,
+          ),
+      },
+      {
+        path: 'reset-password',
+        canActivate: [guestGuard],
+        loadComponent: () =>
+          import('./pages/reset-password/reset-password.component').then(
+            (module) => module.ResetPasswordComponent,
+          ),
+      },
+      {
         path: 'sign-up',
         canActivate: [guestGuard],
         loadComponent: () =>

@@ -40,6 +40,10 @@ export class SignInComponent implements OnInit {
       this.infoMessage = 'Your account has been deactivated successfully.';
     } else if (reason === 'pending-verification') {
       this.infoMessage = message?.trim() || 'Your account has been created. Please check your email to confirm it before signing in.';
+    } else if (reason === 'verified') {
+      this.infoMessage = message?.trim() || 'Your email has been verified. You can now sign in.';
+    } else if (reason === 'password-reset') {
+      this.infoMessage = message?.trim() || 'Your password has been updated. Please sign in with your new password.';
     } else if (reason === 'auth') {
       this.infoMessage = 'Please sign in to continue.';
     } else if (reason === 'external') {

@@ -152,6 +152,7 @@ public class ExternalAuthService {
         user.setEmail(normalizedEmail);
         user.setRole(Role.CLIENT);
         user.setStatus(Status.ACTIVE);
+        user.setEmailVerified(true);
         user.setFailedLoginAttempts(0);
         user.setPassword(null);
         user.setLocalAuthEnabled(false);

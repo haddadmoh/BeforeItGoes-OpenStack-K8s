@@ -87,6 +87,17 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(PasswordResetException.class)
+    public ResponseEntity<ApiErrorResponse> handlePasswordReset(PasswordResetException exception) {
+        return build(
+                exception.getStatus(),
+                "Password reset failed",
+                exception.getMessage(),
+                null,
+                Map.of("result", exception.getResult())
+        );
+    }
+
     @ExceptionHandler(InvalidCaptchaException.class)
     public ResponseEntity<ApiErrorResponse> handleInvalidCaptcha(InvalidCaptchaException exception) {
         return build(HttpStatus.BAD_REQUEST, "Invalid captcha", exception.getMessage(), null, null);

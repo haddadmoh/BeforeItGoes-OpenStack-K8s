@@ -7,9 +7,14 @@ import {
   ApiMessageResponse,
   AuthResponseDto,
   ChangePasswordRequestDto,
+  EmailVerificationCodeRequestDto,
   EmailVerificationResponseDto,
   ExternalAuthProviderDto,
+  ForgotPasswordRequestDto,
+  PasswordResetTokenStatusResponseDto,
   RecaptchaConfigResponseDto,
+  ResendVerificationCodeRequestDto,
+  ResetPasswordRequestDto,
   SignInRequestDto,
   SignUpRequestDto,
   SignUpResponseDto,
@@ -62,10 +67,26 @@ export class AuthService {
     return this.http.get<RecaptchaConfigResponseDto>(`${this.authUrl}/recaptcha-config`);
   }
 
-  confirmEmail(token: string): Observable<EmailVerificationResponseDto> {
-    return this.http.get<EmailVerificationResponseDto>(`${this.authUrl}/confirm-email`, {
+  verifyEmailCode(payload: EmailVerificationCodeRequestDto): Observable<EmailVerificationResponseDto> {
+    return this.http.post<EmailVerificationResponseDto>(`${this.authUrl}/verify-email`, payload);
+  }
+
+  resendVerificationCode(payload: ResendVerificationCodeRequestDto): Observable<ApiMessageResponse> {
+    return this.http.post<ApiMessageResponse>(`${this.authUrl}/resend-verification-code`, payload);
+  }
+
+  requestPasswordReset(payload: ForgotPasswordRequestDto): Observable<ApiMessageResponse> {
+    return this.http.post<ApiMessageResponse>(`${this.authUrl}/forgot-password`, payload);
+  }
+
+  validateResetPasswordToken(token: string): Observable<PasswordResetTokenStatusResponseDto> {
+    return this.http.get<PasswordResetTokenStatusResponseDto>(`${this.authUrl}/reset-password/validate`, {
       params: { token },
     });
+  }
+
+  resetPassword(payload: ResetPasswordRequestDto): Observable<ApiMessageResponse> {
+    return this.http.post<ApiMessageResponse>(`${this.authUrl}/reset-password`, payload);
   }
 
   getExternalProviders(app: 'front' | 'admin' = 'front'): Observable<ExternalAuthProviderDto[]> {
