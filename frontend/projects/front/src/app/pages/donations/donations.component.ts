@@ -1,9 +1,23 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  OnDestroy,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
-import { finalize } from 'rxjs';
+import { Subject, finalize } from 'rxjs';
+import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
+
+import flatpickr from 'flatpickr';
+import { Instance } from 'flatpickr/dist/types/instance';
 
 import { AuthService } from '../../core/services/auth.service';
 import { OfferService } from '../../core/services/offer.service';
@@ -11,19 +25,11 @@ import {
   DonationService,
   DonationDto,
   CreateDonationDto,
+  DonationUnit,
+  AssociationDto,
 } from '../../core/services/donation.service';
 import { OfferDto } from '../../core/models/offer.model';
 import { environment } from '../../../environments/environment';
-
-// ✅ Interface Association
-interface AssociationDto {
-  id: number;
-  name: string;
-  description: string;
-  email: string;
-  domain: string;
-  active: boolean;
-}
 
 @Component({
   selector: 'app-donations',
@@ -32,13 +38,21 @@ interface AssociationDto {
   templateUrl: './donations.component.html',
   styleUrl: './donations.component.scss',
 })
-export class DonationsComponent implements OnInit {
+export class DonationsComponent implements OnInit, OnDestroy {
   private readonly donationService = inject(DonationService);
   private readonly offerService = inject(OfferService);
   private readonly authService = inject(AuthService);
   private readonly http = inject(HttpClient);
 
   readonly isAuthenticated = computed(() => this.authService.isAuthenticated());
+
+  // ✅ Liste d'unités exposée au template
+  readonly unitOptions: { value: DonationUnit; label: string }[] = [
+    { value: 'KG',       label: 'Kilograms (kg)' },
+    { value: 'PIECES',   label: 'Pieces' },
+    { value: 'LITERS',   label: 'Liters (L)' },
+    { value: 'PORTIONS', label: 'Portions / meals' },
+  ];
 
   // ── Liste ──
   donations = signal<DonationDto[]>([]);
@@ -57,20 +71,39 @@ export class DonationsComponent implements OnInit {
   offers = signal<OfferDto[]>([]);
   isOffersLoading = signal(false);
 
-  // ✅ Associations dynamiques
   associations = signal<AssociationDto[]>([]);
   isAssociationsLoading = signal(false);
 
-  form: { quantity: number; associationId: number | null; offerId: number | null } = {
+  // ✅ Form enrichi
+  form: {
+    quantity: number;
+    unit: DonationUnit;
+    pickupDate: string | null;
+    notes: string;
+    associationId: number | null;
+    offerId: number | null;
+  } = {
     quantity: 1,
+    unit: 'KG',
+    pickupDate: null,
+    notes: '',
     associationId: null,
     offerId: null,
   };
 
   // ── Edit ──
   editingDonation: DonationDto | null = null;
-  editForm: { quantity: number; associationId: number | null } = {
+  editForm: {
+    quantity: number;
+    unit: DonationUnit;
+    pickupDate: string | null;
+    notes: string;
+    associationId: number | null;
+  } = {
     quantity: 1,
+    unit: 'KG',
+    pickupDate: null,
+    notes: '',
     associationId: null,
   };
   isUpdating = false;
@@ -78,13 +111,188 @@ export class DonationsComponent implements OnInit {
   editSuccess = '';
   isExporting = false;
 
+  // ✅ Modal annulation
+  cancelModalOpen = signal(false);
+  cancelTargetId: number | null = null;
+  cancelReason = '';
+  cancelError = signal('');
+  isCancelling = signal(false);
+
+  // ✅ Filtres
+  showFilters = signal(false);
+  searchInput = signal('');
+  filterStatus = signal<'EN_ATTENTE' | 'ACCEPTEE' | 'LIVREE' | 'ANNULEE' | ''>('');
+  filterAssociationId = signal<number | null>(null);
+  filterFromDate = signal<string>('');
+  filterToDate = signal<string>('');
+  sortBy = signal<'createdAt' | 'quantity'>('createdAt');
+  sortDir = signal<'asc' | 'desc'>('desc');
+
+  private searchSubject = new Subject<string>();
+
+  // ✅ Flatpickr range — viewChild signal réactif
+  // ✅ Flatpickr range — viewChild signal réactif (filtres)
+dateRangeInput = viewChild<ElementRef<HTMLInputElement>>('dateRangeInput');
+private datePickerInstance?: Instance;
+
+// ✅ Flatpickr datetime — pickup date dans le formulaire création
+pickupDateInput = viewChild<ElementRef<HTMLInputElement>>('pickupDateInput');
+private pickupDatePickerInstance?: Instance;
+
+// ✅ Flatpickr datetime — pickup date dans le formulaire édition
+editPickupDateInput = viewChild<ElementRef<HTMLInputElement>>('editPickupDateInput');
+private editPickupDatePickerInstance?: Instance;
+
+  // ✅ Compte combien de filtres sont actifs (pour le badge)
+  activeFiltersCount = computed(() => {
+    let count = 0;
+    if (this.searchInput().trim()) count++;
+    if (this.filterStatus()) count++;
+    if (this.filterAssociationId()) count++;
+    if (this.filterFromDate()) count++;
+    if (this.filterToDate()) count++;
+    return count;
+  });
+
+  constructor() {
+  // ✅ Range picker (filtres)
+  effect(() => {
+    const inputRef = this.dateRangeInput();
+    if (inputRef && this.showFilters()) {
+      setTimeout(() => this.initDatePicker(), 0);
+    }
+  });
+
+  // ✅ Pickup date picker (formulaire création)
+  effect(() => {
+    const inputRef = this.pickupDateInput();
+    if (inputRef && this.showForm()) {
+      setTimeout(() => this.initPickupDatePicker(), 0);
+    }
+  });
+
+  // ✅ Pickup date picker (formulaire édition)
+  effect(() => {
+    const inputRef = this.editPickupDateInput();
+    if (inputRef && this.editingDonation) {
+      setTimeout(() => this.initEditPickupDatePicker(), 0);
+    }
+  });
+}
   ngOnInit(): void {
     this.loadDonations();
     this.loadOffers();
-    this.loadAssociations(); // ✅
+    this.loadAssociations();
+
+    // ✅ Debounce sur la recherche
+    this.searchSubject
+      .pipe(debounceTime(400), distinctUntilChanged())
+      .subscribe((value) => {
+        this.searchInput.set(value);
+        this.page.set(0);
+        this.loadDonations();
+      });
+  }
+ngOnDestroy(): void {
+  this.datePickerInstance?.destroy();
+  this.pickupDatePickerInstance?.destroy();
+  this.editPickupDatePickerInstance?.destroy();
+}
+
+  private initDatePicker(): void {
+    const inputRef = this.dateRangeInput();
+    if (!inputRef?.nativeElement) return;
+
+    // Détruit l'ancienne instance si elle existe (au cas où le panneau a été fermé/rouvert)
+    this.datePickerInstance?.destroy();
+
+    this.datePickerInstance = flatpickr(inputRef.nativeElement, {
+      mode: 'range',
+      dateFormat: 'M j, Y',
+      altInput: false,
+      allowInput: false,
+      showMonths: 1,
+      monthSelectorType: 'static',
+      onChange: (selectedDates) => {
+        if (selectedDates.length === 2) {
+          this.filterFromDate.set(this.toIsoDate(selectedDates[0]));
+          this.filterToDate.set(this.toIsoDate(selectedDates[1]));
+          this.onFilterChange();
+        } else if (selectedDates.length === 0) {
+          this.filterFromDate.set('');
+          this.filterToDate.set('');
+          this.onFilterChange();
+        }
+      },
+    });
+  }
+  private initPickupDatePicker(): void {
+  const inputRef = this.pickupDateInput();
+  if (!inputRef?.nativeElement) return;
+
+  this.pickupDatePickerInstance?.destroy();
+
+  this.pickupDatePickerInstance = flatpickr(inputRef.nativeElement, {
+    enableTime: true,
+    dateFormat: 'Y-m-d H:i',
+    altInput: true,
+    altFormat: 'M j, Y at H:i',
+    time_24hr: true,
+    minuteIncrement: 15,
+    minDate: 'today',
+    defaultDate: this.form.pickupDate || undefined,
+    onChange: (selectedDates) => {
+      // ✅ Format ISO compatible Spring Boot LocalDateTime
+      this.form.pickupDate = selectedDates[0]
+        ? this.toIsoDateTime(selectedDates[0])
+        : null;
+    },
+  });
+}
+
+private initEditPickupDatePicker(): void {
+  const inputRef = this.editPickupDateInput();
+  if (!inputRef?.nativeElement) return;
+
+  this.editPickupDatePickerInstance?.destroy();
+
+  this.editPickupDatePickerInstance = flatpickr(inputRef.nativeElement, {
+    enableTime: true,
+    dateFormat: 'Y-m-d H:i',
+    altInput: true,
+    altFormat: 'M j, Y at H:i',
+    time_24hr: true,
+    minuteIncrement: 15,
+    minDate: 'today',
+    defaultDate: this.editForm.pickupDate || undefined,
+   onChange: (selectedDates) => {
+  this.editForm.pickupDate = selectedDates[0]
+    ? this.toIsoDateTime(selectedDates[0])
+    : null;
+},
+  });
+}
+
+  /** Convertit une Date JS en string ISO 'YYYY-MM-DD' */
+  private toIsoDate(d: Date): string {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   }
 
-  // ── Chargement ──
+  /** Convertit une Date JS en format ISO 'YYYY-MM-DDTHH:mm:ss' pour Spring Boot */
+private toIsoDateTime(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` +
+         `T${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
+}
+  clearDateRange(): void {
+    this.datePickerInstance?.clear();
+    this.filterFromDate.set('');
+    this.filterToDate.set('');
+    this.onFilterChange();
+  }
+
+  // ── Chargement avec filtres ──
   loadDonations(): void {
     const vendorId = this.authService.session()?.userId;
     if (!vendorId) return;
@@ -92,18 +300,35 @@ export class DonationsComponent implements OnInit {
     this.isLoading.set(true);
     this.errorMessage.set('');
 
-    this.donationService.getByVendor(vendorId, this.page(), this.pageSize).subscribe({
-      next: (data) => {
-        this.donations.set(data.content);
-        this.totalElements.set(data.totalElements);
-        this.totalPages.set(data.totalPages);
-        this.isLoading.set(false);
-      },
-      error: () => {
-        this.errorMessage.set('Unable to load donations.');
-        this.isLoading.set(false);
-      },
-    });
+    const filters = {
+      search: this.searchInput(),
+      status: this.filterStatus() || null,
+      associationId: this.filterAssociationId(),
+      fromDate: this.filterFromDate() ? `${this.filterFromDate()}T00:00:00` : null,
+      toDate: this.filterToDate() ? `${this.filterToDate()}T23:59:59` : null,
+    };
+
+    this.donationService
+      .searchByVendor(
+        vendorId,
+        filters,
+        this.page(),
+        this.pageSize,
+        this.sortBy(),
+        this.sortDir()
+      )
+      .subscribe({
+        next: (data) => {
+          this.donations.set(data.content);
+          this.totalElements.set(data.totalElements);
+          this.totalPages.set(data.totalPages);
+          this.isLoading.set(false);
+        },
+        error: () => {
+          this.errorMessage.set('Unable to load donations.');
+          this.isLoading.set(false);
+        },
+      });
   }
 
   loadOffers(): void {
@@ -117,7 +342,6 @@ export class DonationsComponent implements OnInit {
     });
   }
 
-  // ✅ Charge les associations actives
   loadAssociations(): void {
     this.isAssociationsLoading.set(true);
     this.http.get<AssociationDto[]>(
@@ -131,6 +355,34 @@ export class DonationsComponent implements OnInit {
     });
   }
 
+  // ── ✅ Filtres ──
+  toggleFilters(): void {
+    this.showFilters.set(!this.showFilters());
+    // L'effect dans le constructor s'occupe automatiquement d'init flatpickr
+  }
+
+  onSearchChange(value: string): void {
+    this.searchSubject.next(value);
+  }
+
+  onFilterChange(): void {
+    this.page.set(0);
+    this.loadDonations();
+  }
+
+  resetFilters(): void {
+    this.searchInput.set('');
+    this.filterStatus.set('');
+    this.filterAssociationId.set(null);
+    this.filterFromDate.set('');
+    this.filterToDate.set('');
+    this.sortBy.set('createdAt');
+    this.sortDir.set('desc');
+    this.datePickerInstance?.clear();
+    this.page.set(0);
+    this.loadDonations();
+  }
+
   // ── Création ──
   toggleForm(): void {
     this.showForm.set(!this.showForm());
@@ -142,7 +394,7 @@ export class DonationsComponent implements OnInit {
   submit(): void {
     const vendorId = this.authService.session()?.userId;
     if (!vendorId || !this.form.offerId || !this.form.associationId) {
-      this.formError.set('Please fill all fields including an offer and an association.');
+      this.formError.set('Please fill all required fields.');
       return;
     }
 
@@ -150,13 +402,15 @@ export class DonationsComponent implements OnInit {
     this.formError.set('');
     this.formSuccess.set('');
 
+    const payload: CreateDonationDto = {
+      quantity: this.form.quantity,
+      unit: this.form.unit,
+      pickupDate: this.form.pickupDate || null,
+      notes: this.form.notes?.trim() || null,
+    };
+
     this.donationService
-      .create(
-        { quantity: this.form.quantity },
-        vendorId,
-        this.form.offerId,
-        this.form.associationId // ✅
-      )
+      .create(payload, vendorId, this.form.offerId, this.form.associationId)
       .pipe(finalize(() => this.isSaving.set(false)))
       .subscribe({
         next: () => {
@@ -176,7 +430,10 @@ export class DonationsComponent implements OnInit {
     this.editingDonation = d;
     this.editForm = {
       quantity: d.quantity,
-      associationId: d.association?.id ?? null, // ✅
+      unit: d.unit ?? 'KG',
+      pickupDate: d.pickupDate ? this.toDatetimeLocal(d.pickupDate) : null,
+      notes: d.notes ?? '',
+      associationId: d.association?.id ?? null,
     };
     this.editError = '';
     this.editSuccess = '';
@@ -194,9 +451,11 @@ export class DonationsComponent implements OnInit {
     this.editError = '';
     this.editSuccess = '';
 
-    // ✅ Envoie association comme objet
     const payload: any = {
       quantity: this.editForm.quantity,
+      unit: this.editForm.unit,
+      pickupDate: this.editForm.pickupDate || null,
+      notes: this.editForm.notes?.trim() || null,
       association: this.editForm.associationId
         ? { id: this.editForm.associationId }
         : null,
@@ -227,13 +486,45 @@ export class DonationsComponent implements OnInit {
     });
   }
 
-  // ── Cancel ──
-  annuler(id: number): void {
-    if (!confirm('Cancel this donation?')) return;
-    this.donationService.changerStatus(id, 'ANNULEE').subscribe({
-      next: () => this.loadDonations(),
-      error: () => alert('Unable to cancel donation.'),
-    });
+  // ── Cancel via modal ──
+  openCancelModal(id: number): void {
+    this.cancelTargetId = id;
+    this.cancelReason = '';
+    this.cancelError.set('');
+    this.cancelModalOpen.set(true);
+  }
+
+  closeCancelModal(): void {
+    this.cancelModalOpen.set(false);
+    this.cancelTargetId = null;
+    this.cancelReason = '';
+    this.cancelError.set('');
+  }
+
+  confirmCancel(): void {
+    if (!this.cancelTargetId) return;
+
+    const reason = this.cancelReason.trim();
+    if (!reason) {
+      this.cancelError.set('Please provide a reason for cancellation.');
+      return;
+    }
+
+    this.isCancelling.set(true);
+    this.cancelError.set('');
+
+    this.donationService
+      .changerStatus(this.cancelTargetId, 'ANNULEE', reason)
+      .pipe(finalize(() => this.isCancelling.set(false)))
+      .subscribe({
+        next: () => {
+          this.closeCancelModal();
+          this.loadDonations();
+        },
+        error: (err) => {
+          this.cancelError.set(err?.error?.message ?? 'Unable to cancel donation.');
+        },
+      });
   }
 
   // ── PDF ──
@@ -282,11 +573,35 @@ export class DonationsComponent implements OnInit {
     return (d as any).association?.name ?? (d as any).associationName ?? 'N/A';
   }
 
+  getUnitLabel(unit: DonationUnit | null | undefined): string {
+    switch (unit) {
+      case 'KG':       return 'kg';
+      case 'PIECES':   return 'pcs';
+      case 'LITERS':   return 'L';
+      case 'PORTIONS': return 'portions';
+      default:         return '';
+    }
+  }
+
+  /** Convertit un ISO string en valeur compatible <input type="datetime-local"> */
+  private toDatetimeLocal(iso: string): string {
+    const d = new Date(iso);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
   get pages(): number[] {
     return Array.from({ length: this.totalPages() }, (_, i) => i);
   }
 
   private resetForm(): void {
-    this.form = { quantity: 1, associationId: null, offerId: null };
+    this.form = {
+      quantity: 1,
+      unit: 'KG',
+      pickupDate: null,
+      notes: '',
+      associationId: null,
+      offerId: null,
+    };
   }
 }

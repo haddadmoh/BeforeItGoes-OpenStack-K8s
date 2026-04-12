@@ -3,6 +3,7 @@ package com.beforeitgoes.backend.Services.Dons_Reclamations;
 import com.beforeitgoes.backend.Repositories.Dons_Reclamations.DonationRepository;
 import com.beforeitgoes.backend.dto.dtoReclamations.DonationStatsDto;
 import com.beforeitgoes.backend.dto.dtoReclamations.MonthlyStatDto;
+import com.beforeitgoes.backend.dto.dtoReclamations.TopAssociationDto;
 import com.beforeitgoes.backend.dto.dtoReclamations.TopVendorDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -49,11 +50,22 @@ public class DonationStatsServiceImpl implements DonationStatsService {
                         .build())
                 .collect(Collectors.toList());
 
+        // ✅ Top associations
+        List<TopAssociationDto> topAssociations = repo.topAssociations().stream()
+                .limit(5)
+                .map(row -> TopAssociationDto.builder()
+                        .name((String) row[0])
+                        .domain(row[1] != null ? (String) row[1] : "—")
+                        .count((Long) row[2])
+                        .build())
+                .collect(Collectors.toList());
+
         return DonationStatsDto.builder()
                 .total(total)
                 .byStatus(byStatus)
                 .topVendors(topVendors)
                 .monthlyEvolution(monthly)
+                .topAssociations(topAssociations) // ✅
                 .build();
     }
 }

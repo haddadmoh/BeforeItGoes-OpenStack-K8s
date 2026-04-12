@@ -99,6 +99,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/reclamations/classify").permitAll()
                         .requestMatchers("/api/reclamations/predict").permitAll()
                         .requestMatchers("/api/associations/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/reclamations/*/suggest-response").hasAnyRole("ADMIN")
 
 
                         // 👈 ajoute cette ligne

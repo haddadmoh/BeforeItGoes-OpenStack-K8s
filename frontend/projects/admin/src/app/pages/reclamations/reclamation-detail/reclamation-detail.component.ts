@@ -8,6 +8,7 @@ import {
   ReclamationService,
   ReclamationDto,
   ReclamationStatus,
+  ResponseSuggestionDto,
 } from '../../../core/services/reclamation.service';
 import { AuthService } from '../../../core/services/auth.service';
 
@@ -67,6 +68,12 @@ export class ReclamationDetailComponent implements OnInit, OnDestroy {
   isSendingMessage = false;
   showChat = false;
 
+  // ── ✅ IA Suggestion ──
+  isSuggesting = false;
+  suggestionTone: string | null = null;
+  suggestionConfidence: number | null = null;
+  suggestionError = '';
+
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     this.load(id);
@@ -107,7 +114,6 @@ export class ReclamationDetailComponent implements OnInit, OnDestroy {
           this.reclamation = data;
           this.successMessage = 'Reclamation processed successfully.';
           this.isSaving = false;
-          // Recharge l'historique après traitement
           if (this.showHistory) this.loadHistory(data.id);
         },
         error: () => {
@@ -179,6 +185,57 @@ export class ReclamationDetailComponent implements OnInit, OnDestroy {
 
   isMyMessage(msg: ReclamationMessageDto): boolean {
     return msg.senderRole === 'ADMIN';
+  }
+
+  // ── ✅ IA Suggestion ──
+  suggestResponse(): void {
+    if (!this.reclamation) return;
+
+    this.isSuggesting = true;
+    this.suggestionError = '';
+    this.suggestionTone = null;
+    this.suggestionConfidence = null;
+
+    this.reclamationService.suggestResponse(this.reclamation.id).subscribe({
+      next: (data: ResponseSuggestionDto) => {
+        this.adminResponse = data.suggestion;
+        this.suggestionTone = data.tone;
+        this.suggestionConfidence = data.confidence;
+        this.isSuggesting = false;
+      },
+      error: () => {
+        this.suggestionError = 'Unable to generate suggestion. Please try again.';
+        this.isSuggesting = false;
+      },
+    });
+  }
+
+  regenerateSuggestion(): void {
+    this.suggestResponse();
+  }
+
+  clearSuggestion(): void {
+    this.suggestionTone = null;
+    this.suggestionConfidence = null;
+    this.suggestionError = '';
+  }
+
+  getToneBadgeClass(tone: string | null): string {
+    switch (tone) {
+      case 'empathetic':   return 'bg-label-success';
+      case 'professional': return 'bg-label-info';
+      case 'firm':         return 'bg-label-danger';
+      default:             return 'bg-label-secondary';
+    }
+  }
+
+  getToneIcon(tone: string | null): string {
+    switch (tone) {
+      case 'empathetic':   return 'bx-heart';
+      case 'professional': return 'bx-briefcase';
+      case 'firm':         return 'bx-shield';
+      default:             return 'bx-message';
+    }
   }
 
   // ── Helpers ──

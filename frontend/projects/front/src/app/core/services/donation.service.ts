@@ -5,7 +5,9 @@ import { environment } from '../../../environments/environment';
 
 export type DonationStatus = 'EN_ATTENTE' | 'ACCEPTEE' | 'LIVREE' | 'ANNULEE';
 
-// ✅ Association dans le DTO
+// ✅ Unité de mesure
+export type DonationUnit = 'KG' | 'PIECES' | 'LITERS' | 'PORTIONS';
+
 export interface AssociationDto {
   id: number;
   name: string;
@@ -18,16 +20,26 @@ export interface AssociationDto {
 export interface DonationDto {
   id: number;
   quantity: number;
-  associationName: string; // ✅ gardé pour compatibilité
-  association: AssociationDto | null; // ✅ nouveau
+  unit: DonationUnit;                  // ✅
+  pickupDate: string | null;           // ✅
+  notes: string | null;                // ✅
+  cancellationReason: string | null;   // ✅
+  associationName: string;             // legacy
+  association: AssociationDto | null;
   status: DonationStatus;
   createdAt: string;
+  updatedAt: string | null;            // ✅
+  deliveredAt: string | null;          // ✅
   offer: { id: number; title: string } | null;
   vendor: { id: number; fullName: string } | null;
 }
 
+// ✅ DTO de création enrichi
 export interface CreateDonationDto {
   quantity: number;
+  unit?: DonationUnit;
+  pickupDate?: string | null;
+  notes?: string | null;
 }
 
 export interface DonationPageResponse {
@@ -43,7 +55,6 @@ export class DonationService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiBaseUrl}/api/donations`;
 
-  // ✅ associationId ajouté
   create(
     donation: CreateDonationDto,
     vendorId: number,
@@ -71,11 +82,16 @@ export class DonationService {
     );
   }
 
+  // ✅ Reason optionnel — obligatoire si ANNULEE
   changerStatus(
     id: number,
-    status: DonationStatus
+    status: DonationStatus,
+    reason?: string
   ): Observable<DonationDto> {
-    const params = new HttpParams().set('status', status);
+    let params = new HttpParams().set('status', status);
+    if (reason) {
+      params = params.set('reason', reason);
+    }
     return this.http.put<DonationDto>(
       `${this.baseUrl}/${id}/status`,
       null,
@@ -97,4 +113,46 @@ export class DonationService {
       { responseType: 'blob' }
     );
   }
+  // ✅ Recherche avancée avec filtres
+searchByVendor(
+  vendorId: number,
+  filters: {
+    search?: string;
+    status?: DonationStatus | null;
+    associationId?: number | null;
+    fromDate?: string | null;
+    toDate?: string | null;
+  },
+  page = 0,
+  size = 5,
+  sortBy = 'createdAt',
+  sortDir: 'asc' | 'desc' = 'desc'
+): Observable<DonationPageResponse> {
+  let params = new HttpParams()
+    .set('page', String(page))
+    .set('size', String(size))
+    .set('sortBy', sortBy)
+    .set('sortDir', sortDir);
+
+  if (filters.search?.trim()) {
+    params = params.set('search', filters.search.trim());
+  }
+  if (filters.status) {
+    params = params.set('status', filters.status);
+  }
+  if (filters.associationId) {
+    params = params.set('associationId', String(filters.associationId));
+  }
+  if (filters.fromDate) {
+    params = params.set('fromDate', filters.fromDate);
+  }
+  if (filters.toDate) {
+    params = params.set('toDate', filters.toDate);
+  }
+
+  return this.http.get<DonationPageResponse>(
+    `${this.baseUrl}/vendor/${vendorId}/search`,
+    { params }
+  );
+}
 }

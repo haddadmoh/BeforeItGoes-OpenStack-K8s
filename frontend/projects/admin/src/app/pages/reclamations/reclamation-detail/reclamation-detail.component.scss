@@ -65,3 +65,30 @@
   gap: 8px;
   padding: 12px 16px;
 }
+// ── ✅ AI Suggestion ──
+.btn-outline-primary {
+  border-color: #696cff;
+  color: #696cff;
+  transition: all 0.2s ease;
+
+  &:hover:not(:disabled) {
+    background: #696cff;
+    color: #fff;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(105, 108, 255, 0.25);
+  }
+
+  &:disabled {
+    opacity: 0.65;
+  }
+
+  .bx-magic-wand {
+    color: #ffc107;
+    transition: transform 0.3s ease;
+  }
+
+  &:hover .bx-magic-wand {
+    color: #fff;
+    transform: rotate(-15deg);
+  }
+}

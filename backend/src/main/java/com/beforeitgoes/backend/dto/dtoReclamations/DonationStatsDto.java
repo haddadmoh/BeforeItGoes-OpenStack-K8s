@@ -10,4 +10,6 @@ public class DonationStatsDto {
     private Map<String, Long> byStatus;
     private List<TopVendorDto> topVendors;
     private List<MonthlyStatDto> monthlyEvolution;
+    private List<TopAssociationDto> topAssociations; // ✅
+
 }

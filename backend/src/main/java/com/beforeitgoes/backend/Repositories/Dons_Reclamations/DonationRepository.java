@@ -5,6 +5,7 @@ import com.beforeitgoes.backend.Entities.Dons_Reclamations.DonationStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -12,11 +13,13 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 
 @Repository
-public interface DonationRepository extends JpaRepository<Donation, Long> {
+public interface DonationRepository
+        extends JpaRepository<Donation, Long>,
+        JpaSpecificationExecutor<Donation> { // ✅ NEW
+
+    Page<Donation> findByStatus(DonationStatus status, Pageable pageable);
 
     Page<Donation> findByVendor_Id(Long vendorId, Pageable pageable);
-    Page<Donation> findAll(Pageable pageable);
-    Page<Donation> findByStatus(DonationStatus status, Pageable pageable);
 
     // ✅ Stats — count par status
     @Query("SELECT d.status, COUNT(d) FROM Donation d GROUP BY d.status")
@@ -46,4 +49,12 @@ public interface DonationRepository extends JpaRepository<Donation, Long> {
 
     // ✅ PDF vendor — tous ses dons sans pagination
     List<Donation> findByVendor_IdOrderByCreatedAtDesc(Long vendorId);
+
+    // ✅ Top associations par nombre de donations
+    @Query("SELECT a.name, a.domain, COUNT(d) FROM Donation d " +
+            "JOIN d.association a " +
+            "WHERE a IS NOT NULL " +
+            "GROUP BY a.id, a.name, a.domain " +
+            "ORDER BY COUNT(d) DESC")
+    List<Object[]> topAssociations();
 }

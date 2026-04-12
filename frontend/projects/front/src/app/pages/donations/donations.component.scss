@@ -508,3 +508,541 @@
     opacity: 0.5;
   }
 }
+// ── Nouveaux éléments ──
+.don-optional {
+  color: #8a9e9b;
+  font-weight: 400;
+  font-size: 0.78rem;
+}
+
+.don-textarea {
+  font-family: inherit;
+  resize: vertical;
+  min-height: 70px;
+}
+
+.don-hint {
+  color: #8a9e9b;
+  font-size: 0.78rem;
+  margin-top: 4px;
+}
+
+.don-item__chip--pickup {
+  background: #fff8e1;
+  border-color: #ffe082;
+  color: #8a6d00;
+}
+
+.don-item__chip--delivered {
+  background: #d4edda;
+  border-color: #a8d5b8;
+  color: #155724;
+}
+
+.don-item__notes {
+  align-items: flex-start;
+  background: #f8faf9;
+  border-left: 3px solid #c3dfd0;
+  border-radius: 0 8px 8px 0;
+  color: #3d6b5e;
+  display: flex;
+  font-size: 0.83rem;
+  font-style: italic;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding: 8px 12px;
+
+  svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+}
+
+.don-item__cancel-reason {
+  background: #fdf0f0;
+  border-left: 3px solid #f5c6cb;
+  border-radius: 0 8px 8px 0;
+  color: #721c24;
+  font-size: 0.83rem;
+  margin: 4px 0 0;
+  padding: 8px 12px;
+
+  strong {
+    font-weight: 700;
+  }
+}
+
+// ── Modale ──
+.don-modal-backdrop {
+  align-items: center;
+  background: rgba(7, 28, 31, 0.6);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 20px;
+  position: fixed;
+  z-index: 1000;
+  animation: fadeIn 0.2s ease;
+}
+
+.don-modal {
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+  overflow: hidden;
+  width: 100%;
+  animation: slideUp 0.25s ease;
+}
+
+.don-modal__header {
+  align-items: center;
+  border-bottom: 1px solid #e0ece5;
+  display: flex;
+  justify-content: space-between;
+  padding: 18px 24px;
+
+  h4 {
+    color: #163432;
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin: 0;
+  }
+}
+
+.don-modal__close {
+  background: transparent;
+  border: none;
+  color: #6b7f7c;
+  cursor: pointer;
+  font-size: 1.6rem;
+  line-height: 1;
+  padding: 0 4px;
+
+  &:hover { color: #163432; }
+}
+
+.don-modal__body {
+  display: grid;
+  gap: 12px;
+  padding: 20px 24px;
+
+  p {
+    color: #6b7f7c;
+    font-size: 0.88rem;
+    margin: 0;
+  }
+}
+
+.don-modal__footer {
+  border-top: 1px solid #e0ece5;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  padding: 14px 24px;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+// ── Filters Panel ──
+.don-filters {
+  background: #fff;
+  border: 1px solid #e0ece5;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(7, 28, 31, 0.05);
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+
+.don-filters__bar {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  padding: 14px 18px;
+}
+.don-filters__search {
+  align-items: center;
+  background: #f8faf9;
+  border: 1.5px solid #dbe8df;
+  border-radius: 12px;
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  height: 42px;
+  padding: 0 14px;
+  transition: border-color 0.2s, background 0.2s;
+  overflow: hidden;          // ✅ empêche l'input de déborder
+
+  &:focus-within {
+    background: #fff;
+    border-color: #4caf50;
+    box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.12);
+  }
+
+  svg {
+    color: #6b7f7c;
+    flex-shrink: 0;
+  }
+}
+.don-filters__search-input {
+  background: transparent !important;
+  border: none !important;       // ✅ écrase le border global
+  border-radius: 0 !important;
+  box-shadow: none !important;   // ✅ écrase le focus global
+  color: #163432;
+  display: block;
+  flex: 1;
+  font-size: 0.92rem;
+  height: 100%;
+  margin: 0 !important;          // ✅ écrase la marge globale
+  min-height: 0;
+  outline: none !important;
+  padding: 0 !important;         // ✅ écrase le padding global
+  width: 100%;
+
+  &:focus,
+  &:hover,
+  &:active {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+  }
+
+  &::placeholder { color: #aab8b4; }
+}
+
+.don-filters__toggle {
+  align-items: center;
+  background: #f3faf6;
+  border: 1.5px solid #c3dfd0;
+  border-radius: 12px;
+  color: #0b5d4b;
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 0.85rem;
+  font-weight: 600;
+  gap: 6px;
+  padding: 10px 16px;
+  transition: all 0.2s ease;
+
+  &:hover { background: #d4efe2; }
+
+  &.is-active {
+    background: #0b5d4b;
+    border-color: #0b5d4b;
+    color: #fff;
+  }
+}
+
+.don-filters__badge {
+  align-items: center;
+  background: #fff;
+  border-radius: 999px;
+  color: #0b5d4b;
+  display: inline-flex;
+  font-size: 0.7rem;
+  font-weight: 700;
+  height: 18px;
+  justify-content: center;
+  min-width: 18px;
+  padding: 0 5px;
+}
+
+.don-filters__reset {
+  background: #fdf0f0;
+  border: 1.5px solid #f5c6cb;
+  border-radius: 12px;
+  color: #a33;
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 10px 14px;
+  transition: background 0.2s;
+
+  &:hover { background: #f8d7da; }
+}
+
+.don-filters__panel {
+  border-top: 1px solid #e0ece5;
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  background: #fafdfb;
+  animation: slideDown 0.25s ease;
+}
+
+.don-filters__row {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: 1fr 1fr;
+
+  @media (max-width: 575.98px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.don-filters__field {
+  display: grid;
+  gap: 6px;
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 575.98px) {
+  .don-filters__bar {
+    flex-wrap: wrap;
+  }
+  .don-filters__search {
+    flex-basis: 100%;
+    order: -1;
+  }
+}
+// ── Date Range Picker ──
+.don-filters__field--full {
+  grid-column: 1 / -1; // ✅ prend toute la largeur de la row
+}
+
+.don-daterange {
+  align-items: center;
+  background: #f8faf9;
+  border: 1.5px solid #dbe8df;
+  border-radius: 12px;
+  display: flex;
+  gap: 10px;
+  height: 42px;
+  overflow: hidden;
+  padding: 0 14px;
+  transition: border-color 0.2s, background 0.2s;
+
+  &:focus-within,
+  &:hover {
+    background: #fff;
+    border-color: #4caf50;
+    box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.12);
+  }
+}
+
+.don-daterange__icon {
+  color: #6b7f7c;
+  flex-shrink: 0;
+}
+
+.don-daterange__input {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: #163432 !important;
+  cursor: pointer;
+  flex: 1;
+  font-size: 0.92rem;
+  height: 100% !important;
+  margin: 0 !important;
+  min-height: 0 !important;
+  outline: none !important;
+  padding: 0 !important;
+  width: 100%;
+
+  &:focus, &:hover, &:active {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+  }
+
+  &::placeholder { color: #aab8b4; }
+}
+
+.don-daterange__clear {
+  align-items: center;
+  background: #f3faf6;
+  border: 1.5px solid #c3dfd0;
+  border-radius: 50%;
+  color: #0b5d4b;
+  cursor: pointer;
+  display: flex;
+  flex-shrink: 0;
+  font-size: 1.1rem;
+  height: 22px;
+  justify-content: center;
+  line-height: 1;
+  padding: 0;
+  transition: all 0.15s ease;
+  width: 22px;
+
+  &:hover {
+    background: #0b5d4b;
+    color: #fff;
+  }
+}
+
+// ── ✅ Flatpickr custom theme (vert BeforeItGoes) ──
+:host ::ng-deep {
+  .flatpickr-calendar {
+    border: 1px solid #c3dfd0;
+    border-radius: 14px;
+    box-shadow: 0 12px 40px rgba(7, 28, 31, 0.18);
+    font-family: inherit;
+    padding: 8px;
+
+    &.arrowTop::before { border-bottom-color: #c3dfd0; }
+    &.arrowTop::after  { border-bottom-color: #fff; }
+  }
+
+  .flatpickr-months {
+    align-items: center;
+    padding: 6px 0 10px;
+
+    .flatpickr-month {
+      color: #0b5d4b;
+      fill: #0b5d4b;
+      height: 36px;
+    }
+
+    .flatpickr-prev-month,
+    .flatpickr-next-month {
+      color: #0b5d4b;
+      fill: #0b5d4b;
+      padding: 8px;
+      transition: background 0.15s;
+
+      &:hover {
+        background: #f3faf6;
+        border-radius: 8px;
+
+        svg { fill: #0b5d4b; }
+      }
+    }
+  }
+
+  .flatpickr-current-month {
+    font-size: 1rem;
+    font-weight: 700;
+    padding: 0;
+
+    .flatpickr-monthDropdown-months,
+    input.cur-year {
+      color: #163432;
+      font-weight: 700;
+
+      &:hover { background: #f3faf6; }
+    }
+  }
+
+  .flatpickr-weekdays {
+    background: transparent;
+    height: 32px;
+  }
+
+  span.flatpickr-weekday {
+    background: transparent;
+    color: #6b7f7c;
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  .flatpickr-day {
+    border: none;
+    border-radius: 8px;
+    color: #163432;
+    font-size: 0.88rem;
+    font-weight: 500;
+    height: 36px;
+    line-height: 36px;
+    margin: 1px 0;
+    max-width: 36px;
+    transition: all 0.15s ease;
+
+    &:hover {
+      background: #d4efe2;
+      color: #0b5d4b;
+    }
+
+    &.today {
+      border: 1.5px solid #0b5d4b;
+      color: #0b5d4b;
+      font-weight: 700;
+
+      &:hover { background: #d4efe2; }
+    }
+
+    &.selected,
+    &.startRange,
+    &.endRange {
+      background: #0b5d4b !important;
+      border-color: #0b5d4b !important;
+      box-shadow: none;
+      color: #fff !important;
+      font-weight: 700;
+    }
+
+    &.startRange {
+      border-radius: 8px 0 0 8px !important;
+    }
+
+    &.endRange {
+      border-radius: 0 8px 8px 0 !important;
+    }
+
+    &.startRange.endRange {
+      border-radius: 8px !important;
+    }
+
+    &.inRange {
+      background: #e8f5ee !important;
+      border-color: transparent !important;
+      box-shadow: -5px 0 0 #e8f5ee, 5px 0 0 #e8f5ee !important;
+      color: #0b5d4b !important;
+    }
+
+    &.flatpickr-disabled,
+    &.prevMonthDay,
+    &.nextMonthDay {
+      color: #c3dfd0;
+    }
+  }
+}
+// ── ✅ Time picker (horloge) ──
+.flatpickr-time {
+  border-top: 1px solid #c3dfd0 !important;
+  margin-top: 6px;
+  padding-top: 6px;
+
+  input {
+    background: transparent !important;
+    color: #163432 !important;
+    font-size: 1rem !important;
+    font-weight: 600 !important;
+
+    &:hover, &:focus {
+      background: #f3faf6 !important;
+    }
+  }
+
+  .flatpickr-time-separator {
+    color: #0b5d4b !important;
+    font-weight: 700;
+  }
+
+  .arrowUp::after {
+    border-bottom-color: #0b5d4b !important;
+  }
+
+  .arrowDown::after {
+    border-top-color: #0b5d4b !important;
+  }
+}

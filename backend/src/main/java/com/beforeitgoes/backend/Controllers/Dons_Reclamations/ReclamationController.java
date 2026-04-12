@@ -3,6 +3,9 @@ package com.beforeitgoes.backend.Controllers.Dons_Reclamations;
 import com.beforeitgoes.backend.Entities.Dons_Reclamations.ReclamationStatus;
 import com.beforeitgoes.backend.Entities.Dons_Reclamations.Reclamation;
 import com.beforeitgoes.backend.Services.Dons_Reclamations.ReclamationService;
+import com.beforeitgoes.backend.dto.dtoReclamations.ResponseSuggestionDto;
+import com.beforeitgoes.backend.Services.Dons_Reclamations.ReclamationResponseAIService;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -14,6 +17,7 @@ import java.util.List;
 public class ReclamationController {
 
     private final ReclamationService service;
+    private final ReclamationResponseAIService responseAIService;
 
     @PostMapping
     public ResponseEntity<?> create(
@@ -111,4 +115,11 @@ public class ReclamationController {
         );
         return ResponseEntity.ok(service.getByVendorOffers(vendorId, pageable));
     }
+
+    // ✅ NEW : génération de réponse admin via IA
+    @PostMapping("/{id}/suggest-response")
+    public ResponseEntity<ResponseSuggestionDto> suggestResponse(@PathVariable Long id) {
+        return ResponseEntity.ok(responseAIService.suggestResponse(id));
+    }
 }
+

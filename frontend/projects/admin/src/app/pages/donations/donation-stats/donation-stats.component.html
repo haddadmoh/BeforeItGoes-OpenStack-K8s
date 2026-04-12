@@ -82,8 +82,6 @@
           <div class="card-body">
             <p class="ds-chart-title">Status breakdown</p>
             <p class="ds-chart-subtitle">Distribution by status</p>
-
-            <!-- Legend -->
             <div class="ds-legend mt-3">
               <div *ngFor="let s of getStatusEntries()" class="ds-legend-item">
                 <span class="ds-legend-dot" [style.background]="getStatusColor(s.key)"></span>
@@ -91,8 +89,6 @@
                 <span class="ds-legend-pct">{{ getStatusPercent(s.value) }}%</span>
               </div>
             </div>
-
-            <!-- ✅ ApexCharts Donut -->
             <apx-chart
               [series]="donutSeries"
               [chart]="donutChart"
@@ -108,14 +104,12 @@
         </div>
       </div>
 
-      <!-- Bar -->
+      <!-- Bar Top Vendors -->
       <div class="col-lg-7">
         <div class="card h-100">
           <div class="card-body">
             <p class="ds-chart-title">Top donors</p>
             <p class="ds-chart-subtitle">Vendors ranked by donation count</p>
-
-            <!-- ✅ ApexCharts Bar -->
             <apx-chart
               [series]="barSeries"
               [chart]="barChart"
@@ -140,15 +134,12 @@
       <div class="card-body">
         <p class="ds-chart-title">Monthly evolution</p>
         <p class="ds-chart-subtitle">Number of donations per month</p>
-
         <div class="ds-legend mt-2 mb-2">
           <div class="ds-legend-item">
             <span class="ds-legend-dot" style="background:#185FA5"></span>
             <span>Donations</span>
           </div>
         </div>
-
-        <!-- ✅ ApexCharts Area Line -->
         <apx-chart
           [series]="lineSeries"
           [chart]="lineChart"
@@ -165,65 +156,170 @@
       </div>
     </div>
 
-    <!-- ── Top Vendors Table ── -->
-    <div class="card">
-      <div class="card-header d-flex justify-content-between align-items-center">
-        <h6 class="mb-0 fw-semibold">
-          <i class="bx bx-trophy me-2 text-warning"></i>Top Donors — Details
-        </h6>
-        <span class="badge bg-label-primary">{{ stats?.topVendors?.length ?? 0 }} vendors</span>
-      </div>
-      <div class="card-body p-0">
-        <div *ngIf="!stats?.topVendors?.length" class="text-center text-muted py-4">
-          No data yet.
-        </div>
-        <table *ngIf="stats?.topVendors?.length"
-               class="table table-hover align-middle mb-0">
-          <thead class="table-light">
-            <tr>
-              <th style="width:48px">#</th>
-              <th>Vendor</th>
-              <th class="text-end">Donations</th>
-              <th class="text-end">Share</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let v of stats?.topVendors; let i = index">
-              <td>
-                <span class="ds-rank"
-                      [class.ds-rank--gold]="i === 0"
-                      [class.ds-rank--silver]="i === 1"
-                      [class.ds-rank--bronze]="i === 2">
-                  {{ i + 1 }}
-                </span>
-              </td>
-              <td>
-                <div class="d-flex align-items-center gap-2">
-                  <div class="ds-avatar">{{ v.fullName.charAt(0).toUpperCase() }}</div>
-                  <div>
-                    <strong>{{ v.fullName }}</strong>
-                    <br/>
-                    <small class="text-muted">{{ v.email }}</small>
-                  </div>
-                </div>
-              </td>
-              <td class="text-end">
-                <span class="badge bg-label-primary">{{ v.count }}</span>
-              </td>
-              <td class="text-end">
-                <div class="d-flex align-items-center justify-content-end gap-2">
-                  <div class="progress" style="width: 80px; height: 6px; border-radius: 3px;">
-                    <div class="progress-bar"
-                         [style.width.%]="getStatusPercent(v.count)"
-                         style="background: #185FA5;">
+    <!-- ── Row 3 : Top Vendors Table + Top Associations ── -->
+    <div class="row g-4 mb-4">
+
+      <!-- ── Top Vendors Table ── -->
+      <div class="col-lg-6">
+        <div class="card h-100">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <h6 class="mb-0 fw-semibold">
+              <i class="bx bx-trophy me-2 text-warning"></i>Top Donors
+            </h6>
+            <span class="badge bg-label-primary">{{ stats?.topVendors?.length ?? 0 }} vendors</span>
+          </div>
+          <div class="card-body p-0">
+            <div *ngIf="!stats?.topVendors?.length" class="text-center text-muted py-4">
+              No data yet.
+            </div>
+            <table *ngIf="stats?.topVendors?.length"
+                   class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th style="width:48px">#</th>
+                  <th>Vendor</th>
+                  <th class="text-end">Donations</th>
+                  <th class="text-end">Share</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let v of stats?.topVendors; let i = index">
+                  <td>
+                    <span class="ds-rank"
+                          [class.ds-rank--gold]="i === 0"
+                          [class.ds-rank--silver]="i === 1"
+                          [class.ds-rank--bronze]="i === 2">
+                      {{ i + 1 }}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="d-flex align-items-center gap-2">
+                      <div class="ds-avatar">{{ v.fullName.charAt(0).toUpperCase() }}</div>
+                      <div>
+                        <strong>{{ v.fullName }}</strong>
+                        <br/>
+                        <small class="text-muted">{{ v.email }}</small>
+                      </div>
                     </div>
-                  </div>
-                  <small class="text-muted">{{ getStatusPercent(v.count) }}%</small>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+                  </td>
+                  <td class="text-end">
+                    <span class="badge bg-label-primary">{{ v.count }}</span>
+                  </td>
+                  <td class="text-end">
+                    <div class="d-flex align-items-center justify-content-end gap-2">
+                      <div class="progress" style="width: 60px; height: 6px; border-radius: 3px;">
+                        <div class="progress-bar"
+                             [style.width.%]="getStatusPercent(v.count)"
+                             style="background: #185FA5;">
+                        </div>
+                      </div>
+                      <small class="text-muted">{{ getStatusPercent(v.count) }}%</small>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ✅ Top Associations Table -->
+      <div class="col-lg-6">
+        <div class="card h-100">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <h6 class="mb-0 fw-semibold">
+              <i class="bx bx-buildings me-2 text-success"></i>Top Associations
+            </h6>
+            <span class="badge bg-label-success">
+              {{ stats?.topAssociations?.length ?? 0 }} associations
+            </span>
+          </div>
+          <div class="card-body p-0">
+            <div *ngIf="!stats?.topAssociations?.length" class="text-center text-muted py-4">
+              <i class="bx bx-buildings fs-1 text-muted"></i>
+              <p class="mt-2">No association data yet.</p>
+            </div>
+            <table *ngIf="stats?.topAssociations?.length"
+                   class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th style="width:48px">#</th>
+                  <th>Association</th>
+                  <th class="text-end">Donations</th>
+                  <th class="text-end">Share</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let a of stats?.topAssociations; let i = index">
+                  <td>
+                    <span class="ds-rank"
+                          [class.ds-rank--gold]="i === 0"
+                          [class.ds-rank--silver]="i === 1"
+                          [class.ds-rank--bronze]="i === 2">
+                      {{ i + 1 }}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="d-flex align-items-center gap-2">
+                      <div class="ds-avatar ds-avatar--green">
+                        {{ a.name.charAt(0).toUpperCase() }}
+                      </div>
+                      <div>
+                        <strong>{{ a.name }}</strong>
+                        <br/>
+                        <small *ngIf="a.domain" class="badge bg-label-info">
+                          {{ a.domain }}
+                        </small>
+                        <small *ngIf="!a.domain" class="text-muted">—</small>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="text-end">
+                    <span class="badge bg-label-success">{{ a.count }}</span>
+                  </td>
+                  <td class="text-end">
+                    <div class="d-flex align-items-center justify-content-end gap-2">
+                      <div class="progress" style="width: 60px; height: 6px; border-radius: 3px;">
+                        <div class="progress-bar"
+                             [style.width.%]="getAssociationPercent(a.count)"
+                             style="background: #3B6D11;">
+                        </div>
+                      </div>
+                      <small class="text-muted">{{ getAssociationPercent(a.count) }}%</small>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ✅ Bar Chart Associations -->
+    <div class="card mb-4">
+      <div class="card-body">
+        <p class="ds-chart-title">Donations by association</p>
+        <p class="ds-chart-subtitle">Top associations ranked by received donations</p>
+        <div class="ds-legend mt-2 mb-2">
+          <div class="ds-legend-item">
+            <span class="ds-legend-dot" style="background:#3B6D11"></span>
+            <span>Donations received</span>
+          </div>
+        </div>
+        <apx-chart
+          [series]="assocBarSeries"
+          [chart]="assocBarChart"
+          [xaxis]="assocBarXAxis"
+          [yaxis]="assocBarYAxis"
+          [colors]="assocBarColors"
+          [dataLabels]="assocBarDataLabels"
+          [plotOptions]="assocBarPlotOptions"
+          [grid]="assocBarGrid"
+          [tooltip]="assocBarTooltip"
+          [legend]="assocBarLegend"
+        ></apx-chart>
       </div>
     </div>
 

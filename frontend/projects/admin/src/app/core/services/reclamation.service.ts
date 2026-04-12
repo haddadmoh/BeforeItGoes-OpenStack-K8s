@@ -28,6 +28,13 @@ export interface ReclamationPageResponse {
   size: number;
 }
 
+// ✅ DTO pour la suggestion de réponse IA
+export interface ResponseSuggestionDto {
+  suggestion: string;
+  tone: 'professional' | 'empathetic' | 'firm' | string;
+  confidence: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ReclamationService {
   private readonly http = inject(HttpClient);
@@ -67,4 +74,12 @@ export class ReclamationService {
   sendMessage(id: number, dto: { content: string; senderId: number }): Observable<any> {
     return this.http.post<any>(`${this.baseUrl}/${id}/messages`, dto);
   }
+
+  // ✅ Génération de réponse admin via IA (Groq/Kimi)
+suggestResponse(id: number): Observable<ResponseSuggestionDto> {
+  return this.http.post<ResponseSuggestionDto>(
+    `${this.baseUrl}/${id}/suggest-response`,
+    null
+  );
+}
 }

@@ -20,11 +20,19 @@ import {
   ApexResponsive,
 } from 'ng-apexcharts';
 
+// ✅ Interface Association
+interface TopAssociationDto {
+  name: string;
+  domain: string;
+  count: number;
+}
+
 interface DonationStatsDto {
   total: number;
   byStatus: { [key: string]: number };
   topVendors: { fullName: string; email: string; count: number }[];
   monthlyEvolution: { year: number; month: number; count: number }[];
+  topAssociations: TopAssociationDto[]; // ✅
 }
 
 @Component({
@@ -98,11 +106,7 @@ export class DonationStatsComponent implements OnInit {
   barColors = ['#185FA5'];
   barDataLabels: ApexDataLabels = { enabled: false };
   barPlotOptions: ApexPlotOptions = {
-    bar: {
-      borderRadius: 6,
-      columnWidth: '50%',
-      distributed: true,
-    }
+    bar: { borderRadius: 6, columnWidth: '50%', distributed: true }
   };
   barGrid: ApexGrid = {
     borderColor: 'rgba(0,0,0,0.06)',
@@ -173,6 +177,43 @@ export class DonationStatsComponent implements OnInit {
   };
   lineLegend: ApexLegend = { show: false };
 
+  // ✅ Bar Chart Associations
+  assocBarSeries: ApexAxisChartSeries = [];
+  assocBarChart: ApexChart = {
+    type: 'bar',
+    height: 280,
+    fontFamily: 'Public Sans, sans-serif',
+    toolbar: { show: false },
+    animations: { enabled: true, speed: 800 },
+  };
+  assocBarXAxis: ApexXAxis = {
+    categories: [],
+    labels: { style: { colors: '#8592a3', fontSize: '12px' } },
+    axisBorder: { show: false },
+    axisTicks: { show: false },
+  };
+  assocBarYAxis: ApexYAxis = {
+    labels: {
+      style: { colors: '#8592a3', fontSize: '11px' },
+      formatter: (val) => Math.round(val).toString(),
+    }
+  };
+  assocBarColors = ['#3B6D11'];
+  assocBarDataLabels: ApexDataLabels = { enabled: false };
+  assocBarPlotOptions: ApexPlotOptions = {
+    bar: { borderRadius: 6, columnWidth: '50%', distributed: true }
+  };
+  assocBarGrid: ApexGrid = {
+    borderColor: 'rgba(0,0,0,0.06)',
+    strokeDashArray: 4,
+    yaxis: { lines: { show: true } },
+    xaxis: { lines: { show: false } },
+  };
+  assocBarTooltip: ApexTooltip = {
+    y: { formatter: (val) => `${val} donations` }
+  };
+  assocBarLegend: ApexLegend = { show: false };
+
   ngOnInit(): void {
     this.http.get<DonationStatsDto>(`${environment.apiBaseUrl}/api/donations/stats`)
       .subscribe({
@@ -193,6 +234,7 @@ export class DonationStatsComponent implements OnInit {
     this.buildDonut();
     this.buildBar();
     this.buildLine();
+    this.buildAssocChart(); // ✅
   }
 
   private buildDonut(): void {
@@ -229,6 +271,23 @@ export class DonationStatsComponent implements OnInit {
     };
   }
 
+  // ✅ Build Associations Chart
+  private buildAssocChart(): void {
+    if (!this.stats?.topAssociations?.length) return;
+    const assocs = this.stats.topAssociations.slice(0, 6);
+    this.assocBarSeries = [{
+      name: 'Donations',
+      data: assocs.map(a => a.count),
+    }];
+    this.assocBarXAxis = {
+      ...this.assocBarXAxis,
+      categories: assocs.map(a => a.name),
+    };
+    this.assocBarColors = assocs.map((_, i) =>
+      ['#3B6D11', '#185FA5', '#BA7517', '#A32D2D', '#533AB7', '#0F6E56'][i] || '#3B6D11'
+    );
+  }
+
   // ── Helpers ──
   getStatusEntries(): { key: string; value: number }[] {
     if (!this.stats) return [];
@@ -258,5 +317,13 @@ export class DonationStatsComponent implements OnInit {
       'ANNULEE':    'Cancelled',
     };
     return map[key] || key;
+  }
+
+  // ✅ Association percent basé sur le max
+  getAssociationPercent(count: number): number {
+    if (!this.stats?.topAssociations?.length) return 0;
+    const max = Math.max(...this.stats.topAssociations.map(a => a.count));
+    if (max === 0) return 0;
+    return Math.round((count / max) * 100);
   }
 }

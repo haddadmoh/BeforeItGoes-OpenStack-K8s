@@ -59,12 +59,15 @@
                 <li *ngIf="!isAuthenticated()"><a routerLink="/sign-in" routerLinkActive="active-link">Sign In</a></li>
                 <li *ngIf="!isAuthenticated()"><a routerLink="/sign-up" routerLinkActive="active-link">Sign Up</a></li>
                 <li *ngIf="isAuthenticated()"><a routerLink="/profile" routerLinkActive="active-link">Profile</a></li>
+
                 <li *ngIf="canAccessAdmin()">
-                  <button type="button" class="header-action-button" (click)="openAdminPortal()">Admin Portal</button>
+                  <a role="button" style="cursor:pointer" (click)="openAdminPortal()">Admin Portal</a>
                 </li>
+
                 <li *ngIf="isAuthenticated()">
-                  <button type="button" class="header-action-button" (click)="logout()">Logout</button>
+                  <a role="button" style="cursor:pointer" (click)="logout()">Logout</a>
                 </li>
+
                 <li class="special-link">
                   <a routerLink="/contact" routerLinkActive="active-link">GET A QUOTE</a>
                 </li>
@@ -101,8 +104,8 @@
       <a *ngIf="!isAuthenticated()" routerLink="/sign-in" routerLinkActive="active-link" (click)="closeMobileMenu()">Sign In</a>
       <a *ngIf="!isAuthenticated()" routerLink="/sign-up" routerLinkActive="active-link" (click)="closeMobileMenu()">Sign Up</a>
       <a *ngIf="isAuthenticated()" routerLink="/profile" routerLinkActive="active-link" (click)="closeMobileMenu()">Profile</a>
-      <button *ngIf="canAccessAdmin()" type="button" class="front-mobile-action" (click)="openAdminPortal()">Admin Portal</button>
-      <button *ngIf="isAuthenticated()" type="button" class="front-mobile-action" (click)="logout()">Logout</button>
+      <a *ngIf="canAccessAdmin()" role="button" style="cursor:pointer" (click)="openAdminPortal(); closeMobileMenu()">Admin Portal</a>
+      <a *ngIf="isAuthenticated()" role="button" style="cursor:pointer" (click)="logout(); closeMobileMenu()">Logout</a>
     </nav>
   </div>
 </header>

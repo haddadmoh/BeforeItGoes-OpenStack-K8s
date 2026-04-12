@@ -30,6 +30,7 @@ public class ReclamationHistory {
 
     private LocalDateTime changedAt;
 
+    @Column(length = 2000)
     private String note;
 
     @PrePersist
