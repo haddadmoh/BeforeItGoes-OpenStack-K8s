@@ -18,6 +18,7 @@ import { AuthService } from '../../core/services/auth.service';
 import {
   EventCategory, EventService, EventStatus, FrontEvent,
 } from '../../core/services/event.service';
+import { environment } from '../../../environments/environment';
 
 interface WeatherInfo {
   temp: number;
@@ -63,9 +64,7 @@ export class EventsComponent implements OnInit {
 
   // ── Weather ───────────────────────────────────────────
   weatherMap = new Map<string, WeatherInfo>();
-  private readonly WEATHER_KEY = '12f0f9ef10683fa6417208f0f3ccbf1d';
-  private readonly LAT = 36.8065;
-  private readonly LON = 10.1815;
+  private readonly weatherUrl = `${environment.apiBaseUrl}/weather/forecast`;
 
   // ── FullCalendar ──────────────────────────────────────
   calendarOptions: CalendarOptions = {
@@ -143,8 +142,7 @@ export class EventsComponent implements OnInit {
 
   // ── Weather ───────────────────────────────────────────
   private fetchWeather(): void {
-    const url = `https://api.openweathermap.org/data/2.5/forecast?lat=${this.LAT}&lon=${this.LON}&appid=${this.WEATHER_KEY}&units=metric&cnt=40`;
-    this.http.get<any>(url).subscribe({
+    this.http.get<any>(this.weatherUrl).subscribe({
       next: (data) => {
         for (const item of data.list) {
           const dateKey = item.dt_txt.slice(0, 10);
@@ -156,8 +154,7 @@ export class EventsComponent implements OnInit {
             });
           }
         }
-          // Inject weather badges into already-rendered cells
-          this.injectWeatherBadges();
+        this.injectWeatherBadges();
       },
       error: () => {},
     });

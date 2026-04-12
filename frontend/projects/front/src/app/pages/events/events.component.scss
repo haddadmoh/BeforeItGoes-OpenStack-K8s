@@ -37,16 +37,32 @@ $green-dark: #5a8c1f;
 .events-search {
   display: flex;
   align-items: center;
-  gap: 8px;
-  background: #f5f5f5;
-  border-radius: 8px;
-  padding: 8px 14px;
-  width: 300px;
-  flex-shrink: 0;
-  i { color: #999; }
-  input {
-    border: none; background: transparent; outline: none;
-    font-size: 0.9rem; width: 100%;
+  border: 1px solid #ddd !important;
+  border-radius: 8px !important;
+  background: #fff !important;
+  padding: 0 12px;
+  height: 38px;
+  flex: 1;
+  min-width: 180px;
+  box-shadow: none !important;
+  transition: border-color 0.15s;
+
+  &:focus-within { border-color: $green !important; }
+
+  &__icon { color: #bbb; font-size: 0.82rem; margin-right: 8px; flex-shrink: 0; }
+
+  &__input {
+    border: none !important;
+    outline: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    font-size: 0.88rem;
+    width: 100%;
+    padding: 0 !important;
+    margin: 0 !important;
+    height: 100%;
+    color: #333;
+    &::placeholder { color: #bbb; }
   }
 }
 
@@ -244,10 +260,10 @@ $green-dark: #5a8c1f;
     align-items: center;
     gap: 2px;
     font-size: 0.7rem;
-    color: #666;
+    color: #555;
     font-weight: 600;
 
-    img { width: 22px; height: 22px; }
+    .cal-weather-emoji { font-size: 0.9rem; line-height: 1; }
   }
 }
 
@@ -350,7 +366,7 @@ $green-dark: #5a8c1f;
 .event-modal__weather {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   background: #f0f8ff;
   border-radius: 10px;
   padding: 8px 14px;
@@ -359,7 +375,7 @@ $green-dark: #5a8c1f;
   color: #444;
   font-weight: 500;
 
-  img { width: 36px; height: 36px; }
+  &-icon { font-size: 1.6rem; line-height: 1; }
 }
 
 .event-modal__desc {

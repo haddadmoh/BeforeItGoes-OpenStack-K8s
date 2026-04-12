@@ -28,7 +28,6 @@ public class EventParticipation {
     @Enumerated(EnumType.STRING)
     private ParticipationStatus status;
 
-    @Column(updatable = false)
     private LocalDateTime registeredAt;
 
     private LocalDateTime cancelledAt;

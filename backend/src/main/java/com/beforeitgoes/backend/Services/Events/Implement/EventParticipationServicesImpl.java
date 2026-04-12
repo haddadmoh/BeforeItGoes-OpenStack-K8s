@@ -43,6 +43,7 @@ public class EventParticipationServicesImpl implements IEventParticipationServic
                 // Reactivate the cancelled participation instead of inserting a new row
                 p.setStatus(ParticipationStatus.REGISTERED);
                 p.setCancelledAt(null);
+                p.setRegisteredAt(LocalDateTime.now());
                 return getEventParticipation(event, p);
             }
             // Already REGISTERED — just return existing, no error
@@ -81,7 +82,12 @@ public class EventParticipationServicesImpl implements IEventParticipationServic
     public List<EventParticipation> afficherParticipationsParUtilisateur(String username) {
         User user = userRepository.findByEmailIgnoreCase(username)
                 .orElseThrow(() -> new RuntimeException("User not found: " + username));
-        return eventParticipationRepository.findByUserId(user.getId());
+        LocalDateTime cutoff = LocalDateTime.now().minusHours(24);
+        return eventParticipationRepository.findByUserId(user.getId())
+                .stream()
+                .filter(p -> !(p.getEvent().getStatus() == EventStatus.CANCELLED
+                        && p.getEvent().getEndDate().isBefore(cutoff)))
+                .toList();
     }
 
     @Override

@@ -22,47 +22,74 @@
       <button type="button" (click)="errorMessage = ''"><i class="fas fa-times"></i></button>
     </div>
 
+    <!-- Filters -->
+    <div *ngIf="!isLoading && allParticipations.length > 0" class="reg-filters">
+      <div class="reg-search">
+        <i class="fas fa-search reg-search__icon"></i>
+        <input class="reg-search__input" type="text" [(ngModel)]="searchQuery"
+               (ngModelChange)="applyFilters()" placeholder="Search by event title…" />
+      </div>
+
+      <select [(ngModel)]="selectedStatus" (ngModelChange)="applyFilters()" class="reg-select">
+        <option value="">All statuses</option>
+        <option *ngFor="let s of statuses" [value]="s">{{ s }}</option>
+      </select>
+
+      <select [(ngModel)]="selectedCategory" (ngModelChange)="applyFilters()" class="reg-select">
+        <option value="">All categories</option>
+        <option *ngFor="let c of categories" [value]="c">{{ c }}</option>
+      </select>
+
+      <button class="reg-reset" type="button" (click)="clearFilters()">
+        <i class="fas fa-redo"></i> Reset
+      </button>
+
+      <span class="reg-count">{{ filtered.length }} result{{ filtered.length !== 1 ? 's' : '' }}</span>
+    </div>
+
     <!-- Loading -->
     <div *ngIf="isLoading" class="reg-loading">
       <div class="reg-spinner"></div>
       <p>Loading your registrations…</p>
     </div>
 
-    <!-- Empty -->
-    <div *ngIf="!isLoading && participations.length === 0" class="reg-empty">
+    <!-- Empty — no registrations at all -->
+    <div *ngIf="!isLoading && allParticipations.length === 0" class="reg-empty">
       <i class="fas fa-calendar-times"></i>
       <h4>No registrations yet</h4>
       <p>You haven't signed up for any events. Browse the events page to get started.</p>
       <a routerLink="/events" class="theme-btn-1 btn btn-effect-1">Browse Events</a>
     </div>
 
+    <!-- Empty — filters returned nothing -->
+    <div *ngIf="!isLoading && allParticipations.length > 0 && filtered.length === 0" class="reg-empty">
+      <i class="fas fa-filter"></i>
+      <h4>No results match your filters</h4>
+      <p>Try adjusting or clearing your filters.</p>
+      <button class="reg-reset" type="button" (click)="clearFilters()">Clear Filters</button>
+    </div>
+
     <!-- List -->
-    <div *ngIf="!isLoading && participations.length > 0" class="reg-list">
-      <div *ngFor="let p of participations" class="reg-card">
+    <div *ngIf="!isLoading && paginated.length > 0" class="reg-list">
+      <div *ngFor="let p of paginated" class="reg-card">
 
         <div class="reg-card__stripe" [ngClass]="'stripe--' + p.status.toLowerCase()"></div>
 
         <div class="reg-card__body">
-
           <div class="reg-card__header">
             <div>
               <h3 class="reg-card__title">{{ p.event.title }}</h3>
               <div class="reg-card__badges">
-                <span class="reg-badge" [ngClass]="statusClass(p.status)">
-                  {{ p.status }}
-                </span>
+                <span class="reg-badge" [ngClass]="statusClass(p.status)">{{ p.status }}</span>
                 <span class="reg-badge" [ngClass]="eventStatusClass(p.event.status)">
                   Event: {{ p.event.status }}
                 </span>
+                <span class="reg-badge reg-badge--category">{{ p.event.category }}</span>
               </div>
             </div>
 
-            <!-- Cancel button -->
-            <button *ngIf="canCancel(p)"
-                    class="reg-cancel-btn"
-                    type="button"
-                    [disabled]="isCancelling(p.id)"
-                    (click)="cancel(p)">
+            <button *ngIf="canCancel(p)" class="reg-cancel-btn" type="button"
+                    [disabled]="isCancelling(p.id)" (click)="cancel(p)">
               <span *ngIf="isCancelling(p.id)">Cancelling…</span>
               <span *ngIf="!isCancelling(p.id)"><i class="fas fa-times-circle"></i> Cancel</span>
             </button>
@@ -72,15 +99,36 @@
             <li><i class="fas fa-map-marker-alt"></i> {{ p.event.locationLabel || p.event.location }}</li>
             <li><i class="fas fa-calendar-alt"></i> {{ p.event.startDate | date:'d MMM y, HH:mm' }}</li>
             <li><i class="fas fa-clock"></i> Ends {{ p.event.endDate | date:'d MMM y, HH:mm' }}</li>
-            <li><i class="fas fa-tag"></i> {{ p.event.category }}</li>
             <li><i class="fas fa-check-circle"></i> Registered {{ p.registeredAt | date:'d MMM y, HH:mm' }}</li>
             <li *ngIf="p.cancelledAt">
               <i class="fas fa-ban"></i> Cancelled {{ p.cancelledAt | date:'d MMM y, HH:mm' }}
             </li>
           </ul>
-
         </div>
       </div>
+    </div>
+
+    <!-- Pagination -->
+    <div *ngIf="!isLoading && totalPages > 1" class="reg-pagination">
+      <button class="reg-page-btn" type="button"
+              [disabled]="currentPage === 1"
+              (click)="goToPage(currentPage - 1)">
+        <i class="fas fa-chevron-left"></i>
+      </button>
+
+      <button *ngFor="let p of pages"
+              class="reg-page-btn"
+              [class.active]="p === currentPage"
+              type="button"
+              (click)="goToPage(p)">
+        {{ p }}
+      </button>
+
+      <button class="reg-page-btn" type="button"
+              [disabled]="currentPage === totalPages"
+              (click)="goToPage(currentPage + 1)">
+        <i class="fas fa-chevron-right"></i>
+      </button>
     </div>
 
   </div>
