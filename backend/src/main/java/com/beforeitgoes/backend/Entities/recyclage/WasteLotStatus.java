@@ -2,11 +2,11 @@ package com.beforeitgoes.backend.Entities.recyclage;
 
 public enum WasteLotStatus {
     DECLARED,
-    ASSIGNED,
     COLLECTION_PLANNED,
     COLLECTED,
+    SORTED,
+    ESTIMATED,
     PROCESSING,
     RECYCLED,
-    DELIVERED,
-    CANCELLED
+    DELIVERED
 }

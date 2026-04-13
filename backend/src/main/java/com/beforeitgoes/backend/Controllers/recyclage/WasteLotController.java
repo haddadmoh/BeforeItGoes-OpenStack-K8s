@@ -5,8 +5,9 @@ import com.beforeitgoes.backend.Entities.recyclage.WasteLot;
 import com.beforeitgoes.backend.Entities.recyclage.WasteLotStatus;
 import com.beforeitgoes.backend.Repositories.UserRepository;
 import com.beforeitgoes.backend.Services.recyclage.WasteLotService;
-import com.beforeitgoes.backend.dto.recyclage.WasteLotReportDTO;
+import com.beforeitgoes.backend.dto.recyclage.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -165,4 +166,48 @@ public class WasteLotController {
     }
 
 
+    @PutMapping("/{id}/collect")
+    public ResponseEntity<WasteLot> confirmCollection(
+            @PathVariable Long id,
+            @RequestBody CollectionConfirmationRequest request
+    ) {
+        return ResponseEntity.ok(wasteLotService.confirmCollection(id, request));
+    }
+
+    @PutMapping("/{id}/sort")
+    public ResponseEntity<WasteLot> sortWasteLot(
+            @PathVariable Long id,
+            @RequestBody WasteSortingRequest request
+    ) {
+        return ResponseEntity.ok(wasteLotService.sortWasteLot(id, request));
+    }
+
+    @PostMapping("/{id}/estimate-treatment")
+    public ResponseEntity<TreatmentEstimateResponse> estimateTreatment(@PathVariable Long id) {
+        return ResponseEntity.ok(wasteLotService.estimateTreatment(id));
+    }
+
+    @PutMapping("/{id}/start-treatment")
+    public ResponseEntity<WasteLot> startTreatment(
+            @PathVariable Long id,
+            @RequestBody StartTreatmentRequest request
+    ) {
+        return ResponseEntity.ok(wasteLotService.startTreatment(id, request));
+    }
+
+    @PutMapping("/{id}/complete-treatment")
+    public ResponseEntity<WasteLot> completeTreatment(
+            @PathVariable Long id,
+            @RequestBody CompleteTreatmentRequest request
+    ) {
+        return ResponseEntity.ok(wasteLotService.completeTreatment(id, request));
+    }
+
+    @PutMapping("/{id}/deliver")
+    public ResponseEntity<WasteLot> deliverWasteLot(
+            @PathVariable Long id,
+            @RequestBody DeliverWasteLotRequest request
+    ) {
+        return ResponseEntity.ok(wasteLotService.deliverWasteLot(id, request));
+    }
 }
