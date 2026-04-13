@@ -20,11 +20,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(request).pipe(
     catchError((error: unknown) => {
-      if (
+      const shouldForceLogout =
         error instanceof HttpErrorResponse &&
         token &&
-        (error.status === 401 || error.status === 403 || error.status === 423)
-      ) {
+        (error.status === 423 || (error.status === 401 && request.url.includes('/api/users/me')));
+
+      if (shouldForceLogout) {
         authService.forceLogout();
         void router.navigate(['/sign-in'], {
           queryParams: { reason: error.status === 423 ? 'blocked' : 'expired' },

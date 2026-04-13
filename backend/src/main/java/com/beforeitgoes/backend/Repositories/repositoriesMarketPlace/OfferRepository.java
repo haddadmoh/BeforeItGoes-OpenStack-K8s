@@ -6,7 +6,6 @@ import com.beforeitgoes.backend.Entities.entitiesMarketPlace.OfferStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -17,13 +16,16 @@ import java.util.List;
 @Repository
 public interface OfferRepository extends JpaRepository<Offer, Long> {
 
-    // ── Existants ──────────────────────────────────────────
+    // ──────────────────────────────────────────────
+    // EXISTANTS
+    // ──────────────────────────────────────────────
+
     List<Offer> findByCategory(Category category);
     List<Offer> findByStatus(OfferStatus status);
     List<Offer> findByVendorId(Long vendorId);
     List<Offer> findByStatusAndPickupEndTimeBefore(OfferStatus status, LocalDateTime dateTime);
 
-    // ── Pagination ─────────────────────────────────────────
+    // Pagination
     Page<Offer> findAll(Pageable pageable);
     Page<Offer> findByTitleContainingIgnoreCase(String title, Pageable pageable);
     Page<Offer> findByStatus(OfferStatus status, Pageable pageable);
@@ -61,26 +63,74 @@ public interface OfferRepository extends JpaRepository<Offer, Long> {
             @Param("status")   OfferStatus status,
             Pageable pageable);
 
-    // ── Scheduler — offres ACTIVE expirées ────────────────
+    // Scheduler
     @Query("SELECT o FROM Offer o WHERE o.status = :status AND o.pickupEndTime < :now")
     List<Offer> findExpiredOffers(
             @Param("status") OfferStatus status,
             @Param("now")    LocalDateTime now);
 
-    // ✅ AJOUT — Archive : offres EXPIRED à archiver ───────
     @Query("SELECT o FROM Offer o WHERE o.status = :status")
     List<Offer> findByStatusList(@Param("status") OfferStatus status);
 
-    // ✅ AJOUT — Delete : offres ARCHIVED depuis plus de 7 jours
-    @Query("SELECT o FROM Offer o WHERE o.status = 'ARCHIVED' " +
-            "AND o.archivedAt < :cutoff")
+    @Query("SELECT o FROM Offer o WHERE o.status = 'ARCHIVED' AND o.archivedAt < :cutoff")
     List<Offer> findOldArchivedOffers(@Param("cutoff") LocalDateTime cutoff);
 
-    // ✅ AJOUT — Count pour les logs
-    @Query("SELECT COUNT(o) FROM Offer o WHERE o.status = 'ARCHIVED' " +
-            "AND o.archivedAt < :cutoff")
+    @Query("SELECT COUNT(o) FROM Offer o WHERE o.status = 'ARCHIVED' AND o.archivedAt < :cutoff")
     long countOldArchivedOffers(@Param("cutoff") LocalDateTime cutoff);
 
     @Query("SELECT COUNT(o) FROM Offer o WHERE o.status = :status")
     long countByStatus(@Param("status") OfferStatus status);
+
+    // ──────────────────────────────────────────────
+    // ✅ DASHBOARD ADMIN — nouvelles queries
+    // ──────────────────────────────────────────────
+
+    // ✅ 1. KPI — offres par statut (count groupé)
+    @Query("SELECT o.status, COUNT(o) FROM Offer o GROUP BY o.status")
+    List<Object[]> countGroupedByStatus();
+
+    // ✅ 2. KPI — remise moyenne globale
+    @Query("SELECT AVG((o.originalPrice - o.discountedPrice) / o.originalPrice * 100) FROM Offer o " +
+            "WHERE o.originalPrice > 0")
+    Double findAvgDiscountPercent();
+
+    // ✅ 3. Bar Chart — offres créées par jour sur les 30 derniers jours
+    @Query(value =
+            "SELECT DATE(created_at) AS day, COUNT(*) AS cnt " +
+                    "FROM offers " +
+                    "WHERE created_at >= :from " +
+                    "GROUP BY DATE(created_at) " +
+                    "ORDER BY day ASC",
+            nativeQuery = true)
+    List<Object[]> countOffersCreatedPerDay(@Param("from") LocalDateTime from);
+
+    // ✅ 4. Horizontal Bar — offres par catégorie
+    @Query("SELECT o.category, COUNT(o) FROM Offer o GROUP BY o.category ORDER BY COUNT(o) DESC")
+    List<Object[]> countGroupedByCategory();
+
+    // ✅ 5. Line Chart — timeline statuts sur les 12 derniers mois
+    //       Retourne : mois, status, count
+    @Query(value =
+            "SELECT DATE_FORMAT(created_at, '%Y-%m') AS month, status, COUNT(*) AS cnt " +
+                    "FROM offers " +
+                    "WHERE created_at >= :from " +
+                    "GROUP BY DATE_FORMAT(created_at, '%Y-%m'), status " +
+                    "ORDER BY month ASC",
+            nativeQuery = true)
+    List<Object[]> countGroupedByMonthAndStatus(@Param("from") LocalDateTime from);
+
+    // ✅ 6. Bar Chart — prix moyen original et remisé par catégorie
+    @Query("SELECT o.category, " +
+            "AVG(o.originalPrice), " +
+            "AVG(o.discountedPrice), " +
+            "AVG((o.originalPrice - o.discountedPrice) / o.originalPrice * 100) " +
+            "FROM Offer o WHERE o.originalPrice > 0 GROUP BY o.category")
+    List<Object[]> findAvgPriceByCategory();
+
+    // ✅ 7. Radial Bar — taux SOLD_OUT vs EXPIRED (offres terminées)
+    @Query("SELECT " +
+            "COUNT(CASE WHEN o.status = 'SOLD_OUT' THEN 1 END), " +
+            "COUNT(CASE WHEN o.status = 'EXPIRED'  THEN 1 END) " +
+            "FROM Offer o WHERE o.status IN ('SOLD_OUT', 'EXPIRED')")
+    List<Object[]> findSoldOutVsExpiredCount();
 }

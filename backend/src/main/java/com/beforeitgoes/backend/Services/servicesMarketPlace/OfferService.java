@@ -58,19 +58,18 @@ public class OfferService {
     private int readTimeout;
 
     // ──────────────────────────────────────────────
-    // CREATE
+    // CREATE — VENDOR ou ADMIN
     // ──────────────────────────────────────────────
 
-    public OfferResponseDTO createOffer(String vendorEmail, OfferRequestDTO dto, MultipartFile image) {
+    public OfferResponseDTO createOffer(String userEmail, OfferRequestDTO dto, MultipartFile image) {
 
-        User vendor = userRepository.findByEmailIgnoreCase(vendorEmail)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "User not found with email: " + vendorEmail));
+        User user = getUserOrThrow(userEmail);
 
-        if (vendor.getRole() != Role.VENDOR)
+        // ✅ Option A : VENDOR ou ADMIN peuvent créer une offre
+        if (user.getRole() != Role.VENDOR && user.getRole() != Role.ADMIN)
             throw new UnauthorizedRoleException(
-                    "Only users with role VENDOR can create an offer. " +
-                            "User " + vendorEmail + " has role: " + vendor.getRole());
+                    "Only VENDOR or ADMIN users can create an offer. " +
+                            "User " + userEmail + " has role: " + user.getRole());
 
         if (image == null || image.isEmpty())
             throw new IllegalArgumentException("Offer image is required.");
@@ -78,9 +77,8 @@ public class OfferService {
         AIValidationResult validationResult = validateImageWithNewAI(image,
                 dto.getTitle(), dto.getDescription());
 
-        if (!validationResult.isValid()) {
+        if (!validationResult.isValid())
             throw new IllegalArgumentException(validationResult.getMessage());
-        }
 
         if (dto.getPickupStartTime() != null &&
                 dto.getPickupStartTime().isBefore(LocalDateTime.now()))
@@ -91,158 +89,33 @@ public class OfferService {
             throw new IllegalArgumentException("Pickup end time must be after pickup start time.");
 
         Offer offer = mapToEntity(dto);
-        offer.setVendor(vendor);
+        offer.setVendor(user);
         offer.setStatus(OfferStatus.ACTIVE);
         offer.setImageUrl(cloudinaryService.uploadImage(image));
 
-        log.info("✅ Offer created successfully with AI validation: {}", validationResult);
+        log.info("✅ Offer created by {} ({}) with AI validation: {}",
+                userEmail, user.getRole(), validationResult);
 
         return mapToResponseDTO(offerRepository.save(offer));
     }
 
     // ──────────────────────────────────────────────
-    // ✅ Validation complète avec ResNet50 + CLIP
-    // ──────────────────────────────────────────────
-
-    private AIValidationResult validateImageWithNewAI(MultipartFile image, String title, String description) {
-        try {
-            byte[] imageBytes = image.getBytes();
-
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.MULTIPART_FORM_DATA);
-
-            ByteArrayResource imageResource = new ByteArrayResource(imageBytes) {
-                @Override
-                public String getFilename() { return image.getOriginalFilename(); }
-            };
-
-            MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
-            body.add("image", imageResource);
-            body.add("description", title + " " + description);
-
-            HttpEntity<MultiValueMap<String, Object>> request = new HttpEntity<>(body, headers);
-
-            RestTemplate customRestTemplate = createRestTemplateWithTimeouts();
-
-            ResponseEntity<Map> response = customRestTemplate.postForEntity(
-                    aiValidationUrl, request, Map.class);
-
-            if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
-                Map<String, Object> result = response.getBody();
-
-                Boolean isFoodResNet = (Boolean) result.get("is_food_resnet50");
-                Boolean isFoodCLIP   = (Boolean) result.get("is_food_clip");
-                Double  resNetProb   = (Double)  result.get("resnet50_food_probability");
-                Double  clipScore    = (Double)  result.get("clip_similarity_score");
-
-                log.info("🤖 AI Validation Results - ResNet50: {} (prob: {}), CLIP: {} (score: {})",
-                        isFoodResNet, resNetProb, isFoodCLIP, clipScore);
-
-                boolean isResNetValid = Boolean.TRUE.equals(isFoodResNet);
-                boolean isCLIPValid   = Boolean.TRUE.equals(isFoodCLIP);
-
-                if (isResNetValid && isCLIPValid) {
-                    return AIValidationResult.valid(
-                            String.format("✅ Image validée par les deux modèles AI (ResNet50: %.2f, CLIP: %.2f)",
-                                    resNetProb != null ? resNetProb : 0,
-                                    clipScore  != null ? clipScore  : 0));
-                } else {
-                    String reason;
-                    if (!isResNetValid && !isCLIPValid) {
-                        reason = "❌ L'image n'est pas reconnue comme alimentaire par les deux modèles AI. " +
-                                "Veuillez uploader une image de nourriture qui correspond à la description.";
-                    } else if (!isResNetValid) {
-                        reason = String.format("❌ L'image n'est pas reconnue comme alimentaire (probabilité nourriture: %.2f). " +
-                                        "Veuillez uploader une image de nourriture.",
-                                resNetProb != null ? resNetProb : 0);
-                    } else {
-                        reason = String.format("❌ L'image ne correspond pas à la description (score de similarité: %.2f). " +
-                                        "Veuillez uploader une image qui correspond à votre offre.",
-                                clipScore != null ? clipScore : 0);
-                    }
-                    return AIValidationResult.invalid(reason);
-                }
-            }
-
-            log.warn("⚠️ AI validation returned unexpected response → blocking.");
-            return AIValidationResult.invalid("Service AI indisponible ou réponse invalide");
-
-        } catch (IOException e) {
-            log.error("❌ AI validation failed: {}", e.getMessage(), e);
-            return AIValidationResult.invalid("Erreur lors de la validation AI: " + e.getMessage());
-        } catch (Exception e) {
-            log.error("❌ Unexpected error during AI validation: {}", e.getMessage(), e);
-            return AIValidationResult.invalid("Erreur inattendue lors de la validation AI");
-        }
-    }
-
-    // ──────────────────────────────────────────────
-    // Classification détaillée
-    // ──────────────────────────────────────────────
-
-    private DetailedClassificationResult classifyImageInDetail(MultipartFile image) {
-        try {
-            byte[] imageBytes = image.getBytes();
-
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.MULTIPART_FORM_DATA);
-
-            ByteArrayResource imageResource = new ByteArrayResource(imageBytes) {
-                @Override
-                public String getFilename() { return image.getOriginalFilename(); }
-            };
-
-            MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
-            body.add("image", imageResource);
-
-            HttpEntity<MultiValueMap<String, Object>> request = new HttpEntity<>(body, headers);
-
-            RestTemplate customRestTemplate = createRestTemplateWithTimeouts();
-
-            ResponseEntity<Map> response = customRestTemplate.postForEntity(
-                    aiClassifierUrl, request, Map.class);
-
-            if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
-                Map<String, Object> result = response.getBody();
-                Boolean isFood = (Boolean) result.get("is_food");
-                List<Map<String, Object>> topPredictions =
-                        (List<Map<String, Object>>) result.get("top_predictions");
-
-                log.info("🔍 Detailed classification - is_food: {}, top predictions: {}",
-                        isFood, topPredictions);
-
-                return new DetailedClassificationResult(isFood, topPredictions);
-            }
-
-            return new DetailedClassificationResult(false, null);
-
-        } catch (Exception e) {
-            log.error("❌ Detailed classification failed: {}", e.getMessage(), e);
-            return new DetailedClassificationResult(false, null);
-        }
-    }
-
-    private RestTemplate createRestTemplateWithTimeouts() {
-        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(connectionTimeout);
-        factory.setReadTimeout(readTimeout);
-        return new RestTemplate(factory);
-    }
-
-    // ──────────────────────────────────────────────
-    // READ ALL — CLIENT voit ACTIVE, VENDOR voit tout
+    // READ ALL
+    // CLIENT → voit uniquement ACTIVE
+    // VENDOR → voit tout (paginated)
+    // ✅ ADMIN → voit tout (paginated)
     // ──────────────────────────────────────────────
 
     @Transactional(readOnly = true)
     public OfferPageResponseDTO getAllOffers(String search, OfferStatus status,
                                              int page, int size, String userEmail) {
 
+        User user = getUserOrThrow(userEmail);
+
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
         Page<Offer> offerPage;
 
-        User user = userRepository.findByEmailIgnoreCase(userEmail)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + userEmail));
-
+        // ✅ CLIENT forcé sur ACTIVE — VENDOR et ADMIN voient tout
         boolean isClient = user.getRole() == Role.CLIENT;
         OfferStatus effectiveStatus = isClient ? OfferStatus.ACTIVE : status;
 
@@ -264,19 +137,18 @@ public class OfferService {
     }
 
     // ──────────────────────────────────────────────
-    // READ MY OFFERS — VENDOR
+    // READ MY OFFERS — VENDOR seulement
+    // ✅ ADMIN utilise getAllOffers() pour voir tout
     // ──────────────────────────────────────────────
 
     @Transactional(readOnly = true)
     public OfferPageResponseDTO getMyOffers(String vendorEmail, String search,
                                             OfferStatus status, int page, int size) {
 
-        User vendor = userRepository.findByEmailIgnoreCase(vendorEmail)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "User not found with email: " + vendorEmail));
+        User vendor = getUserOrThrow(vendorEmail);
 
         if (vendor.getRole() != Role.VENDOR)
-            throw new UnauthorizedRoleException("Only users with role VENDOR can access their offers.");
+            throw new UnauthorizedRoleException("Only VENDOR users can access their own offers list.");
 
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
         Page<Offer> offerPage;
@@ -300,7 +172,7 @@ public class OfferService {
     }
 
     // ──────────────────────────────────────────────
-    // READ BY ID
+    // READ BY ID — tout le monde
     // ──────────────────────────────────────────────
 
     @Transactional(readOnly = true)
@@ -311,26 +183,27 @@ public class OfferService {
     }
 
     // ──────────────────────────────────────────────
-    // UPDATE
+    // UPDATE — VENDOR propriétaire ou ✅ ADMIN
     // ──────────────────────────────────────────────
 
-    public OfferResponseDTO updateOffer(Long id, String vendorEmail,
+    public OfferResponseDTO updateOffer(Long id, String userEmail,
                                         OfferUpdateDTO dto, MultipartFile image) {
 
         Offer offer = offerRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Offre introuvable avec l'id : " + id));
 
-        User vendor = userRepository.findByEmailIgnoreCase(vendorEmail)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "User not found with email: " + vendorEmail));
+        User user = getUserOrThrow(userEmail);
 
-        if (vendor.getRole() != Role.VENDOR)
-            throw new UnauthorizedRoleException("Only users with role VENDOR can update an offer.");
+        // ✅ Option A : VENDOR propriétaire OU ADMIN
+        boolean isVendorOwner = user.getRole() == Role.VENDOR
+                && offer.getVendor().getId().equals(user.getId());
+        boolean isAdmin       = user.getRole() == Role.ADMIN;
 
-        if (!offer.getVendor().getId().equals(vendor.getId()))
+        if (!isVendorOwner && !isAdmin)
             throw new UnauthorizedRoleException(
-                    "You are not allowed to update this offer. It belongs to another vendor.");
+                    "You are not allowed to update this offer. " +
+                            "Only the owner vendor or an admin can update it.");
 
         LocalDateTime newStart = dto.getPickupStartTime() != null
                 ? dto.getPickupStartTime() : offer.getPickupStartTime();
@@ -358,11 +231,11 @@ public class OfferService {
             offer.setQuantityAvailable(dto.getQuantityAvailable());
             if (dto.getQuantityAvailable() > 0 && offer.getStatus() == OfferStatus.SOLD_OUT) {
                 offer.setStatus(OfferStatus.ACTIVE);
-                log.info("Offer {} SOLD_OUT → ACTIVE (qty updated)", offer.getId());
+                log.info("Offer {} SOLD_OUT → ACTIVE (qty updated by {})", offer.getId(), userEmail);
             }
             if (dto.getQuantityAvailable() == 0 && offer.getStatus() == OfferStatus.ACTIVE) {
                 offer.setStatus(OfferStatus.SOLD_OUT);
-                log.info("Offer {} ACTIVE → SOLD_OUT (qty = 0)", offer.getId());
+                log.info("Offer {} ACTIVE → SOLD_OUT (qty = 0 by {})", offer.getId(), userEmail);
             }
         }
 
@@ -374,10 +247,11 @@ public class OfferService {
                         ? dto.getQuantityAvailable() : offer.getQuantityAvailable();
                 if (currentQty > 0) {
                     offer.setStatus(OfferStatus.ACTIVE);
-                    log.info("Offer {} EXPIRED → ACTIVE (dates updated)", offer.getId());
+                    log.info("Offer {} EXPIRED → ACTIVE (dates updated by {})", offer.getId(), userEmail);
                 } else {
                     offer.setStatus(OfferStatus.SOLD_OUT);
-                    log.info("Offer {} EXPIRED → SOLD_OUT (dates updated, stock = 0)", offer.getId());
+                    log.info("Offer {} EXPIRED → SOLD_OUT (dates updated, stock = 0, by {})",
+                            offer.getId(), userEmail);
                 }
             }
         }
@@ -396,38 +270,41 @@ public class OfferService {
             offer.setImageUrl(cloudinaryService.uploadImage(image));
         }
 
+        log.info("✅ Offer #{} updated by {} ({})", id, userEmail, user.getRole());
         return mapToResponseDTO(offerRepository.save(offer));
     }
 
     // ──────────────────────────────────────────────
-    // DELETE
+    // DELETE — VENDOR propriétaire ou ✅ ADMIN
     // ──────────────────────────────────────────────
 
-    public void deleteOffer(Long id, String vendorEmail) {
+    public void deleteOffer(Long id, String userEmail) {
 
         Offer offer = offerRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Offre introuvable avec l'id : " + id));
 
-        User vendor = userRepository.findByEmailIgnoreCase(vendorEmail)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "User not found with email: " + vendorEmail));
+        User user = getUserOrThrow(userEmail);
 
-        if (vendor.getRole() != Role.VENDOR)
-            throw new UnauthorizedRoleException("Only users with role VENDOR can delete an offer.");
+        // ✅ Option A : VENDOR propriétaire OU ADMIN
+        boolean isVendorOwner = user.getRole() == Role.VENDOR
+                && offer.getVendor().getId().equals(user.getId());
+        boolean isAdmin       = user.getRole() == Role.ADMIN;
 
-        if (!offer.getVendor().getId().equals(vendor.getId()))
+        if (!isVendorOwner && !isAdmin)
             throw new UnauthorizedRoleException(
-                    "You are not allowed to delete this offer. It belongs to another vendor.");
+                    "You are not allowed to delete this offer. " +
+                            "Only the owner vendor or an admin can delete it.");
 
         if (offer.getImageUrl() != null)
             cloudinaryService.deleteImage(offer.getImageUrl());
 
         offerRepository.delete(offer);
+        log.info("🗑️ Offer #{} deleted by {} ({})", id, userEmail, user.getRole());
     }
 
     // ──────────────────────────────────────────────
-    // ✅ EXPIRE OVERDUE OFFERS — appelé par OfferScheduler
+    // EXPIRE OVERDUE OFFERS — OfferScheduler
     // ──────────────────────────────────────────────
 
     @Transactional
@@ -452,8 +329,7 @@ public class OfferService {
     }
 
     // ──────────────────────────────────────────────
-    // ✅ ARCHIVE EXPIRED OFFERS — appelé par n8n
-    //    EXPIRED → ARCHIVED
+    // ARCHIVE EXPIRED OFFERS — n8n (EXPIRED → ARCHIVED)
     // ──────────────────────────────────────────────
 
     @Transactional
@@ -484,8 +360,7 @@ public class OfferService {
     }
 
     // ──────────────────────────────────────────────
-    // ✅ DELETE OLD ARCHIVED OFFERS — appelé par n8n
-    //    Supprime les offres ARCHIVED depuis > 7 jours
+    // DELETE OLD ARCHIVED OFFERS — n8n (> 7 jours)
     // ──────────────────────────────────────────────
 
     @Transactional
@@ -523,8 +398,137 @@ public class OfferService {
     }
 
     // ──────────────────────────────────────────────
-    // HELPER
+    // AI VALIDATION — ResNet50 + CLIP
     // ──────────────────────────────────────────────
+
+    private AIValidationResult validateImageWithNewAI(MultipartFile image, String title, String description) {
+        try {
+            byte[] imageBytes = image.getBytes();
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+
+            ByteArrayResource imageResource = new ByteArrayResource(imageBytes) {
+                @Override
+                public String getFilename() { return image.getOriginalFilename(); }
+            };
+
+            MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+            body.add("image", imageResource);
+            body.add("description", title + " " + description);
+
+            HttpEntity<MultiValueMap<String, Object>> request = new HttpEntity<>(body, headers);
+
+            RestTemplate customRestTemplate = createRestTemplateWithTimeouts();
+
+            ResponseEntity<Map> response = customRestTemplate.postForEntity(
+                    aiValidationUrl, request, Map.class);
+
+            if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
+                Map<String, Object> result = response.getBody();
+
+                Boolean isFoodResNet = (Boolean) result.get("is_food_resnet50");
+                Boolean isFoodCLIP   = (Boolean) result.get("is_food_clip");
+                Double  resNetProb   = (Double)  result.get("resnet50_food_probability");
+                Double  clipScore    = (Double)  result.get("clip_similarity_score");
+
+                log.info("🤖 AI Validation - ResNet50: {} (prob: {}), CLIP: {} (score: {})",
+                        isFoodResNet, resNetProb, isFoodCLIP, clipScore);
+
+                boolean isResNetValid = Boolean.TRUE.equals(isFoodResNet);
+                boolean isCLIPValid   = Boolean.TRUE.equals(isFoodCLIP);
+
+                if (isResNetValid && isCLIPValid) {
+                    return AIValidationResult.valid(
+                            String.format("✅ Image validée par les deux modèles AI (ResNet50: %.2f, CLIP: %.2f)",
+                                    resNetProb != null ? resNetProb : 0,
+                                    clipScore  != null ? clipScore  : 0));
+                } else {
+                    String reason;
+                    if (!isResNetValid && !isCLIPValid) {
+                        reason = "❌ L'image n'est pas reconnue comme alimentaire par les deux modèles AI. " +
+                                "Veuillez uploader une image de nourriture qui correspond à la description.";
+                    } else if (!isResNetValid) {
+                        reason = String.format("❌ L'image n'est pas reconnue comme alimentaire (probabilité: %.2f). " +
+                                        "Veuillez uploader une image de nourriture.",
+                                resNetProb != null ? resNetProb : 0);
+                    } else {
+                        reason = String.format("❌ L'image ne correspond pas à la description (score: %.2f). " +
+                                        "Veuillez uploader une image qui correspond à votre offre.",
+                                clipScore != null ? clipScore : 0);
+                    }
+                    return AIValidationResult.invalid(reason);
+                }
+            }
+
+            log.warn("⚠️ AI validation returned unexpected response → blocking.");
+            return AIValidationResult.invalid("Service AI indisponible ou réponse invalide");
+
+        } catch (IOException e) {
+            log.error("❌ AI validation failed: {}", e.getMessage(), e);
+            return AIValidationResult.invalid("Erreur lors de la validation AI: " + e.getMessage());
+        } catch (Exception e) {
+            log.error("❌ Unexpected error during AI validation: {}", e.getMessage(), e);
+            return AIValidationResult.invalid("Erreur inattendue lors de la validation AI");
+        }
+    }
+
+    private DetailedClassificationResult classifyImageInDetail(MultipartFile image) {
+        try {
+            byte[] imageBytes = image.getBytes();
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+
+            ByteArrayResource imageResource = new ByteArrayResource(imageBytes) {
+                @Override
+                public String getFilename() { return image.getOriginalFilename(); }
+            };
+
+            MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+            body.add("image", imageResource);
+
+            HttpEntity<MultiValueMap<String, Object>> request = new HttpEntity<>(body, headers);
+
+            RestTemplate customRestTemplate = createRestTemplateWithTimeouts();
+
+            ResponseEntity<Map> response = customRestTemplate.postForEntity(
+                    aiClassifierUrl, request, Map.class);
+
+            if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
+                Map<String, Object> result = response.getBody();
+                Boolean isFood = (Boolean) result.get("is_food");
+                List<Map<String, Object>> topPredictions =
+                        (List<Map<String, Object>>) result.get("top_predictions");
+
+                log.info("🔍 Detailed classification - is_food: {}, top: {}", isFood, topPredictions);
+                return new DetailedClassificationResult(isFood, topPredictions);
+            }
+
+            return new DetailedClassificationResult(false, null);
+
+        } catch (Exception e) {
+            log.error("❌ Detailed classification failed: {}", e.getMessage(), e);
+            return new DetailedClassificationResult(false, null);
+        }
+    }
+
+    private RestTemplate createRestTemplateWithTimeouts() {
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(connectionTimeout);
+        factory.setReadTimeout(readTimeout);
+        return new RestTemplate(factory);
+    }
+
+    // ──────────────────────────────────────────────
+    // HELPERS
+    // ──────────────────────────────────────────────
+
+    private User getUserOrThrow(String email) {
+        return userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "User not found with email: " + email));
+    }
 
     private OfferPageResponseDTO buildPageResponse(Page<Offer> page) {
         return OfferPageResponseDTO.builder()
@@ -626,12 +630,12 @@ public class OfferService {
             this.topPredictions = topPredictions;
         }
 
-        public boolean                   isFood()          { return isFood; }
-        public List<Map<String, Object>> getTopPredictions() { return topPredictions; }
+        public boolean                   isFood()             { return isFood; }
+        public List<Map<String, Object>> getTopPredictions()  { return topPredictions; }
     }
 
     // ──────────────────────────────────────────────
-    // ✅ DTOs pour les réponses n8n
+    // DTOs réponses n8n
     // ──────────────────────────────────────────────
 
     public record ArchiveResultDTO(int count, String message) {}

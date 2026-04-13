@@ -38,15 +38,20 @@ export const routes: Routes = [
       {
         path: 'users',
         loadComponent: () =>
-          import('./pages/users/users.component').then(
-            (module) => module.UsersComponent,
-          ),
+          import('./pages/users/users.component').then((module) => module.UsersComponent),
       },
       {
         path: 'users/:id',
         loadComponent: () =>
           import('./pages/user-details/user-details.component').then(
             (module) => module.UserDetailsComponent,
+          ),
+      },
+      {
+        path: 'offers',
+        loadChildren: () =>
+          import('./pages/marketPlace/offers/offers.routes').then(
+            (module) => module.ADMIN_OFFERS_ROUTES,
           ),
       },
       {

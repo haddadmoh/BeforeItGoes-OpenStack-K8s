@@ -18,9 +18,11 @@ export class SidebarComponent {
 
   private readonly currentUrl = signal(this.router.url);
   readonly usersExpanded = signal(this.router.url.startsWith('/admin/users'));
+  readonly offersExpanded = signal(this.router.url.startsWith('/admin/offers'));
 
   readonly isDashboardActive = computed(() => this.currentUrl().startsWith('/admin/dashboard'));
   readonly isUsersActive = computed(() => this.currentUrl().startsWith('/admin/users'));
+  readonly isOffersActive = computed(() => this.currentUrl().startsWith('/admin/offers'));
 
   constructor() {
     this.router.events
@@ -31,11 +33,16 @@ export class SidebarComponent {
       .subscribe((event) => {
         this.currentUrl.set(event.urlAfterRedirects);
         this.usersExpanded.set(event.urlAfterRedirects.startsWith('/admin/users'));
+        this.offersExpanded.set(event.urlAfterRedirects.startsWith('/admin/offers'));
         this.templateService.closeSidebarOnMobile();
       });
   }
 
   toggleUsersMenu(): void {
     this.usersExpanded.update((expanded) => !expanded);
+  }
+
+  toggleOffersMenu(): void {
+    this.offersExpanded.update((expanded) => !expanded);
   }
 }

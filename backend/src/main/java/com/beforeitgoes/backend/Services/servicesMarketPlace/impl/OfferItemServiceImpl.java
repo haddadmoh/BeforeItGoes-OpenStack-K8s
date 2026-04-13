@@ -1,10 +1,13 @@
 package com.beforeitgoes.backend.Services.servicesMarketPlace.impl;
 
+import com.beforeitgoes.backend.Entities.Role;
+import com.beforeitgoes.backend.Entities.User;
 import com.beforeitgoes.backend.Entities.entitiesMarketPlace.Offer;
 import com.beforeitgoes.backend.Entities.entitiesMarketPlace.OfferItem;
 import com.beforeitgoes.backend.Entities.entitiesMarketPlace.OfferStatus;
 import com.beforeitgoes.backend.Exceptions.exceptionsMarketPlace.ResourceNotFoundException;
 import com.beforeitgoes.backend.Exceptions.exceptionsMarketPlace.UnauthorizedRoleException;
+import com.beforeitgoes.backend.Repositories.UserRepository;
 import com.beforeitgoes.backend.Repositories.repositoriesMarketPlace.OfferItemRepository;
 import com.beforeitgoes.backend.Repositories.repositoriesMarketPlace.OfferRepository;
 import com.beforeitgoes.backend.Services.servicesMarketPlace.OfferItemService;
@@ -26,21 +29,25 @@ public class OfferItemServiceImpl implements OfferItemService {
 
     private final OfferItemRepository offerItemRepository;
     private final OfferRepository     offerRepository;
+    private final UserRepository      userRepository;   // ✅ nécessaire pour résoudre l'user et son rôle
 
-    // ── ✅ Ajouter un item ────────────────────────────────
+    // ──────────────────────────────────────────────
+    // ADD ITEM — VENDOR propriétaire ou ✅ ADMIN
+    // ──────────────────────────────────────────────
 
     @Override
-    public OfferItemResponseDTO addItem(Long offerId, OfferItemRequestDTO dto, String vendorEmail) {
+    public OfferItemResponseDTO addItem(Long offerId, OfferItemRequestDTO dto, String userEmail) {
 
         Offer offer = findOfferOrThrow(offerId);
+        User  user  = findUserOrThrow(userEmail);
 
-        // Vérifier que c'est le bon vendor
-        checkVendorOwnership(offer, vendorEmail);
+        // ✅ Option A : VENDOR propriétaire OU ADMIN
+        checkAccessOrThrow(offer, user, "add items to");
 
-        // Vérifier que l'offre est modifiable
-        checkOfferModifiable(offer);
+        // ✅ ADMIN peut modifier même une offre EXPIRED/SOLD_OUT
+        if (user.getRole() != Role.ADMIN)
+            checkOfferModifiable(offer);
 
-        // Vérifier quantité > 0
         if (dto.getQuantity() <= 0)
             throw new IllegalArgumentException("Quantity must be greater than 0.");
 
@@ -51,18 +58,20 @@ public class OfferItemServiceImpl implements OfferItemService {
                 .build();
 
         OfferItem saved = offerItemRepository.save(item);
-        log.info("✅ Item '{}' added to offer #{}", saved.getName(), offerId);
+        log.info("✅ Item '{}' added to offer #{} by {} ({})",
+                saved.getName(), offerId, userEmail, user.getRole());
 
         return mapToDTO(saved);
     }
 
-    // ── ✅ Récupérer tous les items d'une offre ───────────
+    // ──────────────────────────────────────────────
+    // GET ITEMS BY OFFER — lecture publique
+    // ──────────────────────────────────────────────
 
     @Override
     @Transactional(readOnly = true)
     public List<OfferItemResponseDTO> getItemsByOffer(Long offerId) {
 
-        // Vérifier que l'offre existe
         if (!offerRepository.existsById(offerId))
             throw new ResourceNotFoundException("Offer not found with id: " + offerId);
 
@@ -72,21 +81,24 @@ public class OfferItemServiceImpl implements OfferItemService {
                 .collect(Collectors.toList());
     }
 
-    // ── ✅ Modifier un item ───────────────────────────────
+    // ──────────────────────────────────────────────
+    // UPDATE ITEM — VENDOR propriétaire ou ✅ ADMIN
+    // ──────────────────────────────────────────────
 
     @Override
-    public OfferItemResponseDTO updateItem(Long itemId, OfferItemRequestDTO dto, String vendorEmail) {
+    public OfferItemResponseDTO updateItem(Long itemId, OfferItemRequestDTO dto, String userEmail) {
 
-        OfferItem item = findItemOrThrow(itemId);
-        Offer offer    = item.getOffer();
+        OfferItem item  = findItemOrThrow(itemId);
+        Offer     offer = item.getOffer();
+        User      user  = findUserOrThrow(userEmail);
 
-        // Vérifier que c'est le bon vendor
-        checkVendorOwnership(offer, vendorEmail);
+        // ✅ Option A : VENDOR propriétaire OU ADMIN
+        checkAccessOrThrow(offer, user, "update items of");
 
-        // Vérifier que l'offre est modifiable
-        checkOfferModifiable(offer);
+        // ✅ ADMIN peut modifier même une offre EXPIRED/SOLD_OUT
+        if (user.getRole() != Role.ADMIN)
+            checkOfferModifiable(offer);
 
-        // Vérifier quantité > 0
         if (dto.getQuantity() <= 0)
             throw new IllegalArgumentException("Quantity must be greater than 0.");
 
@@ -96,30 +108,38 @@ public class OfferItemServiceImpl implements OfferItemService {
         item.setQuantity(dto.getQuantity());
 
         OfferItem saved = offerItemRepository.save(item);
-        log.info("✅ Item #{} updated in offer #{}", itemId, offer.getId());
+        log.info("✅ Item #{} updated in offer #{} by {} ({})",
+                itemId, offer.getId(), userEmail, user.getRole());
 
         return mapToDTO(saved);
     }
 
-    // ── ✅ Supprimer un item ──────────────────────────────
+    // ──────────────────────────────────────────────
+    // DELETE ITEM — VENDOR propriétaire ou ✅ ADMIN
+    // ──────────────────────────────────────────────
 
     @Override
-    public void deleteItem(Long itemId, String vendorEmail) {
+    public void deleteItem(Long itemId, String userEmail) {
 
-        OfferItem item = findItemOrThrow(itemId);
-        Offer offer    = item.getOffer();
+        OfferItem item  = findItemOrThrow(itemId);
+        Offer     offer = item.getOffer();
+        User      user  = findUserOrThrow(userEmail);
 
-        // Vérifier que c'est le bon vendor
-        checkVendorOwnership(offer, vendorEmail);
+        // ✅ Option A : VENDOR propriétaire OU ADMIN
+        checkAccessOrThrow(offer, user, "delete items from");
 
-        // Vérifier que l'offre est modifiable
-        checkOfferModifiable(offer);
+        // ✅ ADMIN peut supprimer même sur une offre EXPIRED/SOLD_OUT
+        if (user.getRole() != Role.ADMIN)
+            checkOfferModifiable(offer);
 
         offerItemRepository.delete(item);
-        log.info("🗑️ Item #{} deleted from offer #{}", itemId, offer.getId());
+        log.info("🗑️ Item #{} deleted from offer #{} by {} ({})",
+                itemId, offer.getId(), userEmail, user.getRole());
     }
 
-    // ── Helpers ───────────────────────────────────────────
+    // ──────────────────────────────────────────────
+    // HELPERS PRIVÉS
+    // ──────────────────────────────────────────────
 
     private Offer findOfferOrThrow(Long offerId) {
         return offerRepository.findById(offerId)
@@ -133,12 +153,32 @@ public class OfferItemServiceImpl implements OfferItemService {
                         "OfferItem not found with id: " + itemId));
     }
 
-    private void checkVendorOwnership(Offer offer, String vendorEmail) {
-        if (!offer.getVendor().getEmail().equals(vendorEmail))
-            throw new UnauthorizedRoleException(
-                    "You are not allowed to manage items of this offer.");
+    private User findUserOrThrow(String email) {
+        return userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "User not found with email: " + email));
     }
 
+    /**
+     * ✅ Option A — Vérifie que l'user est soit :
+     *   - le VENDOR propriétaire de l'offre
+     *   - un ADMIN (accès total)
+     */
+    private void checkAccessOrThrow(Offer offer, User user, String action) {
+        boolean isVendorOwner = user.getRole() == Role.VENDOR
+                && offer.getVendor().getEmail().equals(user.getEmail());
+        boolean isAdmin       = user.getRole() == Role.ADMIN;
+
+        if (!isVendorOwner && !isAdmin)
+            throw new UnauthorizedRoleException(
+                    "You are not allowed to " + action + " this offer. " +
+                            "Only the owner vendor or an admin can perform this action.");
+    }
+
+    /**
+     * Bloque la modification si l'offre est EXPIRED ou SOLD_OUT.
+     * Non appliqué aux admins (ils peuvent tout faire).
+     */
     private void checkOfferModifiable(Offer offer) {
         if (offer.getStatus() == OfferStatus.EXPIRED ||
                 offer.getStatus() == OfferStatus.SOLD_OUT)

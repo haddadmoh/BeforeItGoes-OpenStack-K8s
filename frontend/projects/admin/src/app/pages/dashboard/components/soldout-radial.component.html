@@ -1,0 +1,23 @@
+<div class="card h-100">
+  <div class="card-header">
+    <h5 class="mb-0">Sold Out Rate</h5>
+  </div>
+
+  <div class="card-body d-flex align-items-center justify-content-center">
+    @if (loading()) {
+      <div class="spinner-border text-primary" role="status" aria-label="Loading"></div>
+    } @else if (!data()) {
+      <p class="text-muted mb-0">No sold out rate available.</p>
+    } @else {
+      <apx-chart
+        [series]="series()"
+        [chart]="options().chart"
+        [labels]="options().labels"
+        [colors]="options().colors"
+        [plotOptions]="options().plotOptions"
+        [dataLabels]="options().dataLabels"
+        [stroke]="options().stroke"
+      />
+    }
+  </div>
+</div>

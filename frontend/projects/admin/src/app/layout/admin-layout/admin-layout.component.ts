@@ -7,10 +7,17 @@ import { AdminTemplateService } from '../../core/services/admin-template.service
 import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
 import { SidebarComponent } from '../sidebar/sidebar.component';
+import { ToastContainerComponent } from '../../shared/components/toast-container/toast-container.component';
 
 @Component({
   selector: 'app-admin-layout',
-  imports: [SidebarComponent, HeaderComponent, FooterComponent, RouterOutlet],
+  imports: [
+    SidebarComponent,
+    HeaderComponent,
+    FooterComponent,
+    ToastContainerComponent,
+    RouterOutlet,
+  ],
   templateUrl: './admin-layout.component.html',
   styleUrl: './admin-layout.component.scss',
 })
