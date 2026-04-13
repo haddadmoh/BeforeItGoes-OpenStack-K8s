@@ -136,11 +136,13 @@
 
     <!-- Action -->
     <div class="event-modal__footer">
-      <span *ngIf="isAuthenticated() && isAlreadyRegistered(selectedEvent.id)"
-            class="event-registered-badge">
-        <i class="fas fa-check-circle"></i> You're registered
-        <a routerLink="/my-registrations" (click)="closeModal()" class="ms-2">View</a>
-      </span>
+        <span *ngIf="isAuthenticated() && isAlreadyRegistered(selectedEvent.id)"
+              class="event-registered-badge">
+          <i class="fas fa-check-circle"></i>
+          {{ getParticipationStatus(selectedEvent.id) === 'ATTENDED' ? 'You attended this event' : "You're registered" }}
+          <a *ngIf="getParticipationStatus(selectedEvent.id) === 'REGISTERED'" 
+            routerLink="/my-registrations" (click)="closeModal()" class="ms-2">View</a>
+        </span>
 
       <button *ngIf="canRegister(selectedEvent) && !isAlreadyRegistered(selectedEvent.id)"
               class="theme-btn-1 btn btn-effect-1 event-modal__btn"

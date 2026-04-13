@@ -4,6 +4,14 @@ import { authGuard } from './core/guards/auth.guard';
 import { guestGuard } from './core/guards/guest.guard';
 
 export const routes: Routes = [
+  // ── Checkin — completely standalone, no layout, no header ──
+  {
+    path: 'checkin',
+    loadComponent: () =>
+      import('./pages/checkin/checkin.component').then(m => m.CheckinComponent),
+  },
+
+  // ── Main layout ──────────────────────────────────────────
   {
     path: '',
     loadComponent: () =>
@@ -58,10 +66,6 @@ export const routes: Routes = [
       {
         path: 'events',
         loadComponent: () => import('./pages/events/events.component').then(m => m.EventsComponent),
-      },
-      {
-        path: 'checkin',
-        loadComponent: () => import('./pages/checkin/checkin.component').then(m => m.CheckinComponent),
       },
       {
         path: 'my-registrations',

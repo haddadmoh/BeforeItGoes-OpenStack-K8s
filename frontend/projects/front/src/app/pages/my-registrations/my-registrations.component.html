@@ -89,7 +89,7 @@
             </div>
 
             <button *ngIf="canCancel(p)" class="reg-cancel-btn" type="button"
-                    [disabled]="isCancelling(p.id)" (click)="cancel(p)">
+                    [disabled]="isCancelling(p.id)" (click)="openCancelConfirm(p)">
               <span *ngIf="isCancelling(p.id)">Cancelling…</span>
               <span *ngIf="!isCancelling(p.id)"><i class="fas fa-times-circle"></i> Cancel</span>
             </button>
@@ -147,3 +147,30 @@
 
   </div>
 </section>
+
+<!-- ── Confirm Cancel Modal ── -->
+<div class="reg-confirm-backdrop" *ngIf="pendingCancelParticipation"
+     (click)="onConfirmCancel()">
+  <div class="reg-confirm-modal" (click)="$event.stopPropagation()">
+
+    <div class="reg-confirm-icon">
+      <i class="fas fa-exclamation-triangle"></i>
+    </div>
+
+    <h5>Cancel Registration</h5>
+    <p>{{ confirmMessage }}</p>
+    <p class="reg-confirm-sub">You can re-register later if spots are available.</p>
+
+    <div class="reg-confirm-actions">
+      <button type="button" class="reg-confirm-btn reg-confirm-btn--secondary"
+              (click)="onConfirmCancel()">
+        Keep Registration
+      </button>
+      <button type="button" class="reg-confirm-btn reg-confirm-btn--danger"
+              (click)="onConfirm()">
+        Yes, Cancel
+      </button>
+    </div>
+
+  </div>
+</div>

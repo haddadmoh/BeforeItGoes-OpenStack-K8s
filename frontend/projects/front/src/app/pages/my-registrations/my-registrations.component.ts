@@ -31,7 +31,11 @@ export class MyRegistrationsComponent implements OnInit {
 
   private async generateQrCodes(participations: FrontParticipation[]): Promise<void> {
     for (const p of participations) {
-      if (p.status === 'REGISTERED' && p.qrToken && !this.qrImages.has(p.id)) {
+      if (p.status === 'REGISTERED' && 
+          p.event.status !== 'CANCELLED' && 
+          p.event.status !== 'FINISHED' && 
+          p.qrToken && 
+          !this.qrImages.has(p.id)) {
         const url = `http://${this.LOCAL_IP}:${this.FRONT_PORT}/checkin?token=${p.qrToken}`;
         try {
           const dataUrl = await QRCode.toDataURL(url, {
@@ -131,10 +135,30 @@ export class MyRegistrationsComponent implements OnInit {
     this.currentPage = page;
   }
 
-  // ── Cancel ────────────────────────────────────────────
-  cancel(p: FrontParticipation): void {
-    if (!confirm(`Cancel your registration for "${p.event.title}"?`)) return;
+  // ── Confirm modal ─────────────────────────────────────────
+  confirmMessage = '';
+  pendingCancelParticipation: FrontParticipation | null = null;
 
+  openCancelConfirm(p: FrontParticipation): void {
+    this.pendingCancelParticipation = p;
+    this.confirmMessage = `Cancel your registration for "${p.event.title}"?`;
+  }
+
+  onConfirm(): void {
+    if (!this.pendingCancelParticipation) return;
+    const p = this.pendingCancelParticipation;
+    this.pendingCancelParticipation = null;
+    this.confirmMessage = '';
+    this.doCancel(p);
+  }
+
+  onConfirmCancel(): void {
+    this.pendingCancelParticipation = null;
+    this.confirmMessage = '';
+  }
+
+  // ── Cancel ────────────────────────────────────────────
+  doCancel(p: FrontParticipation): void {
     this.cancellingIds.add(p.id);
     this.successMessage = '';
     this.errorMessage   = '';

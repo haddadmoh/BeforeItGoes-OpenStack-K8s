@@ -161,18 +161,6 @@ $green: #76b82a;
   &:disabled { opacity: 0.5; cursor: not-allowed; }
 }
 
-.reg-card__meta {
-  list-style: none; padding: 0; margin: 0;
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px;
-
-  li {
-    display: flex; align-items: center; gap: 8px;
-    font-size: 0.83rem; color: #666;
-    i { color: $green; width: 14px; flex-shrink: 0; }
-  }
-}
-
-// ── Card content layout ───────────────────────────────────
 .reg-card__content {
   display: flex;
   align-items: flex-start;
@@ -195,6 +183,17 @@ $green: #76b82a;
   overflow: hidden;
 }
 
+.reg-card__meta {
+  list-style: none; padding: 0; margin: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px;
+
+  li {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 0.83rem; color: #666;
+    i { color: $green; width: 14px; flex-shrink: 0; }
+  }
+}
+
 // ── QR Code ───────────────────────────────────────────────
 .reg-qr {
   display: flex;
@@ -204,8 +203,7 @@ $green: #76b82a;
   flex-shrink: 0;
 
   &__img {
-    width: 120px;
-    height: 120px;
+    width: 120px; height: 120px;
     border-radius: 10px;
     border: 3px solid #eaf3d8;
     padding: 5px;
@@ -214,15 +212,14 @@ $green: #76b82a;
   }
 
   &__label {
-    font-size: 0.72rem;
-    color: #888;
-    display: flex;
-    align-items: center;
-    gap: 4px;
+    font-size: 0.72rem; color: #888;
+    display: flex; align-items: center; gap: 4px;
     text-align: center;
     i { color: $green; }
   }
 }
+
+// ── Pagination ────────────────────────────────────────────
 .reg-pagination {
   display: flex;
   align-items: center;
@@ -240,13 +237,76 @@ $green: #76b82a;
   cursor: pointer; font-size: 0.88rem; color: #555;
   transition: border-color 0.15s, background 0.15s, color 0.15s;
 
-  &:hover:not(:disabled):not(.active) {
-    border-color: $green; color: $green;
-  }
-
-  &.active {
-    background: $green; border-color: $green; color: #fff; font-weight: 700;
-  }
-
+  &:hover:not(:disabled):not(.active) { border-color: $green; color: $green; }
+  &.active { background: $green; border-color: $green; color: #fff; font-weight: 700; }
   &:disabled { opacity: 0.4; cursor: not-allowed; }
+}
+
+// ── Confirm Modal ─────────────────────────────────────────
+.reg-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 1050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: fadeIn 0.15s ease;
+}
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.reg-confirm-modal {
+  background: #fff;
+  border-radius: 18px;
+  padding: 32px 28px;
+  max-width: 400px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+  animation: slideUp 0.2s ease;
+
+  h5 { font-size: 1.2rem; font-weight: 700; color: #1a1a1a; margin: 16px 0 8px; }
+  p  { font-size: 0.92rem; color: #555; margin: 0; }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(20px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+.reg-confirm-icon {
+  width: 60px; height: 60px;
+  border-radius: 50%;
+  background: #fff3cd;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto;
+  i { font-size: 1.6rem; color: #856404; }
+}
+
+.reg-confirm-sub {
+  font-size: 0.82rem !important;
+  color: #aaa !important;
+  margin-top: 6px !important;
+}
+
+.reg-confirm-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 24px;
+  justify-content: center;
+}
+
+.reg-confirm-btn {
+  border-radius: 10px;
+  padding: 10px 20px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: opacity 0.15s;
+  &:hover { opacity: 0.85; }
+  &--secondary { background: #f0f0f0; color: #555; }
+  &--danger    { background: #dc3545; color: #fff; }
 }

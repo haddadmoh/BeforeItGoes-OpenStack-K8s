@@ -53,6 +53,9 @@ export class EventsComponent implements OnInit {
   registeringIds     = new Set<number>();
   registeredEventIds = new Set<number>();
 
+  // Track participation status per event id
+  participationStatusMap = new Map<number, string>();
+
   // ── View ──────────────────────────────────────────────
   view: 'calendar' | 'map' = 'calendar';
 
@@ -130,14 +133,21 @@ export class EventsComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (participations) => {
-          this.registeredEventIds = new Set(
-            participations
-              .filter(p => p.status === 'REGISTERED')
-              .map(p => p.event.id)
-          );
+          this.registeredEventIds = new Set<number>();
+          this.participationStatusMap = new Map<number, string>();
+          participations
+            .filter(p => p.status === 'REGISTERED' || p.status === 'ATTENDED')
+            .forEach(p => {
+              this.registeredEventIds.add(p.event.id);
+              this.participationStatusMap.set(p.event.id, p.status);
+            });
         },
         error: () => {},
       });
+  }
+
+  getParticipationStatus(eventId: number): string {
+  return this.participationStatusMap.get(eventId) ?? 'REGISTERED';
   }
 
   // ── Weather ───────────────────────────────────────────
@@ -247,14 +257,14 @@ export class EventsComponent implements OnInit {
   }
 
   // ── Register ──────────────────────────────────────────
-  register(event: FrontEvent): void {
-    if (!this.authService.getToken()) {
-      this.closeModal();
-      this.router.navigate(['/sign-in']);
-      return;
-    }
-    if (event.status === 'FULL') return;
-    if (this.isAlreadyRegistered(event.id)) return;
+    register(event: FrontEvent): void {
+      if (!this.authService.getToken()) {
+        this.closeModal();
+        this.router.navigate(['/sign-in']);
+        return;
+      }
+      if (event.status === 'FULL') return;
+      if (this.isAlreadyRegistered(event.id)) return; // already covers both REGISTERED and ATTENDED
 
     this.registeringIds.add(event.id);
     this.successMessage = '';
