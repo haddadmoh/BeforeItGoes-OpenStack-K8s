@@ -60,6 +60,10 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/events/events.component').then(m => m.EventsComponent),
       },
       {
+        path: 'checkin',
+        loadComponent: () => import('./pages/checkin/checkin.component').then(m => m.CheckinComponent),
+      },
+      {
         path: 'my-registrations',
         canActivate: [authGuard],
         loadComponent: () => import('./pages/my-registrations/my-registrations.component').then(m => m.MyRegistrationsComponent),

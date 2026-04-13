@@ -10,12 +10,12 @@ import com.beforeitgoes.backend.Repositories.Events.EventRepository;
 import com.beforeitgoes.backend.Repositories.UserRepository;
 import com.beforeitgoes.backend.Services.Events.IEventParticipationServices;
 import lombok.AllArgsConstructor;
-import lombok.NonNull;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @AllArgsConstructor
@@ -27,50 +27,66 @@ public class EventParticipationServicesImpl implements IEventParticipationServic
 
     @Override
     public EventParticipation ajouterParticipation(long eventId, String username) {
+
         User user = userRepository.findByEmailIgnoreCase(username)
                 .orElseThrow(() -> new RuntimeException("User not found: " + username));
 
         Event event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new RuntimeException("Event not found: " + eventId));
 
-        // Check if a participation already exists for this user+event
         Optional<EventParticipation> existing =
                 eventParticipationRepository.findByUserIdAndEventId(user.getId(), eventId);
 
+        // CASE 1: Participation already exists
         if (existing.isPresent()) {
             EventParticipation p = existing.get();
+
+            // Reactivate if cancelled
             if (p.getStatus() == ParticipationStatus.CANCELLED) {
-                // Reactivate the cancelled participation instead of inserting a new row
+
+                decrementAvailableSpots(event);
+
                 p.setStatus(ParticipationStatus.REGISTERED);
                 p.setCancelledAt(null);
-                p.setRegisteredAt(LocalDateTime.now());
-                return getEventParticipation(event, p);
+                p.setRegisteredAt(LocalDateTime.now());           // add this
+                p.setQrToken(UUID.randomUUID().toString());        // add this
+                p.setQrUsed(false);                               // add this
+
+                return eventParticipationRepository.save(p);
             }
-            // Already REGISTERED — just return existing, no error
+
+            // Already registered → just return
             return p;
         }
+
+        // CASE 2: New participation
+        decrementAvailableSpots(event);
 
         EventParticipation participation = EventParticipation.builder()
                 .user(user)
                 .event(event)
                 .build();
 
-        return getEventParticipation(event, participation);
+        return eventParticipationRepository.save(participation);
     }
 
-    @NonNull
-    private EventParticipation getEventParticipation(Event event, EventParticipation participation) {
-        EventParticipation saved = eventParticipationRepository.save(participation);
+    private void decrementAvailableSpots(Event event) {
 
-        if (event.getAvailableSpots() != null) {
-            event.setAvailableSpots(event.getAvailableSpots() - 1);
-            if (event.getAvailableSpots() == 0) {
-                event.setStatus(EventStatus.FULL);
-            }
-            eventRepository.save(event);
+        if (event.getAvailableSpots() == null) {
+            return;
         }
 
-        return saved;
+        if (event.getAvailableSpots() <= 0) {
+            throw new RuntimeException("No spots available for this event");
+        }
+
+        event.setAvailableSpots(event.getAvailableSpots() - 1);
+
+        if (event.getAvailableSpots() == 0) {
+            event.setStatus(EventStatus.FULL);
+        }
+
+        eventRepository.save(event);
     }
 
     @Override

@@ -95,15 +95,29 @@
             </button>
           </div>
 
-          <ul class="reg-card__meta">
-            <li><i class="fas fa-map-marker-alt"></i> {{ p.event.locationLabel || p.event.location }}</li>
-            <li><i class="fas fa-calendar-alt"></i> {{ p.event.startDate | date:'d MMM y, HH:mm' }}</li>
-            <li><i class="fas fa-clock"></i> Ends {{ p.event.endDate | date:'d MMM y, HH:mm' }}</li>
-            <li><i class="fas fa-check-circle"></i> Registered {{ p.registeredAt | date:'d MMM y, HH:mm' }}</li>
-            <li *ngIf="p.cancelledAt">
-              <i class="fas fa-ban"></i> Cancelled {{ p.cancelledAt | date:'d MMM y, HH:mm' }}
-            </li>
-          </ul>
+          <div class="reg-card__content">
+            <!-- Left: QR code for REGISTERED -->
+            <div *ngIf="p.status === 'REGISTERED' && getQrImage(p.id)" class="reg-qr">
+              <img [src]="getQrImage(p.id)!" alt="QR Code" class="reg-qr__img" />
+              <div class="reg-qr__label">
+                <i class="fas fa-qrcode"></i> Show at entrance
+              </div>
+            </div>
+
+            <!-- Right: meta info -->
+            <div class="reg-card__details">
+              <p *ngIf="p.event.description" class="reg-card__desc">{{ p.event.description }}</p>
+              <ul class="reg-card__meta">
+                <li><i class="fas fa-map-marker-alt"></i> {{ p.event.locationLabel || p.event.location }}</li>
+                <li><i class="fas fa-calendar-alt"></i> {{ p.event.startDate | date:'d MMM y, HH:mm' }}</li>
+                <li><i class="fas fa-clock"></i> Ends {{ p.event.endDate | date:'d MMM y, HH:mm' }}</li>
+                <li><i class="fas fa-check-circle"></i> Registered {{ p.registeredAt | date:'d MMM y, HH:mm' }}</li>
+                <li *ngIf="p.cancelledAt">
+                  <i class="fas fa-ban"></i> Cancelled {{ p.cancelledAt | date:'d MMM y, HH:mm' }}
+                </li>
+              </ul>
+            </div>
+          </div>
         </div>
       </div>
     </div>

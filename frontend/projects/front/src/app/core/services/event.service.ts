@@ -30,6 +30,7 @@ export interface FrontParticipation {
   status: ParticipationStatus;
   registeredAt: string;
   cancelledAt: string | null;
+  qrToken: string;
   event: FrontEvent;
 }
 

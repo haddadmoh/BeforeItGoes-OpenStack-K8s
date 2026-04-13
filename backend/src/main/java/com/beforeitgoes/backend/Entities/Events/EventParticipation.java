@@ -32,6 +32,14 @@ public class EventParticipation {
 
     private LocalDateTime cancelledAt;
 
+    // ── QR Code fields ─────────────────────────────────────
+    @Column(unique = true)
+    private String qrToken;
+
+    @Builder.Default
+    private Boolean qrUsed = false;
+
+
     // ─── Relationships ─────────────────────────────────────
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -50,5 +58,7 @@ public class EventParticipation {
     protected void onCreate() {
         this.registeredAt = LocalDateTime.now();
         this.status = ParticipationStatus.REGISTERED;
+        this.qrToken = java.util.UUID.randomUUID().toString();
+        this.qrUsed = false;
     }
 }

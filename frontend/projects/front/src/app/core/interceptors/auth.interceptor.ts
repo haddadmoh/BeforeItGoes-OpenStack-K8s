@@ -11,7 +11,10 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const token = authService.getToken();
 
   // Don't add auth header to external API calls
-  const isExternal = req.url.startsWith('http') && !req.url.includes('localhost');
+ const isExternal = req.url.startsWith('http') && 
+                   !req.url.includes('localhost') && 
+                   !req.url.includes('192.168.1.2');
+
 
   const request = token && !isExternal
     ? req.clone({

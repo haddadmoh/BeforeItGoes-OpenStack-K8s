@@ -4,6 +4,7 @@ import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import * as QRCode from 'qrcode';
 
 import {
   EventCategory, EventService, FrontParticipation, ParticipationStatus,
@@ -18,6 +19,35 @@ import {
 export class MyRegistrationsComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly eventSvc   = inject(EventService);
+
+  // ── QR Code ───────────────────────────────────────────
+  // Map of participationId → base64 QR image
+  qrImages = new Map<number, string>();
+  // Your PC's local IP for LAN access from phone
+  // private readonly LOCAL_IP = '192.168.1.2';
+
+  private readonly LOCAL_IP = 'localhost';
+  private readonly FRONT_PORT = '4200';
+
+  private async generateQrCodes(participations: FrontParticipation[]): Promise<void> {
+    for (const p of participations) {
+      if (p.status === 'REGISTERED' && p.qrToken && !this.qrImages.has(p.id)) {
+        const url = `http://${this.LOCAL_IP}:${this.FRONT_PORT}/checkin?token=${p.qrToken}`;
+        try {
+          const dataUrl = await QRCode.toDataURL(url, {
+            width: 200,
+            margin: 2,
+            color: { dark: '#1a1a1a', light: '#ffffff' },
+          });
+          this.qrImages.set(p.id, dataUrl);
+        } catch { /* silent */ }
+      }
+    }
+  }
+
+  getQrImage(id: number): string | null {
+    return this.qrImages.get(id) ?? null;
+  }
 
   // ── Data ──────────────────────────────────────────────
   allParticipations: FrontParticipation[] = [];
@@ -67,6 +97,7 @@ export class MyRegistrationsComponent implements OnInit {
           );
           this.applyFilters();
           this.isLoading = false;
+          this.generateQrCodes(data);
         },
         error: (err) => {
           this.errorMessage = this.extractError(err, 'Failed to load your registrations.');

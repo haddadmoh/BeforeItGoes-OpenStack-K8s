@@ -85,6 +85,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/EventStats/getStats").permitAll()
                         // ── Weather public ──
                         .requestMatchers(HttpMethod.GET, "/weather/forecast").permitAll()
+                        // ── Check in public ──
+                        .requestMatchers(HttpMethod.GET, "/checkin").permitAll()
 
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/users/me/**").authenticated()
@@ -125,7 +127,9 @@ public class SecurityConfig {
                 "http://localhost:4200",
                 "http://127.0.0.1:4200",
                 "http://localhost:4201",
-                "http://127.0.0.1:4201"
+                "http://127.0.0.1:4201",
+                "http://192.168.1.2:4200",   // add this
+                "http://192.168.1.2:4201"    // add this
         ));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "Origin"));

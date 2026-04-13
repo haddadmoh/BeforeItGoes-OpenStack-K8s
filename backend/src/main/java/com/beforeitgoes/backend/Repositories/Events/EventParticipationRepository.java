@@ -19,4 +19,7 @@ public interface EventParticipationRepository extends JpaRepository<EventPartici
 
     // Check if a user is already registered to an event
     Optional<EventParticipation> findByUserIdAndEventId(Long userId, Long eventId);
+
+    // Check if a user is already registered to an event
+    Optional<EventParticipation> findByQrToken(String qrToken);
 }
