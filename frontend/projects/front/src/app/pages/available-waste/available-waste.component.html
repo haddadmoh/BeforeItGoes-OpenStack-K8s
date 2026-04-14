@@ -1,120 +1,135 @@
-<section class="recyclage-page">
-  <div class="container">
-    <div class="recyclage-box">
-
-      <!-- HEADER -->
-      <div class="page-header">
+<div class="available-page">
+  <div class="available-shell">
+    <aside class="available-left">
+      <div class="brand-block">
+        <div class="brand-icon">B</div>
         <div>
-          <span class="section-badge">Recycling Partner</span>
-          <h1>Available Waste Lots</h1>
-          <p>Browse declared waste lots and claim the ones you want to handle.</p>
+          <h3>BeforeItGoes</h3>
+          <p>Partner claiming workspace</p>
         </div>
+      </div>
 
-        <div class="header-actions">
-          <a routerLink="/recyclage/dechets-assignes" class="action-link">
-            Voir mes déchets
-          </a>
+      <span class="eyebrow">RECYCLING PARTNER</span>
 
-          <button class="refresh-btn" type="button" (click)="loadAvailableWasteLots()">
+      <h1>
+        Parcourez les
+        lots disponibles
+        et prenez en charge
+        ceux à recycler.
+      </h1>
+
+      <p class="left-description">
+        Cette page permet au partenaire de recyclage de consulter les lots déclarés
+        par les vendeurs, d’évaluer leur intérêt et de les prendre en charge
+        pour démarrer le cycle de collecte et de traitement.
+      </p>
+
+      <div class="info-card">
+        <h4>Self-selection</h4>
+        <p>
+          Le partenaire choisit lui-même les déchets à traiter selon ses capacités
+          et sa disponibilité.
+        </p>
+      </div>
+
+      <div class="info-card">
+        <h4>Début du workflow</h4>
+        <p>
+          Une fois pris en charge, le lot passe en collection planifiée et entre
+          dans le flux de traitement complet.
+        </p>
+      </div>
+    </aside>
+
+    <main class="available-right">
+      <div class="page-head">
+        <span class="mini-badge">BEFOREITGOES PARTNER SPACE</span>
+        <h2>Available Waste Lots</h2>
+        <p>Consultez les déchets disponibles et claim les lots que vous souhaitez gérer.</p>
+
+        <div class="head-actions">
+          <a routerLink="/recyclage/dechets-assignes" class="secondary-btn">Déchets assignés</a>
+          <button type="button" class="primary-btn" (click)="loadAvailableWasteLots()">
             Refresh
           </button>
         </div>
       </div>
 
-      <!-- STATES -->
       <div *ngIf="loading" class="state-box">
-        Loading available waste lots...
+        Chargement des déchets disponibles...
       </div>
 
       <div *ngIf="errorMessage && !loading" class="state-box error">
         {{ errorMessage }}
       </div>
 
-      <div *ngIf="successMessage && !loading" class="state-box success">
+      <div *ngIf="successMessage" class="state-box success">
         {{ successMessage }}
       </div>
 
-      <div *ngIf="!loading && !errorMessage && wasteLots.length === 0" class="state-box empty">
-        No available waste lots found.
+      <div *ngIf="!loading && !errorMessage && wasteLots.length === 0" class="empty-state">
+        <h3>Aucun lot disponible</h3>
+        <p>Il n’y a actuellement aucun déchet disponible à prendre en charge.</p>
       </div>
 
-      <!-- TABLE -->
-      <div *ngIf="!loading && wasteLots.length > 0" class="table-wrap">
-        <table class="available-table">
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Type</th>
-              <th>Quantity</th>
-              <th>Description</th>
-              <th>Vendor</th>
-              <th>Status</th>
-              <th>Created At</th>
-              <th>Action</th>
-            </tr>
-          </thead>
+      <div *ngIf="!loading && !errorMessage && wasteLots.length > 0" class="table-card">
+        <div class="section-bar"></div>
 
-          <tbody>
-            <tr *ngFor="let lot of wasteLots">
-              <td>#{{ lot.id }}</td>
+        <div class="table-wrapper">
+          <table class="waste-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Type</th>
+                <th>Quantité</th>
+                <th>Description</th>
+                <th>Vendor</th>
+                <th>Statut</th>
+                <th>Créé le</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
 
-              <td>{{ lot.wasteType }}</td>
+            <tbody>
+              <tr *ngFor="let lot of wasteLots">
+                <td>#{{ lot.id }}</td>
+                <td>{{ lot.wasteType }}</td>
+                <td>{{ lot.quantity }} kg</td>
+                <td class="description-cell">{{ lot.description || '-' }}</td>
+                <td>
+                  <div class="vendor-block">
+                    <strong>{{ lot.vendor?.fullName || 'Vendor' }}</strong>
+                    <span>{{ lot.vendor?.email || '-' }}</span>
+                  </div>
+                </td>
+                <td>
+                  <span class="status-badge available">Disponible</span>
+                </td>
+                <td>{{ lot.createdAt ? (lot.createdAt | date:'short') : '-' }}</td>
+                <td>
+                  <div class="table-actions">
+                    <a
+                      *ngIf="lot.id"
+                      [routerLink]="['/recyclage/messages', lot.id]"
+                      class="action-btn secondary"
+                    >
+                      Messages
+                    </a>
 
-              <td>{{ lot.quantity }}</td>
-
-              <td>{{ lot.description || '-' }}</td>
-
-              <td>
-                <div class="person-cell">
-                  <span class="person-name">
-                    {{ lot.vendor?.fullName || 'Unknown Vendor' }}
-                  </span>
-                  <span class="person-sub">
-                    {{ lot.vendor?.email || '-' }}
-                  </span>
-                </div>
-              </td>
-
-              <td>
-                <span [class]="getStatusClass(lot.status)">
-                  {{ getStatusLabel(lot.status) }}
-                </span>
-              </td>
-
-              <td>
-                {{ lot.createdAt ? (lot.createdAt | date:'short') : '-' }}
-              </td>
-
-              <!-- ACTIONS -->
-              <td>
-                <div class="action-group">
-
-                  <!-- Messages -->
-                  <a
-                    class="action-link message"
-                    [routerLink]="['/recyclage/messages', lot.id]"
-                  >
-                    Messages
-                  </a>
-
-                  <!-- Claim -->
-                  <button
-                    class="action-btn claim"
-                    type="button"
-                    (click)="claimWasteLot(lot.id)"
-                    [disabled]="claimingLotId === lot.id"
-                  >
-                    {{ claimingLotId === lot.id ? 'Claiming...' : 'Claim' }}
-                  </button>
-
-                </div>
-              </td>
-
-            </tr>
-          </tbody>
-        </table>
+                    <button
+                      type="button"
+                      class="action-btn primary"
+                      (click)="claimWasteLot(lot.id)"
+                    >
+                      Claim
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
-
-    </div>
+    </main>
   </div>
-</section>
+</div>

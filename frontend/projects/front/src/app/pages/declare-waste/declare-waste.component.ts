@@ -1,98 +1,83 @@
-import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { Component, OnInit } from '@angular/core';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterModule } from '@angular/router';
 import { RecyclageService } from '../../core/services/recyclage.service';
-import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-declare-waste',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, RouterModule],
   templateUrl: './declare-waste.component.html',
-  styleUrls: ['./declare-waste.component.css'],
+  styleUrls: ['./declare-waste.component.scss']
 })
 export class DeclareWasteComponent implements OnInit {
-  loading = false;
-  successMessage = '';
-  errorMessage = '';
+  wasteForm!: FormGroup;
 
-  form!: any;
+  submitting = false;
+  errorMessage = '';
+  successMessage = '';
 
   constructor(
     private fb: FormBuilder,
     private recyclageService: RecyclageService,
-      private router: Router  
-
-
+    private router: Router
   ) {}
 
   ngOnInit(): void {
-    this.form = this.fb.group({
+    this.wasteForm = this.fb.group({
       wasteType: ['ORGANIC_FOOD', Validators.required],
       quantity: [null, [Validators.required, Validators.min(1)]],
-      description: ['', [Validators.required, Validators.minLength(3)]],
       rejectionReason: [''],
+      description: ['', Validators.required]
     });
   }
 
-
-  
-  submit(): void {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
+  submitWaste(): void {
+    if (this.wasteForm.invalid) {
+      this.wasteForm.markAllAsTouched();
       return;
     }
 
-    this.loading = true;
-    this.successMessage = '';
+    this.submitting = true;
     this.errorMessage = '';
+    this.successMessage = '';
 
     const payload = {
-      wasteType: this.form.value.wasteType!,
-      quantity: Number(this.form.value.quantity),
-      description: this.form.value.description || '',
-      rejectionReason: this.form.value.rejectionReason || '',
+      wasteType: this.wasteForm.value.wasteType,
+      quantity: Number(this.wasteForm.value.quantity),
+      rejectionReason: this.wasteForm.value.rejectionReason || '',
+      description: this.wasteForm.value.description || ''
     };
 
     this.recyclageService.createWasteLot(payload as any).subscribe({
-next: () => {
-  this.loading = false;
+      next: () => {
+        this.successMessage = 'Déchet déclaré avec succès.';
+        this.submitting = false;
+        this.wasteForm.reset({
+          wasteType: 'ORGANIC_FOOD',
+          quantity: null,
+          rejectionReason: '',
+          description: ''
+        });
 
-  // petit message rapide (optionnel)
-  this.successMessage = 'Déchet déclaré avec succès.';
-
-  // reset form
-  this.form.reset({
-    wasteType: 'ORGANIC_FOOD',
-    quantity: null,
-    description: '',
-    rejectionReason: '',
-  });
-
-  //REDIRECTION
-  setTimeout(() => {
-    this.router.navigate(['/recyclage/mes-dechets']);
-  }, 800);
-},
-      error: (error) => {
-        console.error(error);
-        this.errorMessage =
-          error?.error?.message || 'Erreur lors de la déclaration du déchet.';
-        this.loading = false;
+        setTimeout(() => {
+          this.router.navigate(['/recyclage/mes-dechets']);
+        }, 1000);
       },
+      error: (error) => {
+        console.error('Declare waste error:', error);
+        this.errorMessage =
+          error?.error?.message ||
+          error?.error?.error ||
+          'Erreur lors de la déclaration du déchet.';
+        this.submitting = false;
+      }
     });
   }
 
-  get wasteType() {
-    return this.form.get('wasteType');
-  }
-
-  get quantity() {
-    return this.form.get('quantity');
-  }
-
-  get description() {
-    return this.form.get('description');
+  isInvalid(controlName: string): boolean {
+    const control = this.wasteForm.get(controlName);
+    return !!control && control.invalid && (control.dirty || control.touched);
   }
 }

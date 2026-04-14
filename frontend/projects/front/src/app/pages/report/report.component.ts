@@ -1,86 +1,110 @@
-import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Component, OnInit } from '@angular/core';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { RecyclageService } from '../../core/services/recyclage.service';
-import { QRCodeComponent } from 'angularx-qrcode';
+import { DeliverWasteLotRequest, WasteLotReport } from '../../core/models/waste-lot.model';
 
 @Component({
   selector: 'app-report',
   standalone: true,
-  imports: [CommonModule, RouterModule, QRCodeComponent],
+  imports: [CommonModule, ReactiveFormsModule, RouterModule],
   templateUrl: './report.component.html',
-  styleUrls: ['./report.component.scss'],
+  styleUrls: ['./report.component.scss']
 })
 export class ReportComponent implements OnInit {
   wasteLotId!: number;
-  report: any = null;
+  report: WasteLotReport | null = null;
 
   loading = false;
+  delivering = false;
   errorMessage = '';
-  qrValue = '';
+  successMessage = '';
+
+  deliverForm!: FormGroup;
 
   constructor(
     private route: ActivatedRoute,
+    private fb: FormBuilder,
     private recyclageService: RecyclageService
   ) {}
 
-  ngOnInit(): void {
-    const id = this.route.snapshot.paramMap.get('wasteLotId');
+ ngOnInit(): void {
+  const id = this.route.snapshot.paramMap.get('id');
 
-    if (!id) {
-      this.errorMessage = 'Identifiant du lot introuvable.';
-      return;
-    }
-
-    this.wasteLotId = Number(id);
-
-    this.qrValue = `${window.location.origin}/recyclage/report/${this.wasteLotId}`;
-
-    this.loadReport();
+  if (!id) {
+    this.errorMessage = 'No waste lot selected. Please open this report from a specific waste lot.';
+    return;
   }
 
+  this.wasteLotId = Number(id);
+
+  this.deliverForm = this.fb.group({
+    deliveryDestination: ['', Validators.required]
+  });
+
+  this.loadReport();
+}
+
   loadReport(): void {
+    if (!this.wasteLotId) return;
+
     this.loading = true;
     this.errorMessage = '';
 
     this.recyclageService.getWasteLotReport(this.wasteLotId).subscribe({
-      next: (data) => {
-        this.report = data;
+      next: (res) => {
+        this.report = res;
         this.loading = false;
+
+        if (res?.deliveryDestination) {
+          this.deliverForm.patchValue({
+            deliveryDestination: res.deliveryDestination
+          });
+        }
       },
-      error: (error) => {
-        console.error('Report load error:', error);
-        this.errorMessage =
-          error?.error?.message ||
-          error?.error?.error ||
-          `Erreur ${error?.status || ''} lors du chargement du rapport.`;
+      error: (err) => {
+        this.errorMessage = err?.error?.message || 'Failed to load report.';
         this.loading = false;
-      },
+      }
     });
   }
 
-  getStatusLabel(status?: string): string {
-    switch (status) {
-      case 'RECYCLED':
-        return 'Recycled';
-      case 'DELIVERED':
-        return 'Delivered';
-      case 'PROCESSING':
-        return 'Processing';
-      case 'COLLECTED':
-        return 'Collected';
-      case 'COLLECTION_PLANNED':
-        return 'Collection Planned';
-      case 'DECLARED':
-        return 'Declared';
-      case 'CANCELLED':
-        return 'Cancelled';
-      default:
-        return status || '-';
+  deliverWasteLot(): void {
+    if (this.deliverForm.invalid || !this.wasteLotId) {
+      this.deliverForm.markAllAsTouched();
+      return;
     }
+
+    this.delivering = true;
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    const payload: DeliverWasteLotRequest = {
+      deliveryDestination: this.deliverForm.value.deliveryDestination
+    };
+
+    this.recyclageService.deliverWasteLot(this.wasteLotId, payload).subscribe({
+      next: () => {
+        this.successMessage = 'Waste lot delivered successfully.';
+        this.delivering = false;
+        this.loadReport();
+      },
+      error: (err) => {
+        this.errorMessage = err?.error?.message || 'Failed to deliver waste lot.';
+        this.delivering = false;
+      }
+    });
   }
 
-  canShowQr(): boolean {
-    return this.report?.finalStatus === 'RECYCLED' || this.report?.finalStatus === 'DELIVERED';
+  getDifference(): number {
+    const estimated = this.report?.estimatedOutputQuantity ?? 0;
+    const actual = this.report?.actualOutputQuantity ?? 0;
+    return +(actual - estimated).toFixed(2);
+  }
+
+  isInvalid(controlName: string): boolean {
+    const control = this.deliverForm.get(controlName);
+    return !!control && control.invalid && (control.dirty || control.touched);
   }
 }

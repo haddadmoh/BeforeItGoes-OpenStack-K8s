@@ -1,99 +1,166 @@
 <div class="assigned-page">
-  <div class="assigned-card">
-    <div class="assigned-header">
-      <h1>Déchets assignés</h1>
-      <p>
-        Consultez ici les lots affectés au partenaire de recyclage, avec leur état
-        actuel et les actions à entreprendre.
-      </p>
-    </div>
-
-    <div class="top-actions">
-      <a routerLink="/recyclage/collectes" class="action-btn primary">
-        Gérer les collectes
-      </a>
-      <a routerLink="/recyclage/traitement" class="action-btn secondary">
-        Voir le traitement
-      </a>
-    </div>
-
-    <div *ngIf="loading" class="info-box">
-      Chargement des déchets assignés...
-    </div>
-
-    <div *ngIf="errorMessage && !loading" class="message error">
-      {{ errorMessage }}
-    </div>
-
-    <div *ngIf="!loading && !errorMessage && filteredWasteLots.length === 0" class="empty-state">
-      <h3>Aucun déchet assigné</h3>
-      <p>Aucun lot n’est actuellement affecté à ce partenaire.</p>
-    </div>
-
-    <div *ngIf="!loading && !errorMessage && filteredWasteLots.length > 0" class="assigned-list">
-      <div class="assigned-item" *ngFor="let lot of filteredWasteLots">
-        <div class="assigned-item-top">
-          <div>
-            <h3>Lot #{{ lot.id }}</h3>
-            <p class="lot-meta">
-              {{ lot.wasteType }} · {{ lot.quantity }} unité(s)
-            </p>
-          </div>
-
-          <span [class]="getStatusClass(lot.status)">
-            {{ lot.status }}
-          </span>
+  <div class="assigned-shell">
+    <aside class="assigned-left">
+      <div class="brand-block">
+        <div class="brand-icon">B</div>
+        <div>
+          <h3>BeforeItGoes</h3>
+          <p>Partner execution workspace</p>
         </div>
-
-        <div class="assigned-details">
-          <div class="detail-box">
-            <span class="detail-label">Description</span>
-            <p>{{ lot.description || '-' }}</p>
-          </div>
-
-          <div class="detail-box">
-            <span class="detail-label">Raison du rejet</span>
-            <p>{{ lot.rejectionReason || '-' }}</p>
-          </div>
-
-          <div class="detail-box">
-            <span class="detail-label">Date de création</span>
-            <p>{{ lot.createdAt ? (lot.createdAt | date:'short') : '-' }}</p>
-          </div>
-
-          <div class="detail-box">
-            <span class="detail-label">Vendeur</span>
-            <p>{{ lot.vendor?.fullName || lot.vendor?.email || 'Vendor' }}</p>
-          </div>
-        </div>
-
-       <div class="item-actions">
-  <button
-    *ngIf="canCreateCollection(lot.status)"
-    type="button"
-    class="action-btn primary small"
-    (click)="createCollection(lot.id)"
-  >
-    Créer / gérer collecte
-  </button>
-
-  <a
-    *ngIf="lot.status === 'COLLECTION_PLANNED'"
-    routerLink="/recyclage/collectes"
-    class="action-btn secondary small"
-  >
-    Gérer la collecte
-  </a>
-
-  <a
-    *ngIf="lot.status === 'COLLECTED' || lot.status === 'PROCESSING'"
-    routerLink="/recyclage/traitement"
-    class="action-btn secondary small"
-  >
-    Aller au traitement
-  </a>
-</div>
       </div>
-    </div>
+
+      <span class="eyebrow">ASSIGNED LOTS</span>
+
+      <h1>
+        Gérez les lots
+        déjà pris en charge
+        et faites avancer
+        leur traitement.
+      </h1>
+
+      <p class="left-description">
+        Cette page centralise les déchets déjà claimés par le partenaire de recyclage.
+        Vous pouvez y lancer la collecte, ouvrir le traitement initial, poursuivre
+        le traitement réel et accéder au rapport final.
+      </p>
+
+      <div class="info-card">
+        <h4>Vue opérationnelle</h4>
+        <p>
+          Tous les lots en cours sont regroupés ici avec leur statut métier et les actions utiles.
+        </p>
+      </div>
+
+      <div class="info-card">
+        <h4>Transition de workflow</h4>
+        <p>
+          Cette page fait le lien entre la prise en charge, la collecte, le traitement et la livraison.
+        </p>
+      </div>
+    </aside>
+
+    <main class="assigned-right">
+      <div class="page-head">
+        <span class="mini-badge">BEFOREITGOES PARTNER SPACE</span>
+        <h2>Déchets assignés</h2>
+        <p>Consultez ici les lots affectés au partenaire de recyclage et exécutez les actions utiles.</p>
+
+        <div class="head-actions">
+          <a routerLink="/recyclage/collectes" class="secondary-btn">Gérer les collectes</a>
+          <button type="button" class="primary-btn" (click)="loadAssignedWaste()">Refresh</button>
+        </div>
+      </div>
+
+      <div *ngIf="loading" class="state-box">
+        Chargement des déchets assignés...
+      </div>
+
+      <div *ngIf="errorMessage && !loading" class="state-box error">
+        {{ errorMessage }}
+      </div>
+
+      <div *ngIf="successMessage" class="state-box success">
+        {{ successMessage }}
+      </div>
+
+      <div *ngIf="!loading && !errorMessage && filteredWasteLots.length === 0" class="empty-state">
+        <h3>Aucun déchet assigné</h3>
+        <p>Aucun lot n’est actuellement affecté à ce partenaire.</p>
+      </div>
+
+      <div *ngIf="!loading && !errorMessage && filteredWasteLots.length > 0">
+        <div class="assigned-grid">
+          <div class="assigned-card" *ngFor="let lot of paginatedWasteLots">
+            <div class="assigned-top">
+              <div>
+                <span class="lot-id">Lot #{{ lot.id }}</span>
+                <h3>{{ lot.wasteType }}</h3>
+                <p class="lot-meta">{{ lot.quantity }} kg</p>
+              </div>
+
+              <span [class]="getStatusClass(lot.status)">
+                {{ getStatusLabel(lot.status) }}
+              </span>
+            </div>
+
+            <div class="assigned-details">
+              <div class="detail-box">
+                <span class="detail-label">Description</span>
+                <p>{{ lot.description || '-' }}</p>
+              </div>
+
+              <div class="detail-box">
+                <span class="detail-label">Raison du rejet</span>
+                <p>{{ lot.rejectionReason || '-' }}</p>
+              </div>
+
+              <div class="detail-box">
+                <span class="detail-label">Date de création</span>
+                <p>{{ lot.createdAt ? (lot.createdAt | date:'short') : '-' }}</p>
+              </div>
+
+              <div class="detail-box">
+                <span class="detail-label">Vendor</span>
+                <p>{{ lot.vendor?.fullName || lot.vendor?.email || 'Vendor' }}</p>
+              </div>
+            </div>
+
+            <div class="item-actions">
+              <button
+                *ngIf="canCreateCollection(lot.status)"
+                type="button"
+                class="action-btn primary"
+                (click)="createCollection(lot.id)"
+              >
+                Créer / gérer collecte
+              </button>
+
+              <a
+                *ngIf="showInitialProcessing(lot.status)"
+                [routerLink]="['/recyclage/processing', lot.id]"
+                class="action-btn secondary"
+              >
+                Traitement initial
+              </a>
+
+              <a
+                *ngIf="showTreatment(lot.status)"
+                [routerLink]="['/recyclage/processing-treatment', lot.id]"
+                class="action-btn secondary"
+              >
+                Voir le traitement
+              </a>
+
+              <a
+                *ngIf="showReport(lot.status)"
+                [routerLink]="['/recyclage/report', lot.id]"
+                class="action-btn secondary"
+              >
+                Voir le rapport
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="pagination" *ngIf="totalPages > 1">
+          <button class="page-btn" (click)="previousPage()" [disabled]="currentPage === 1">
+            ← Précédent
+          </button>
+
+          <button
+            class="page-number"
+            *ngFor="let page of pages"
+            [class.active]="page === currentPage"
+            (click)="goToPage(page)"
+          >
+            {{ page }}
+          </button>
+
+          <button class="page-btn" (click)="nextPage()" [disabled]="currentPage === totalPages">
+            Suivant →
+          </button>
+        </div>
+      </div>
+    </main>
   </div>
 </div>

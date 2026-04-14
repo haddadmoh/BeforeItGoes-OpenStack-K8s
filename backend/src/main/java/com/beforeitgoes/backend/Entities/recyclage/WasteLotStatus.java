@@ -8,5 +8,6 @@ public enum WasteLotStatus {
     ESTIMATED,
     PROCESSING,
     RECYCLED,
-    DELIVERED
+    DELIVERED,
+    CANCELLED
 }

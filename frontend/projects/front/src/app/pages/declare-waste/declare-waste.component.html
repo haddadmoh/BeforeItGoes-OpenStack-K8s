@@ -1,68 +1,104 @@
 <div class="declare-page">
-  <div class="declare-card">
-    <div class="declare-header">
-      <h1>Déclarer un déchet</h1>
-      <p>
-        Enregistrez un lot non consommable afin qu’il soit pris en charge
-        dans le processus de recyclage de BeforeItGoes.
+  <div class="declare-shell">
+    <aside class="declare-left">
+      <div class="brand-block">
+        <div class="brand-icon">B</div>
+        <div>
+          <h3>BeforeItGoes</h3>
+          <p>Vendor declaration workspace</p>
+        </div>
+      </div>
+
+      <span class="eyebrow">VENDOR DECLARATION</span>
+
+      <h1>
+        Déclarez un lot
+        de déchets avec
+        une structure claire
+        et exploitable.
+      </h1>
+
+      <p class="left-description">
+        Cette étape permet au vendeur d’enregistrer un lot non consommable
+        qui pourra ensuite être pris en charge, collecté, traité et suivi
+        jusqu’au rapport final.
       </p>
-    </div>
 
-    <form [formGroup]="form" (ngSubmit)="submit()" class="declare-form">
-      <div class="form-grid two-columns">
-        <div class="form-group full-width">
-          <label>Type de déchet</label>
-          <select formControlName="wasteType">
-            <option value="ORGANIC_FOOD">Organic Food</option>
-            <option value="NON_ORGANIC">Non Organic</option>
-            <option value="OTHER">Other</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label>Quantité</label>
-          <input type="number" formControlName="quantity" placeholder="Entrez la quantité" />
-          <small *ngIf="quantity?.touched && quantity?.invalid">
-            La quantité est obligatoire et doit être supérieure à 0.
-          </small>
-        </div>
-
-        <div class="form-group">
-          <label>Raison du rejet</label>
-          <input
-            type="text"
-            formControlName="rejectionReason"
-            placeholder="Produit abîmé, invendu..."
-          />
-        </div>
-
-        <div class="form-group full-width">
-          <label>Description</label>
-          <textarea
-            rows="5"
-            formControlName="description"
-            placeholder="Décrivez le lot à recycler"
-          ></textarea>
-          <small *ngIf="description?.touched && description?.invalid">
-            La description est obligatoire.
-          </small>
-        </div>
+      <div class="info-card">
+        <h4>Données utiles au traitement</h4>
+        <p>
+          Le type, la quantité, la raison du rejet et la description aident
+          le partenaire à comprendre rapidement le lot.
+        </p>
       </div>
 
-      <div class="form-actions">
-        <button type="submit" [disabled]="loading">
-          {{ loading ? 'Envoi...' : 'Déclarer le déchet' }}
-        </button>
+      <div class="info-card">
+        <h4>Point d’entrée du workflow</h4>
+        <p>
+          Une fois déclaré, le lot entre dans le cycle complet : prise en charge,
+          collecte, tri, estimation, traitement et livraison.
+        </p>
+      </div>
+    </aside>
+
+    <main class="declare-right">
+      <div class="page-head">
+        <span class="mini-badge">BEFOREITGOES VENDOR SPACE</span>
+        <h2>Déclarer un déchet</h2>
+        <p>Créez un nouveau lot à recycler avec les informations essentielles.</p>
       </div>
 
-      <div *ngIf="successMessage" class="message success">
+      <div class="message error" *ngIf="errorMessage">
+        {{ errorMessage }}
+      </div>
+
+      <div class="message success" *ngIf="successMessage">
         {{ successMessage }}
       </div>
 
-      <div *ngIf="errorMessage" class="message error">
-        {{ errorMessage }}
+      <div class="form-card">
+        <div class="section-bar"></div>
+        <h3>Informations du lot</h3>
+
+        <form [formGroup]="wasteForm" (ngSubmit)="submitWaste()">
+          <div class="form-group full-width">
+            <label>Type de déchet</label>
+            <select formControlName="wasteType">
+              <option value="ORGANIC_FOOD">Organic food</option>
+              <option value="NON_ORGANIC">Non organic</option>
+              <option value="OTHER">Other</option>
+            </select>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Quantité (kg)</label>
+              <input type="number" formControlName="quantity" placeholder="Ex: 30" />
+              <small *ngIf="isInvalid('quantity')">
+                Entrez une quantité valide.
+              </small>
+            </div>
+
+            <div class="form-group">
+              <label>Raison du rejet</label>
+              <input type="text" formControlName="rejectionReason" placeholder="Ex: Produit abîmé, invendu..." />
+            </div>
+          </div>
+
+          <div class="form-group full-width">
+            <label>Description</label>
+            <textarea
+              rows="5"
+              formControlName="description"
+              placeholder="Décrivez le lot à recycler..."
+            ></textarea>
+          </div>
+
+          <button type="submit" class="primary-btn" [disabled]="submitting">
+            {{ submitting ? 'Déclaration...' : 'Déclarer le déchet' }}
+          </button>
+        </form>
       </div>
-    </form>
+    </main>
   </div>
-  
 </div>

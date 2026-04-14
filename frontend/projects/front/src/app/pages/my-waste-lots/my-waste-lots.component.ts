@@ -10,7 +10,7 @@ import { WasteLot } from '../../core/models/waste-lot.model';
   standalone: true,
   imports: [CommonModule, RouterModule, FormsModule],
   templateUrl: './my-waste-lots.component.html',
-  styleUrls: ['./my-waste-lots.component.css'],
+  styleUrls: ['./my-waste-lots.component.scss'],
 })
 export class MyWasteLotsComponent implements OnInit {
   wasteLots: WasteLot[] = [];
@@ -34,6 +34,9 @@ export class MyWasteLotsComponent implements OnInit {
   showToast = false;
   private toastTimeout: any;
 
+  currentPage = 1;
+  itemsPerPage = 6;
+
   constructor(private recyclageService: RecyclageService) {}
 
   ngOnInit(): void {
@@ -47,6 +50,7 @@ export class MyWasteLotsComponent implements OnInit {
     this.recyclageService.getMyWasteLots().subscribe({
       next: (data) => {
         this.wasteLots = data ?? [];
+        this.currentPage = 1;
         this.loading = false;
       },
       error: (error) => {
@@ -58,6 +62,33 @@ export class MyWasteLotsComponent implements OnInit {
         this.loading = false;
       },
     });
+  }
+
+  get paginatedWasteLots(): WasteLot[] {
+    const start = (this.currentPage - 1) * this.itemsPerPage;
+    return this.wasteLots.slice(start, start + this.itemsPerPage);
+  }
+
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.wasteLots.length / this.itemsPerPage));
+  }
+
+  get pages(): number[] {
+    return Array.from({ length: this.totalPages }, (_, i) => i + 1);
+  }
+
+  goToPage(page: number): void {
+    if (page < 1 || page > this.totalPages) return;
+    this.currentPage = page;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  previousPage(): void {
+    this.goToPage(this.currentPage - 1);
+  }
+
+  nextPage(): void {
+    this.goToPage(this.currentPage + 1);
   }
 
   openEditModal(waste: WasteLot): void {
@@ -169,12 +200,14 @@ export class MyWasteLotsComponent implements OnInit {
     switch (status) {
       case 'DECLARED':
         return 'status-badge declared';
-      case 'ASSIGNED':
-        return 'status-badge assigned';
       case 'COLLECTION_PLANNED':
         return 'status-badge planned';
       case 'COLLECTED':
         return 'status-badge collected';
+      case 'SORTED':
+        return 'status-badge sorted';
+      case 'ESTIMATED':
+        return 'status-badge estimated';
       case 'PROCESSING':
         return 'status-badge processing';
       case 'RECYCLED':
@@ -192,12 +225,14 @@ export class MyWasteLotsComponent implements OnInit {
     switch (status) {
       case 'DECLARED':
         return 'Declared';
-      case 'ASSIGNED':
-        return 'Assigned';
       case 'COLLECTION_PLANNED':
         return 'Collection Planned';
       case 'COLLECTED':
         return 'Collected';
+      case 'SORTED':
+        return 'Sorted';
+      case 'ESTIMATED':
+        return 'Estimated';
       case 'PROCESSING':
         return 'Processing';
       case 'RECYCLED':

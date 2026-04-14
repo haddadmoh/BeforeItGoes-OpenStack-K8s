@@ -1,112 +1,248 @@
 <div class="collections-page">
-  <div class="collections-card">
-    <div class="collections-header">
-      <h1>Collectes</h1>
-      <p>
-        Consultez ici les collectes liées aux déchets recyclables et suivez
-        leur état d’avancement.
+  <div class="collections-shell">
+    <aside class="collections-left">
+      <div class="brand-block">
+        <div class="brand-icon">B</div>
+        <div>
+          <h3>BeforeItGoes</h3>
+          <p>Collection operations workspace</p>
+        </div>
+      </div>
+
+      <span class="eyebrow">COLLECTION MANAGEMENT</span>
+
+      <h1>
+        Gérez les
+        collectes en
+        séparant clairement
+        l’actionnel et l’historique.
+      </h1>
+
+      <p class="left-description">
+        Cette page sert de point de transition entre les lots assignés et le traitement.
+        Les collectes qui demandent une action sont visibles immédiatement, tandis que
+        l’historique reste accessible plus bas.
       </p>
-    </div>
 
-    <div class="top-actions">
-      <a routerLink="/recyclage/dechets-assignes" class="action-btn secondary">
-        Voir les déchets assignés
-      </a>
-      <a routerLink="/recyclage/traitement" class="action-btn primary">
-        Accéder au traitement
-      </a>
-    </div>
+      <div class="info-card">
+        <h4>Une action à la fois</h4>
+        <p>
+          Chaque collecte affiche seulement l’action utile selon son statut :
+          démarrer, terminer, marquer en échec ou ouvrir le traitement.
+        </p>
+      </div>
 
-    <div *ngIf="loading" class="info-box">
-      Chargement des collectes...
-    </div>
+      <div class="info-card">
+        <h4>Logique métier plus claire</h4>
+        <p>
+          Les collectes terminées sortent du flux actionnel et rejoignent l’historique.
+        </p>
+      </div>
+    </aside>
 
-    <div *ngIf="errorMessage && !loading" class="message error">
-      {{ errorMessage }}
-    </div>
+    <main class="collections-right">
+      <div class="page-head">
+        <span class="mini-badge">BEFOREITGOES PARTNER SPACE</span>
+        <h2>Collectes</h2>
+        <p>Gérez ici les collectes à lancer, en cours, et consultez l’historique.</p>
 
-    <div *ngIf="!loading && !errorMessage && collections.length === 0" class="empty-state">
-      <h3>Aucune collecte disponible</h3>
-      <p>Aucune collecte n’a encore été enregistrée.</p>
-    </div>
+        <div class="head-actions">
+          <a routerLink="/recyclage/dechets-assignes" class="secondary-btn">Déchets assignés</a>
+          <button type="button" class="primary-btn" (click)="loadCollections()">Refresh</button>
+        </div>
+      </div>
 
-    <div *ngIf="!loading && !errorMessage && collections.length > 0" class="table-wrapper">
-      <table class="collections-table">
-        <thead>
-          <tr>
-            <th>ID collecte</th>
-            <th>Lot lié</th>
-            <th>Partenaire</th>
-            <th>Statut</th>
-            <th>Date collecte</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let item of collections">
-            <td>#{{ item.id }}</td>
-            <td>#{{ item.wasteLot?.id || '-' }}</td>
-            <td>
-              {{ item.recyclePartner?.fullName || item.recyclePartner?.email || 'Partenaire' }}
-            </td>
-            <td>
-              <span [class]="getStatusClass(item.status)">
-                {{ getStatusLabel(item.status) }}
+      <div *ngIf="loading" class="state-box">
+        Chargement des collectes...
+      </div>
+
+      <div *ngIf="errorMessage && !loading" class="state-box error">
+        {{ errorMessage }}
+      </div>
+
+      <div *ngIf="successMessage" class="state-box success">
+        {{ successMessage }}
+      </div>
+
+      <div class="kpi-grid" *ngIf="!loading && !errorMessage">
+        <div class="kpi-card">
+          <strong>{{ plannedCount }}</strong>
+          <span>Planifiées</span>
+        </div>
+        <div class="kpi-card">
+          <strong>{{ inProgressCount }}</strong>
+          <span>En cours</span>
+        </div>
+        <div class="kpi-card">
+          <strong>{{ completedCount }}</strong>
+          <span>Terminées</span>
+        </div>
+        <div class="kpi-card">
+          <strong>{{ failedCount }}</strong>
+          <span>Échouées</span>
+        </div>
+      </div>
+
+      <div class="section-card" *ngIf="!loading && !errorMessage">
+        <div class="section-bar"></div>
+        <div class="section-head">
+          <span class="section-pill">À ACTIONNER</span>
+          <h3>Collectes prioritaires</h3>
+        </div>
+
+        <div *ngIf="actionableCollections.length === 0" class="empty-inline">
+          Aucune collecte ne nécessite une action immédiate.
+        </div>
+
+        <div class="actionable-grid" *ngIf="actionableCollections.length > 0">
+          <div class="collection-card" *ngFor="let collection of actionableCollections">
+            <div class="collection-top">
+              <div>
+                <span class="collection-id">Collecte #{{ collection.id }}</span>
+                <h4>Lot #{{ collection.wasteLotId }} · {{ collection.wasteType || '-' }}</h4>
+              </div>
+
+              <span [class]="getStatusClass(collection.status)">
+                {{ getStatusLabel(collection.status) }}
               </span>
-            </td>
-            <td>
-              {{ item.collectedAt ? (item.collectedAt | date:'short') : '-' }}
-            </td>
-            <td>
-  <div class="table-actions">
-    <button
-      *ngIf="canStart(item.status)"
-      type="button"
-      class="mini-btn"
-      (click)="updateCollectionStatus(item.id, 'IN_PROGRESS')"
-    >
-      Démarrer
-    </button>
+            </div>
 
-    <button
-      *ngIf="canCancel(item.status)"
-      type="button"
-      class="mini-btn danger"
-      (click)="updateCollectionStatus(item.id, 'CANCELLED')"
-    >
-      Annuler
-    </button>
+            <div class="collection-details">
+              <div class="detail-row">
+                <span class="label">Quantité</span>
+                <span class="value">{{ collection.quantity ?? '-' }} kg</span>
+              </div>
 
-    <button
-      *ngIf="canFinish(item.status)"
-      type="button"
-      class="mini-btn success"
-      (click)="updateCollectionStatus(item.id, 'DONE')"
-    >
-      Terminer
-    </button>
+              <div class="detail-row">
+                <span class="label">Vendor</span>
+                <span class="value">{{ collection.vendorName || '-' }}</span>
+              </div>
 
-    <button
-      *ngIf="canFail(item.status)"
-      type="button"
-      class="mini-btn warning"
-      (click)="updateCollectionStatus(item.id, 'FAILED')"
-    >
-      Échec
-    </button>
+              <div class="detail-row">
+                <span class="label">Date collecte</span>
+                <span class="value">{{ collection.collectionDate ? (collection.collectionDate | date:'short') : '-' }}</span>
+              </div>
 
-    <a
-      *ngIf="item.status === 'DONE'"
-      routerLink="/recyclage/traitement"
-      class="mini-btn"
-    >
-      Traitement
-    </a>
-  </div>
-</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+              <div class="detail-row">
+                <span class="label">Notes</span>
+                <span class="value">{{ collection.collectionNotes || '-' }}</span>
+              </div>
+            </div>
+
+            <div class="card-actions">
+              <button
+                *ngIf="collection.status === 'PLANNED'"
+                type="button"
+                class="action-btn primary"
+                (click)="startCollection(collection.id)"
+              >
+                Démarrer
+              </button>
+
+              <button
+                *ngIf="collection.status === 'PLANNED'"
+                type="button"
+                class="action-btn danger-outline"
+                (click)="cancelCollection(collection.id)"
+              >
+                Annuler
+              </button>
+
+              <button
+                *ngIf="collection.status === 'IN_PROGRESS'"
+                type="button"
+                class="action-btn success"
+                (click)="completeCollection(collection.id)"
+              >
+                Terminer
+              </button>
+
+              <button
+                *ngIf="collection.status === 'IN_PROGRESS'"
+                type="button"
+                class="action-btn warning"
+                (click)="failCollection(collection.id)"
+              >
+                Échec
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-card" *ngIf="!loading && !errorMessage">
+        <div class="section-bar"></div>
+        <div class="section-head">
+          <span class="section-pill">HISTORIQUE</span>
+          <h3>Collectes passées</h3>
+        </div>
+
+        <div *ngIf="historicalCollections.length === 0" class="empty-inline">
+          Aucun historique de collecte pour le moment.
+        </div>
+
+        <div class="table-wrapper" *ngIf="historicalCollections.length > 0">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>ID collecte</th>
+                <th>Lot lié</th>
+                <th>Type</th>
+                <th>Vendor</th>
+                <th>Statut</th>
+                <th>Date collecte</th>
+                <th>Action suivante</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr *ngFor="let collection of paginatedHistory">
+                <td>#{{ collection.id }}</td>
+                <td>#{{ collection.wasteLotId }}</td>
+                <td>{{ collection.wasteType || '-' }}</td>
+                <td>{{ collection.vendorName || '-' }}</td>
+                <td>
+                  <span [class]="getStatusClass(collection.status)">
+                    {{ getStatusLabel(collection.status) }}
+                  </span>
+                </td>
+                <td>{{ collection.collectionDate ? (collection.collectionDate | date:'short') : '-' }}</td>
+                <td>
+                  <a
+                    *ngIf="collection.status === 'COMPLETED'"
+                    [routerLink]="['/recyclage/processing', collection.wasteLotId]"
+                    class="action-btn secondary"
+                  >
+                    Traitement initial
+                  </a>
+
+                  <span *ngIf="collection.status === 'FAILED'" class="muted-text">Voir détails</span>
+                  <span *ngIf="collection.status === 'CANCELLED'" class="muted-text">Aucune action</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pagination" *ngIf="historicalCollections.length > 0 && totalPages > 1">
+          <button class="page-btn" (click)="previousPage()" [disabled]="currentPage === 1">
+            ← Précédent
+          </button>
+
+          <button
+            class="page-number"
+            *ngFor="let page of pages"
+            [class.active]="page === currentPage"
+            (click)="goToPage(page)"
+          >
+            {{ page }}
+          </button>
+
+          <button class="page-btn" (click)="nextPage()" [disabled]="currentPage === totalPages">
+            Suivant →
+          </button>
+        </div>
+      </div>
+    </main>
   </div>
 </div>

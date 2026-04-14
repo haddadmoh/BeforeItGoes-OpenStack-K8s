@@ -5,6 +5,16 @@ import { WasteLot } from '../models/waste-lot.model';
 import { CollectionModel } from '../models/collection.model';
 import { RecyclingRecord } from '../models/recycling-record.model';
 
+import {
+  CollectionConfirmationRequest,
+  WasteSortingRequest,
+  TreatmentEstimateResponse,
+  StartTreatmentRequest,
+  CompleteTreatmentRequest,
+  DeliverWasteLotRequest,
+  WasteLotReport
+} from '../models/waste-lot.model';
+
 @Injectable({
   providedIn: 'root',
 })
@@ -104,7 +114,35 @@ getWasteLotConversation(wasteLotId: number) {
 sendWasteLotMessage(wasteLotId: number, content: string) {
   return this.http.post(`${this.apiUrl}/waste-lot-messages/${wasteLotId}`, { content });
 }
-getWasteLotReport(wasteLotId: number) {
-  return this.http.get<any>(`${this.apiUrl}/waste-lots/${wasteLotId}/report`);
+
+
+
+
+confirmCollection(id: number, payload: CollectionConfirmationRequest) {
+  return this.http.put(`${this.apiUrl}/waste-lots/${id}/collect`, payload);
+}
+
+sortWasteLot(id: number, payload: WasteSortingRequest) {
+  return this.http.put(`${this.apiUrl}/waste-lots/${id}/sort`, payload);
+}
+
+estimateTreatment(id: number) {
+  return this.http.post<TreatmentEstimateResponse>(`${this.apiUrl}/waste-lots/${id}/estimate-treatment`, {});
+}
+
+startTreatment(id: number, payload: StartTreatmentRequest) {
+  return this.http.put(`${this.apiUrl}/waste-lots/${id}/start-treatment`, payload);
+}
+
+completeTreatment(id: number, payload: CompleteTreatmentRequest) {
+  return this.http.put(`${this.apiUrl}/waste-lots/${id}/complete-treatment`, payload);
+}
+
+deliverWasteLot(id: number, payload: DeliverWasteLotRequest) {
+  return this.http.put(`${this.apiUrl}/waste-lots/${id}/deliver`, payload);
+}
+
+getWasteLotReport(id: number) {
+  return this.http.get<WasteLotReport>(`${this.apiUrl}/waste-lots/${id}/report`);
 }
 }

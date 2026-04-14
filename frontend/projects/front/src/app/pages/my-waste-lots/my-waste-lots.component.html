@@ -27,77 +27,102 @@
       <a routerLink="/recyclage/declarer" class="primary-btn">Déclarer mon premier déchet</a>
     </div>
 
-    <div *ngIf="!loading && !errorMessage && wasteLots.length > 0" class="waste-grid">
-      <div class="waste-card" *ngFor="let waste of wasteLots">
-        <div class="waste-top">
-          <div>
-            <span class="waste-id">Lot #{{ waste.id }}</span>
-            <h3>{{ waste.wasteType }}</h3>
+    <div *ngIf="!loading && !errorMessage && wasteLots.length > 0">
+      <div class="waste-grid">
+        <div class="waste-card" *ngFor="let waste of paginatedWasteLots">
+          <div class="waste-top">
+            <div>
+              <span class="waste-id">Lot #{{ waste.id }}</span>
+              <h3>{{ waste.wasteType }}</h3>
+            </div>
+
+            <span [class]="getStatusClass(waste.status)">
+              {{ getStatusLabel(waste.status) }}
+            </span>
           </div>
 
-          <span [class]="getStatusClass(waste.status)">
-            {{ getStatusLabel(waste.status) }}
-          </span>
+          <div class="waste-details">
+            <div class="detail-row">
+              <span class="label">Quantité</span>
+              <span class="value">{{ waste.quantity }} kg</span>
+            </div>
+
+            <div class="detail-row">
+              <span class="label">Description</span>
+              <span class="value">{{ waste.description || '-' }}</span>
+            </div>
+
+            <div class="detail-row">
+              <span class="label">Créé le</span>
+              <span class="value">{{ waste.createdAt ? (waste.createdAt | date : 'short') : '-' }}</span>
+            </div>
+
+            <div class="detail-row" *ngIf="waste.recyclePartner">
+              <span class="label">Partenaire</span>
+              <span class="value">{{ waste.recyclePartner.fullName || waste.recyclePartner.email }}</span>
+            </div>
+          </div>
+
+          <div class="actions-row">
+            <a
+              class="action-btn message"
+              [routerLink]="['/recyclage/messages', waste.id]"
+              *ngIf="waste.id"
+            >
+              Messages
+            </a>
+
+            <a
+              class="action-btn message"
+              [routerLink]="['/recyclage/report', waste.id]"
+              *ngIf="waste.id && waste.status !== 'DECLARED'"
+            >
+              Rapport
+            </a>
+
+            <span
+              *ngIf="!waste.recyclePartner && waste.status === 'DECLARED'"
+              class="info-text"
+            >
+              En attente de partenaire
+            </span>
+
+            <button
+              class="action-btn edit"
+              (click)="openEditModal(waste)"
+              [disabled]="!canEditOrDelete(waste.status)"
+            >
+              Modifier
+            </button>
+
+            <button
+              class="action-btn delete"
+              (click)="openDeleteModal(waste)"
+              [disabled]="!canEditOrDelete(waste.status)"
+            >
+              Supprimer
+            </button>
+          </div>
         </div>
+      </div>
 
-        <div class="waste-details">
-          <div class="detail-row">
-            <span class="label">Quantité</span>
-            <span class="value">{{ waste.quantity }}</span>
-          </div>
+      <div class="pagination" *ngIf="totalPages > 1">
+        <button class="page-btn" (click)="previousPage()" [disabled]="currentPage === 1">
+          ← Précédent
+        </button>
 
-          <div class="detail-row">
-            <span class="label">Description</span>
-            <span class="value">{{ waste.description || '-' }}</span>
-          </div>
+        <button
+          class="page-number"
+          *ngFor="let page of pages"
+          [class.active]="page === currentPage"
+          (click)="goToPage(page)"
+        >
+          {{ page }}
+        </button>
 
-          <div class="detail-row">
-            <span class="label">Créé le</span>
-            <span class="value">{{ waste.createdAt ? (waste.createdAt | date : 'short') : '-' }}</span>
-          </div>
-
-          <div class="detail-row" *ngIf="waste.recyclePartner">
-            <span class="label">Partenaire</span>
-            <span class="value">{{ waste.recyclePartner.fullName || waste.recyclePartner.email }}</span>
-          </div>
-        </div>
-<div class="actions-row">
-
-  <!-- Messages (toujours disponible) -->
-  <a
-    class="action-btn message"
-    [routerLink]="['/recyclage/messages', waste.id]"
-  >
-    Messages
-  </a>
-
-  <!-- Info si pas encore assigné -->
-  <span
-    *ngIf="!waste.recyclePartner && waste.status === 'DECLARED'"
-    class="info-text"
-  >
-    En attente de partenaire
-  </span>
-
-  <!-- Modifier -->
-  <button
-    class="action-btn edit"
-    (click)="openEditModal(waste)"
-    [disabled]="!canEditOrDelete(waste.status)"
-  >
-    Modifier
-  </button>
-
-  <!-- Supprimer -->
-  <button
-    class="action-btn delete"
-    (click)="openDeleteModal(waste)"
-    [disabled]="!canEditOrDelete(waste.status)"
-  >
-    Supprimer
-  </button>
-
-</div>
+        <button class="page-btn" (click)="nextPage()" [disabled]="currentPage === totalPages">
+          Suivant →
+        </button>
       </div>
     </div>
   </div>

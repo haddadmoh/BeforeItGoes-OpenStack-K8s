@@ -39,62 +39,80 @@ export const routes: Routes = [
       {
         path: 'recyclage',
         loadComponent: () =>
-          import('./pages/recyclage-home/recyclage-home.component').then((module) => module.RecyclageHomeComponent,),
-      },{
-  path: 'recyclage/available-waste',
-  loadComponent: () =>
-    import('./pages/available-waste/available-waste.component').then(
-      (m) => m.AvailableWasteComponent
-    ),
-},
-{
-  path: 'recyclage/messages/:wasteLotId',
-  loadComponent: () =>
-    import('./pages/messages/messages.component').then(
-      (m) => m.MessagesComponent
-    ),
-},
+          import('./pages/recyclage-home/recyclage-home.component').then(
+            (module) => module.RecyclageHomeComponent
+          ),
+      },
       {
-  path: 'recyclage/declarer',
-  loadComponent: () =>
-    import('./pages/declare-waste/declare-waste.component').then((module) => module.DeclareWasteComponent,),
-},
-{
-  path: 'recyclage/mes-dechets',
-  loadComponent: () =>
-    import('./pages/my-waste-lots/my-waste-lots.component').then(
-      (module) => module.MyWasteLotsComponent,
-    ),
-},
-{
-  path: 'recyclage/suivi',
-  loadComponent: () =>
-    import('./pages/waste-tracking/waste-tracking.component').then(
-      (module) => module.WasteTrackingComponent,
-    ),
-},
-{
-  path: 'recyclage/dechets-assignes',
-  loadComponent: () =>
-    import('./pages/assigned-waste/assigned-waste.component').then(
-      (module) => module.AssignedWasteComponent,
-    ),
-},
-{
-  path: 'recyclage/collectes',
-  loadComponent: () =>
-    import('./pages/collections/collections.component').then(
-      (module) => module.CollectionsComponent,
-    ),
-},
-{
-  path: 'recyclage/traitement',
-  loadComponent: () =>
-    import('./pages/processing/processing.component').then(
-      (module) => module.ProcessingComponent,
-    ),
-},
-
+        path: 'recyclage/available-waste',
+        loadComponent: () =>
+          import('./pages/available-waste/available-waste.component').then(
+            (m) => m.AvailableWasteComponent
+          ),
+      },
+      {
+        path: 'recyclage/messages/:wasteLotId',
+        loadComponent: () =>
+          import('./pages/messages/messages.component').then(
+            (m) => m.MessagesComponent
+          ),
+      },
+      {
+        path: 'recyclage/declarer',
+        loadComponent: () =>
+          import('./pages/declare-waste/declare-waste.component').then(
+            (module) => module.DeclareWasteComponent
+          ),
+      },
+      {
+        path: 'recyclage/mes-dechets',
+        loadComponent: () =>
+          import('./pages/my-waste-lots/my-waste-lots.component').then(
+            (module) => module.MyWasteLotsComponent
+          ),
+      },
+      {
+        path: 'recyclage/suivi',
+        loadComponent: () =>
+          import('./pages/waste-tracking/waste-tracking.component').then(
+            (module) => module.WasteTrackingComponent
+          ),
+      },
+      {
+        path: 'recyclage/dechets-assignes',
+        loadComponent: () =>
+          import('./pages/assigned-waste/assigned-waste.component').then(
+            (module) => module.AssignedWasteComponent
+          ),
+      },
+      {
+        path: 'recyclage/collectes',
+        loadComponent: () =>
+          import('./pages/collections/collections.component').then(
+            (module) => module.CollectionsComponent
+          ),
+      },
+      {
+        path: 'recyclage/processing/:id',
+        loadComponent: () =>
+          import('./pages/processing/processing.component').then(
+            (m) => m.ProcessingComponent
+          ),
+      },
+      {
+        path: 'recyclage/processing-treatment/:id',
+        loadComponent: () =>
+          import('./pages/processing-treatment/processing-treatment.component').then(
+            (m) => m.ProcessingTreatmentComponent
+          ),
+      },
+      {
+        path: 'recyclage/report/:id',
+        loadComponent: () =>
+          import('./pages/report/report.component').then(
+            (m) => m.ReportComponent
+          ),
+      },
       {
         path: 'sign-in',
         canActivate: [guestGuard],

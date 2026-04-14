@@ -4,20 +4,117 @@ export interface WasteLot {
   quantity: number;
   status?:
     | 'DECLARED'
-    | 'ASSIGNED'
     | 'COLLECTION_PLANNED'
     | 'COLLECTED'
+    | 'SORTED'
+    | 'ESTIMATED'
     | 'PROCESSING'
     | 'RECYCLED'
     | 'DELIVERED'
     | 'CANCELLED';
   description?: string;
-  imageUrl?: string;
   rejectionReason?: string;
-  expiryDate?: string;
+  createdAt?: string;
   processedQuantity?: number;
   compostProduced?: number;
-  createdAt?: string;
-  vendor?: any;
-  recyclePartner?: any;
+  vendor?: {
+    id?: number;
+    fullName?: string;
+    email?: string;
+  };
+  recyclePartner?: {
+    id?: number;
+    fullName?: string;
+    email?: string;
+  };
+}
+
+export interface CollectionConfirmationRequest {
+  collectedQuantity: number;
+  collectionNotes?: string;
+}
+
+export type MoistureLevel = 'LOW' | 'MEDIUM' | 'HIGH';
+
+export interface WasteSortingRequest {
+  contaminationRate: number;
+  moistureLevel: MoistureLevel;
+  sortingNotes?: string;
+}
+
+export type TreatmentType =
+  | 'COMPOSTING'
+  | 'SECONDARY_RECYCLING'
+  | 'PARTIAL_REJECTION';
+
+export interface TreatmentEstimateResponse {
+  processableQuantity: number;
+  estimatedRejectedQuantity: number;
+  estimatedOutputQuantity: number;
+  estimatedDurationDays: number;
+  estimatedCo2SavedKg: number;
+  recommendedTreatment: TreatmentType;
+  recommendationReason: string;
+  weatherAdjustedFactor: number;
+  averageTemperature: number;
+  averageHumidity: number;
+  precipitationMm: number;
+}
+
+export interface StartTreatmentRequest {
+  treatmentType?: TreatmentType;
+  processingNotes?: string;
+}
+
+export interface CompleteTreatmentRequest {
+  processedQuantity: number;
+  actualOutputQuantity: number;
+  processingNotes?: string;
+}
+
+export interface DeliverWasteLotRequest {
+  deliveryDestination: string;
+}
+
+export interface WasteLotReport {
+  wasteLotId: number;
+  wasteType: string;
+  inputQuantity: number | null;
+  outputQuantity: number | null;
+  compostProduced: number | null;
+  processType: string | null;
+  finalStatus: string | null;
+
+  vendorName: string | null;
+  vendorEmail: string | null;
+  partnerName: string | null;
+  partnerEmail: string | null;
+
+  declaredAt: string | null;
+  processedAt: string | null;
+  deliveredAt: string | null;
+
+  declaredQuantity: number | null;
+  collectedQuantity: number | null;
+  contaminationRate: number | null;
+
+  estimatedProcessableQuantity: number | null;
+  estimatedRejectedQuantity: number | null;
+  estimatedOutputQuantity: number | null;
+  estimatedDurationDays: number | null;
+  estimatedCo2SavedKg: number | null;
+
+  recommendedTreatment: string | null;
+  recommendationReason: string | null;
+
+  actualTreatmentType: string | null;
+  actualProcessedQuantity: number | null;
+  actualOutputQuantity: number | null;
+
+  weatherAdjustedFactor: number | null;
+  averageTemperature: number | null;
+  averageHumidity: number | null;
+  precipitationMm: number | null;
+
+  deliveryDestination: string | null;
 }

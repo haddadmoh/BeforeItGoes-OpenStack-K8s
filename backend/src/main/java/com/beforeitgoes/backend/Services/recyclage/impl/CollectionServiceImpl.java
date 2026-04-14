@@ -60,10 +60,10 @@ public class CollectionServiceImpl implements CollectionService {
             wasteLot.setStatus(WasteLotStatus.COLLECTED);
         }
         else if (status == CollectionStatus.CANCELLED) {
-            wasteLot.setStatus(WasteLotStatus.ASSIGNED);
+            wasteLot.setStatus(WasteLotStatus.COLLECTION_PLANNED);
         }
         else if (status == CollectionStatus.FAILED) {
-            wasteLot.setStatus(WasteLotStatus.ASSIGNED);
+            wasteLot.setStatus(WasteLotStatus.COLLECTION_PLANNED);
         }
 
         wasteLotRepository.save(wasteLot);
@@ -98,7 +98,7 @@ public class CollectionServiceImpl implements CollectionService {
         WasteLot wasteLot = collection.getWasteLot();
 
         if (wasteLot != null) {
-            wasteLot.setStatus(WasteLotStatus.ASSIGNED);
+            wasteLot.setStatus(WasteLotStatus.COLLECTION_PLANNED);
             wasteLotRepository.save(wasteLot);
         }
 

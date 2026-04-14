@@ -1,103 +1,202 @@
 <div class="processing-page">
-  <div class="processing-card">
-    <div class="processing-header">
-      <h1>Traitement des déchets</h1>
-      <p>
-        Gérez ici les lots collectés, indiquez le type de traitement appliqué
-        et la quantité produite après valorisation.
-      </p>
-    </div>
-
-    <div class="top-actions">
-      <a routerLink="/recyclage/dechets-assignes" class="action-btn secondary">
-        Déchets assignés
-      </a>
-      <a routerLink="/recyclage/collectes" class="action-btn primary">
-        Voir les collectes
-      </a>
-    </div>
-
-    <div *ngIf="loading" class="info-box">
-      Chargement des lots à traiter...
-    </div>
-
-    <div *ngIf="successMessage && !loading" class="message success">
-      {{ successMessage }}
-    </div>
-
-    <div *ngIf="errorMessage && !loading" class="message error">
-      {{ errorMessage }}
-    </div>
-
-    <div *ngIf="!loading && !errorMessage && processingLots.length === 0" class="empty-state">
-      <h3>Aucun lot à traiter</h3>
-      <p>Aucun déchet collecté n’est actuellement disponible pour le traitement.</p>
-    </div>
-
-    <div *ngIf="!loading && processingLots.length > 0" class="processing-list">
-      <div class="processing-item" *ngFor="let lot of processingLots">
-        <div class="processing-item-top">
-          <div>
-            <h3>Lot #{{ lot.id }}</h3>
-            <p class="lot-meta">
-              {{ lot.wasteType }} · {{ lot.quantity }} unité(s)
-            </p>
-          </div>
-
-          <span [class]="getStatusClass(lot.status)">
-            {{ lot.status }}
-          </span>
-        </div>
-
-        <div class="processing-details">
-          <div class="detail-box">
-            <span class="detail-label">Description</span>
-            <p>{{ lot.description || '-' }}</p>
-          </div>
-
-          <div class="detail-box">
-            <span class="detail-label">Raison du rejet</span>
-            <p>{{ lot.rejectionReason || '-' }}</p>
-          </div>
-
-          <div class="detail-box">
-            <span class="detail-label">Date de création</span>
-            <p>{{ lot.createdAt ? (lot.createdAt | date:'short') : '-' }}</p>
-          </div>
-
-          <div class="detail-box">
-            <span class="detail-label">Quantité actuelle</span>
-            <p>{{ lot.quantity }}</p>
-          </div>
-        </div>
-
-        <div class="processing-form">
-          <div class="form-group">
-            <label>Quantité produite</label>
-            <input
-              type="number"
-              [(ngModel)]="formData[lot.id!].outputQuantity"
-              placeholder="Ex: 12"
-              min="1"
-            />
-          </div>
-
-          <div class="form-group">
-            <label>Type de traitement</label>
-            <input
-              type="text"
-              [(ngModel)]="formData[lot.id!].processType"
-              placeholder="Ex: COMPOST"
-            />
-          </div>
-
-          <div class="form-group action-group">
-            <button type="button" class="process-btn" (click)="submitProcessing(lot)">
-              Valider le traitement
-            </button>
-          </div>
+  <div class="processing-shell">
+    <aside class="processing-left">
+      <div class="brand-block">
+        <div class="brand-icon">B</div>
+        <div>
+          <h3>BeforeItGoes</h3>
+          <p>Recycling treatment workflow</p>
         </div>
       </div>
-    </div>
+
+      <span class="eyebrow">RECYCLING OPERATIONS</span>
+
+      <h1>
+        Confirm, qualify and estimate
+        waste treatment with confidence.
+      </h1>
+
+      <p class="left-description">
+        Follow a clear recycling workflow: confirm collection, assess waste quality,
+        and generate a smart treatment estimate with weather-adjusted output.
+      </p>
+
+      <div class="info-card">
+        <h4>Structured partner workflow</h4>
+        <p>
+          Each step focuses on one real operational action instead of just changing status.
+        </p>
+      </div>
+
+      <div class="info-card">
+        <h4>Smart estimation</h4>
+        <p>
+          The platform calculates processable quantity, expected output, treatment duration,
+          and environmental impact.
+        </p>
+      </div>
+    </aside>
+
+    <main class="processing-right">
+      <div class="page-head">
+        <span class="mini-badge">BEFOREITGOES PARTNER SPACE</span>
+        <h2>Waste processing</h2>
+        <p>Manage collection, sorting and smart estimation for this waste lot.</p>
+      </div>
+
+      <div class="message error" *ngIf="errorMessage">
+        {{ errorMessage }}
+      </div>
+
+      <div class="workflow-card">
+        <div class="section-bar"></div>
+        <h3>1. Confirm collection</h3>
+
+       <form [formGroup]="collectForm" (ngSubmit)="confirmCollection()">
+  <div class="form-group">
+    <label>Collected quantity (kg)</label>
+    <input type="number" formControlName="collectedQuantity" placeholder="Ex: 95" />
+  </div>
+
+  <div class="form-group">
+    <label>Collection notes</label>
+    <textarea rows="3" formControlName="collectionNotes" placeholder="Pickup notes..."></textarea>
+  </div>
+
+  <button type="submit" class="primary-btn" [disabled]="loadingCollect">
+    {{ loadingCollect ? 'Confirming...' : 'Confirm Collection' }}
+  </button>
+</form>
+
+        <div class="message success" *ngIf="collectSuccess">
+          {{ collectSuccess }}
+        </div>
+      </div>
+
+      <div class="workflow-card">
+        <div class="section-bar"></div>
+        <h3>2. Sort and qualify waste</h3>
+
+        <form [formGroup]="sortForm" (ngSubmit)="sortWasteLot()">
+          <div class="form-group">
+            <label>Contamination rate</label>
+            <input type="number" step="0.01" formControlName="contaminationRate" placeholder="Ex: 0.12" />
+            <small *ngIf="isInvalid(sortForm, 'contaminationRate')">
+              Enter a value between 0 and 1.
+            </small>
+          </div>
+
+          <div class="form-group">
+            <label>Moisture level</label>
+            <select formControlName="moistureLevel">
+              <option *ngFor="let level of moistureLevels" [value]="level">{{ level }}</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Sorting notes</label>
+            <textarea rows="3" formControlName="sortingNotes" placeholder="Sorting observations..."></textarea>
+          </div>
+
+          <button type="submit" class="primary-btn" [disabled]="loadingSort">
+            {{ loadingSort ? 'Saving...' : 'Save Sorting Data' }}
+          </button>
+        </form>
+
+        <div class="message success" *ngIf="sortSuccess">
+          {{ sortSuccess }}
+        </div>
+      </div>
+
+      <div class="workflow-card">
+        <div class="section-bar"></div>
+        <h3>3. Generate treatment estimate</h3>
+        <p class="card-intro">
+          Run the smart engine to estimate recyclable output, treatment duration and environmental gain.
+        </p>
+
+        <button class="primary-btn" (click)="estimateTreatment()" [disabled]="loadingEstimate">
+          {{ loadingEstimate ? 'Estimating...' : 'Estimate Treatment' }}
+        </button>
+      </div>
+
+      <div class="result-card" *ngIf="estimateResult">
+        <div class="section-bar"></div>
+        <h3>Estimated treatment result</h3>
+
+        <div class="result-grid">
+          <div class="result-item">
+            <span>Processable quantity</span>
+            <strong>{{ estimateResult.processableQuantity }} kg</strong>
+          </div>
+
+          <div class="result-item">
+            <span>Rejected quantity</span>
+            <strong>{{ estimateResult.estimatedRejectedQuantity }} kg</strong>
+          </div>
+
+          <div class="result-item">
+            <span>Estimated output</span>
+            <strong>{{ estimateResult.estimatedOutputQuantity }} kg</strong>
+          </div>
+
+          <div class="result-item">
+            <span>Estimated duration</span>
+            <strong>{{ estimateResult.estimatedDurationDays }} days</strong>
+          </div>
+
+          <div class="result-item">
+            <span>Estimated CO₂ saved</span>
+            <strong>{{ estimateResult.estimatedCo2SavedKg }} kg</strong>
+          </div>
+
+          <div class="result-item">
+            <span>Recommended treatment</span>
+            <strong>{{ estimateResult.recommendedTreatment }}</strong>
+          </div>
+
+          <div class="result-item">
+            <span>Avg temperature</span>
+            <strong>{{ estimateResult.averageTemperature }} °C</strong>
+          </div>
+
+          <div class="result-item">
+            <span>Avg humidity</span>
+            <strong>{{ estimateResult.averageHumidity }} %</strong>
+          </div>
+
+          <div class="result-item">
+            <span>Precipitation</span>
+            <strong>{{ estimateResult.precipitationMm }} mm</strong>
+          </div>
+
+          <div class="result-item">
+            <span>Weather factor</span>
+            <strong>{{ estimateResult.weatherAdjustedFactor }}</strong>
+          </div>
+        </div>
+
+        <div class="recommendation-box">
+          <h4>Recommendation reason</h4>
+          <p>{{ estimateResult.recommendationReason }}</p>
+        </div>
+      </div>
+
+      <div class="workflow-card" *ngIf="estimateResult">
+        <div class="section-bar"></div>
+        <h3>4. Continue to treatment</h3>
+        <p class="card-intro">
+          Estimation completed successfully. Continue to the real treatment execution
+          to record actual processed and output quantities.
+        </p>
+
+        <a
+          [routerLink]="['/recyclage/processing-treatment', wasteLotId]"
+          class="primary-btn continue-link"
+        >
+          Continue to Treatment
+        </a>
+      </div>
+    </main>
   </div>
 </div>

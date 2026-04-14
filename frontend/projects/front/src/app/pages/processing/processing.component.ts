@@ -1,115 +1,165 @@
-import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { Component, OnInit } from '@angular/core';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import { RecyclageService } from '../../core/services/recyclage.service';
-import { WasteLot } from '../../core/models/waste-lot.model';
+import {
+  CollectionConfirmationRequest,
+  MoistureLevel,
+  TreatmentEstimateResponse,
+  WasteSortingRequest
+} from '../../core/models/waste-lot.model';
 
 @Component({
   selector: 'app-processing',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, ReactiveFormsModule, RouterModule],
   templateUrl: './processing.component.html',
-  styleUrls: ['./processing.component.css'],
+  styleUrls: ['./processing.component.scss']
 })
 export class ProcessingComponent implements OnInit {
-  wasteLots: WasteLot[] = [];
-  processingLots: WasteLot[] = [];
-  loading = false;
+  wasteLotId!: number;
+
+  collectForm!: FormGroup;
+  sortForm!: FormGroup;
+
+  loadingCollect = false;
+  loadingSort = false;
+  loadingEstimate = false;
+
+  collectSuccess = '';
+  sortSuccess = '';
   errorMessage = '';
-  successMessage = '';
 
-  formData: Record<number, { outputQuantity: number | null; processType: string }> = {};
+  estimateResult: TreatmentEstimateResponse | null = null;
 
-  constructor(private recyclageService: RecyclageService) {}
+  moistureLevels: MoistureLevel[] = ['LOW', 'MEDIUM', 'HIGH'];
 
-  ngOnInit(): void {
-    this.loadProcessingLots();
+  constructor(
+    private fb: FormBuilder,
+    private route: ActivatedRoute,
+    private recyclageService: RecyclageService
+  ) {}
+
+ngOnInit(): void {
+  const id = this.route.snapshot.paramMap.get('id');
+
+  if (!id) {
+    this.errorMessage = 'No waste lot selected. Please open this page from a specific waste lot.';
+    return;
   }
 
-  loadProcessingLots(): void {
-    this.loading = true;
-    this.errorMessage = '';
-    this.successMessage = '';
+  this.wasteLotId = Number(id);
+  console.log('processing wasteLotId =>', this.wasteLotId);
 
-    this.recyclageService.getProcessableWasteLots().subscribe({
-      next: (data) => {
-        this.wasteLots = data ?? [];
+  this.collectForm = this.fb.group({
+    collectedQuantity: [null, [Validators.required, Validators.min(0.1)]],
+    collectionNotes: ['']
+  });
 
-        this.processingLots = this.wasteLots.filter(
-  (lot) =>
-    lot.status === 'COLLECTED' ||
-    lot.status === 'PROCESSING' ||
-    lot.status === 'RECYCLED'
-);
+  this.sortForm = this.fb.group({
+    contaminationRate: [null, [Validators.required, Validators.min(0), Validators.max(1)]],
+    moistureLevel: ['MEDIUM', Validators.required],
+    sortingNotes: ['']
+  });
+}
 
-        this.processingLots.forEach((lot) => {
-          if (lot.id && !this.formData[lot.id]) {
-            this.formData[lot.id] = {
-              outputQuantity: lot.compostProduced ?? null,
-              processType: 'COMPOST',
-            };
-          }
-        });
+confirmCollection(): void {
+  console.log('confirmCollection called');
+  console.log('confirmCollection wasteLotId =>', this.wasteLotId);
+console.log('collectForm valid =>', this.collectForm.valid);
+console.log('collectForm value =>', this.collectForm.value);
 
-        this.loading = false;
-      },
-      error: (error) => {
-        console.error('Processing load error:', error);
-        this.errorMessage =
-          error?.error?.message ||
-          error?.error?.error ||
-          `Erreur ${error?.status || ''} lors du chargement des lots à traiter.`;
-        this.loading = false;
-      },
-    });
+  if (this.collectForm.invalid || !this.wasteLotId) {
+    console.log('FORM INVALID OR NO ID', this.collectForm.value, this.wasteLotId);
+    this.collectForm.markAllAsTouched();
+    return;
   }
 
+  this.errorMessage = '';
+  this.collectSuccess = '';
+  this.loadingCollect = true;
 
-  submitProcessing(lot: WasteLot): void {
-    this.errorMessage = '';
-    this.successMessage = '';
+  const payload = {
+    collectedQuantity: this.collectForm.value.collectedQuantity,
+    collectionNotes: this.collectForm.value.collectionNotes || ''
+  };
 
-    const lotId = lot.id!;
-    const currentForm = this.formData[lotId];
+  console.log('CONFIRM COLLECTION payload =>', payload);
 
-    if (!currentForm || !currentForm.outputQuantity || currentForm.outputQuantity <= 0) {
-      this.errorMessage = 'Veuillez saisir une quantité de sortie valide.';
-      return;
+  this.recyclageService.confirmCollection(this.wasteLotId, payload).subscribe({
+    next: (res) => {
+      console.log('CONFIRM COLLECTION success =>', res);
+      this.collectSuccess = 'Collection confirmed successfully.';
+      this.loadingCollect = false;
+    },
+    error: (err) => {
+      console.error('CONFIRM COLLECTION error =>', err);
+      this.errorMessage = err?.error?.message || 'Failed to confirm collection.';
+      this.loadingCollect = false;
     }
+  });
+}
 
-    if (!currentForm.processType || !currentForm.processType.trim()) {
-      this.errorMessage = 'Veuillez saisir un type de traitement.';
-      return;
-    }
+sortWasteLot(): void {
+  console.log('sortWasteLot called');
 
-    this.recyclageService
-      .processWaste(lotId, currentForm.outputQuantity, currentForm.processType)
-      .subscribe({
-        next: () => {
-          this.successMessage = `Le lot #${lotId} a été traité avec succès.`;
-          this.loadProcessingLots();
-        },
-        error: (error) => {
-          console.error('Process waste error:', error);
-          this.errorMessage =
-            error?.error?.message ||
-            error?.error?.error ||
-            `Erreur ${error?.status || ''} lors du traitement du lot #${lotId}.`;
-        },
-      });
+  if (this.sortForm.invalid || !this.wasteLotId) {
+    console.log('FORM INVALID OR NO ID', this.sortForm.value, this.wasteLotId);
+    this.sortForm.markAllAsTouched();
+    return;
   }
 
-  getStatusClass(status?: string): string {
-    switch (status) {
-      case 'COLLECTED':
-        return 'status-badge collected';
-      case 'PROCESSING':
-        return 'status-badge processing';
-      case 'RECYCLED':
-        return 'status-badge recycled';
-      default:
-        return 'status-badge';
+  this.errorMessage = '';
+  this.sortSuccess = '';
+  this.loadingSort = true;
+
+  const payload = {
+    contaminationRate: this.sortForm.value.contaminationRate,
+    moistureLevel: this.sortForm.value.moistureLevel,
+    sortingNotes: this.sortForm.value.sortingNotes || ''
+  };
+
+  console.log('SORT payload =>', payload);
+
+  this.recyclageService.sortWasteLot(this.wasteLotId, payload).subscribe({
+    next: (res) => {
+      console.log('SORT success =>', res);
+      this.sortSuccess = 'Waste lot sorted successfully.';
+      this.loadingSort = false;
+    },
+    error: (err) => {
+      console.error('SORT error =>', err);
+      this.errorMessage = err?.error?.message || 'Failed to sort waste lot.';
+      this.loadingSort = false;
     }
+  });
+}
+
+estimateTreatment(): void {
+  console.log('estimateTreatment called');
+
+  if (!this.wasteLotId) return;
+
+  this.errorMessage = '';
+  this.loadingEstimate = true;
+
+  this.recyclageService.estimateTreatment(this.wasteLotId).subscribe({
+    next: (res) => {
+      console.log('ESTIMATE success =>', res);
+      this.estimateResult = res;
+      this.loadingEstimate = false;
+    },
+    error: (err) => {
+      console.error('ESTIMATE error =>', err);
+      this.errorMessage = err?.error?.message || 'Failed to estimate treatment.';
+      this.loadingEstimate = false;
+    }
+  });
+}
+
+  isInvalid(form: FormGroup, controlName: string): boolean {
+    const control = form.get(controlName);
+    return !!control && control.invalid && (control.dirty || control.touched);
   }
 }
