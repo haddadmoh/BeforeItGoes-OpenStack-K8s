@@ -49,7 +49,10 @@
           </div>
 
           <div class="premium-form-progress" aria-label="Registration progress">
-            <div class="premium-form-progress__meta">Step {{ currentStep }} of {{ totalSteps }}</div>
+            <div class="premium-form-progress__meta">
+              <span>Step {{ currentStep }} of {{ totalSteps }}</span>
+              <strong>{{ progressPercentage }}%</strong>
+            </div>
             <div class="premium-form-progress__track">
               <span class="premium-form-progress__fill" [style.width]="progressWidth"></span>
             </div>
@@ -105,7 +108,13 @@
                   <div class="premium-form-grid premium-form-grid--single">
                     <div class="premium-form-field">
                       <label for="fullName">Full Name</label>
-                      <input id="fullName" type="text" class="premium-form-input" formControlName="fullName" />
+                      <app-autocomplete-input
+                        inputId="fullName"
+                        inputClass="premium-form-input"
+                        context="profile"
+                        formControlName="fullName"
+                        placeholder="Full name"
+                      />
                       <small *ngIf="signUpForm.controls.fullName.touched && signUpForm.controls.fullName.hasError('required')">Full name is required.</small>
                       <small *ngIf="signUpForm.controls.fullName.touched && signUpForm.controls.fullName.hasError('minlength')">Full name is too short.</small>
                       <small *ngIf="signUpForm.controls.fullName.touched && signUpForm.controls.fullName.hasError('maxlength')">Full name is too long.</small>
@@ -114,14 +123,14 @@
                     <div class="premium-form-field">
                       <label for="email">Email</label>
                       <input id="email" type="email" class="premium-form-input" formControlName="email" />
-                      <small *ngIf="signUpForm.controls.email.touched && signUpForm.controls.email.hasError('required')">Email is required.</small>
-                      <small *ngIf="signUpForm.controls.email.touched && signUpForm.controls.email.hasError('email')">Please enter a valid email.</small>
+                      <small *ngIf="shouldShowControlError('email') && signUpForm.controls.email.hasError('required')">Email is required.</small>
+                      <small *ngIf="shouldShowControlError('email') && signUpForm.controls.email.hasError('email')">Please enter a valid email.</small>
                     </div>
 
                     <div class="premium-form-field">
                       <label for="phone">Phone</label>
                       <input id="phone" type="text" class="premium-form-input" formControlName="phone" />
-                      <small *ngIf="signUpForm.controls.phone.touched && signUpForm.controls.phone.hasError('pattern')">Please enter a valid phone number.</small>
+                      <small *ngIf="shouldShowControlError('phone') && signUpForm.controls.phone.hasError('pattern')">Please enter a valid phone number.</small>
                     </div>
                   </div>
                 </section>
@@ -132,26 +141,48 @@
                     <p>Share the location information relevant to your account.</p>
                   </div>
 
+                  <div class="sign-up-location-tools">
+                    <button type="button" class="sign-up-location-tools__button" (click)="openLocationMap()">
+                      &#128205; Choose location on map
+                    </button>
+
+                    <span *ngIf="selectedLocationMessage" class="sign-up-location-tools__confirmation">
+                      &#128205; {{ selectedLocationMessage }}
+                    </span>
+                  </div>
+
                   <div class="premium-form-grid premium-form-grid--single">
                     <div class="premium-form-field">
                       <label for="city">City</label>
-                      <input id="city" type="text" class="premium-form-input" formControlName="city" />
-                      <small *ngIf="signUpForm.controls.city.touched && signUpForm.controls.city.hasError('maxlength')">City is too long.</small>
+                      <app-autocomplete-input
+                        inputId="city"
+                        inputClass="premium-form-input"
+                        context="profile"
+                        formControlName="city"
+                        placeholder="City"
+                      />
+                      <small *ngIf="shouldShowControlError('city') && signUpForm.controls.city.hasError('maxlength')">City is too long.</small>
                     </div>
 
                     <div class="premium-form-grid premium-form-grid--split">
                       <div class="premium-form-field">
                         <label for="postalCode">Postal Code</label>
                         <input id="postalCode" type="text" class="premium-form-input" formControlName="postalCode" />
-                        <small *ngIf="signUpForm.controls.postalCode.touched && signUpForm.controls.postalCode.hasError('pattern')">
+                        <small *ngIf="shouldShowControlError('postalCode') && signUpForm.controls.postalCode.hasError('pattern')">
                           Postal code format is invalid.
                         </small>
                       </div>
 
                       <div class="premium-form-field">
                         <label for="address">Address</label>
-                        <input id="address" type="text" class="premium-form-input" formControlName="address" />
-                        <small *ngIf="signUpForm.controls.address.touched && signUpForm.controls.address.hasError('maxlength')">Address is too long.</small>
+                        <app-autocomplete-input
+                          inputId="address"
+                          inputClass="premium-form-input"
+                          context="profile"
+                          formControlName="address"
+                          placeholder="Street address"
+                        />
+                        <small *ngIf="shouldShowControlError('address') && signUpForm.controls.address.hasError('maxlength')">Address is too long.</small>
                       </div>
                     </div>
                   </div>
@@ -170,22 +201,41 @@
                   <div class="premium-form-field">
                     <label for="password">Password</label>
                     <input id="password" type="password" class="premium-form-input" formControlName="password" />
-                    <small *ngIf="signUpForm.controls.password.touched && signUpForm.controls.password.hasError('required')">Password is required.</small>
-                    <small *ngIf="signUpForm.controls.password.touched && signUpForm.controls.password.hasError('minlength')">
+                    <div class="password-strength" [class.is-active]="!!signUpForm.controls.password.value">
+                      <div class="password-strength__meta">
+                        <span>Password strength</span>
+                        <strong [ngClass]="passwordStrengthClass">{{ passwordStrengthLabel }}</strong>
+                      </div>
+                      <div class="password-strength__track">
+                        <span class="password-strength__fill" [ngClass]="passwordStrengthClass" [style.width]="passwordStrengthWidth"></span>
+                      </div>
+                      <div class="password-strength__checks">
+                        <span *ngFor="let check of passwordChecks" [class.is-met]="check.met">{{ check.label }}</span>
+                      </div>
+                    </div>
+                    <small *ngIf="shouldShowControlError('password') && signUpForm.controls.password.hasError('required')">Password is required.</small>
+                    <small *ngIf="shouldShowControlError('password') && signUpForm.controls.password.hasError('minlength')">
                       Password must contain at least 8 characters.
                     </small>
-                    <small *ngIf="signUpForm.controls.password.touched && signUpForm.controls.password.hasError('pattern')">
-                      Use uppercase, lowercase and a number.
+                    <small *ngIf="shouldShowControlError('password') && signUpForm.controls.password.hasError('pattern')">
+                      Use uppercase, lowercase, a number and a special character.
                     </small>
                   </div>
 
                   <div class="premium-form-field">
                     <label for="confirmPassword">Confirm Password</label>
                     <input id="confirmPassword" type="password" class="premium-form-input" formControlName="confirmPassword" />
-                    <small *ngIf="signUpForm.controls.confirmPassword.touched && signUpForm.controls.confirmPassword.hasError('required')">
+                    <small *ngIf="shouldShowControlError('confirmPassword') && signUpForm.controls.confirmPassword.hasError('required')">
                       Please confirm your password.
                     </small>
-                    <small *ngIf="signUpForm.touched && signUpForm.hasError('passwordMismatch')">Password confirmation does not match.</small>
+                    <small
+                      *ngIf="
+                        (signUpForm.controls.confirmPassword.touched || signUpForm.controls.confirmPassword.dirty) &&
+                        signUpForm.hasError('passwordMismatch')
+                      "
+                    >
+                      Password confirmation does not match.
+                    </small>
                   </div>
                 </div>
               </section>
@@ -226,17 +276,20 @@
 
                     <div class="premium-form-field premium-form-field--full">
                       <label for="description">{{ isVendor ? 'Store Description' : 'Partner Description' }}</label>
-                      <textarea
-                        id="description"
-                        class="premium-form-textarea"
-                        rows="3"
+                      <app-autocomplete-input
+                        inputId="description"
+                        inputClass="premium-form-textarea"
+                        context="profile"
+                        [multiline]="true"
+                        [rows]="3"
+                        [spellcheck]="true"
                         formControlName="description"
                         [placeholder]="
                           isVendor
                             ? 'Tell users what your store offers and what they can expect when visiting.'
                             : 'Describe the materials, services or recycling support you provide.'
                         "
-                      ></textarea>
+                      />
                       <small *ngIf="signUpForm.controls.description.touched && signUpForm.controls.description.hasError('maxlength')">Description is too long.</small>
                     </div>
                   </div>
@@ -313,8 +366,12 @@
                     <p>Complete captcha, then submit your account creation request.</p>
                   </div>
 
-                  <div class="premium-form-actions">
-                    <app-recaptcha-widget *ngIf="recaptchaSiteKey" [siteKey]="recaptchaSiteKey" (tokenChange)="handleCaptchaToken($event)" />
+                  <div class="premium-form-actions sign-up-review-security">
+                    <div class="sign-up-review-security__captcha-wrap">
+                      <div class="sign-up-review-security__captcha">
+                        <app-recaptcha-widget *ngIf="recaptchaSiteKey" [siteKey]="recaptchaSiteKey" (tokenChange)="handleCaptchaToken($event)" />
+                      </div>
+                    </div>
                     <small *ngIf="captchaMessage" class="premium-form-error">{{ captchaMessage }}</small>
                   </div>
                 </section>
@@ -326,7 +383,13 @@
                 Back
               </button>
 
-              <button *ngIf="!isLastStep" class="theme-btn-1 btn btn-effect-1 premium-form-submit" type="button" (click)="nextStep()">
+              <button
+                *ngIf="!isLastStep"
+                class="theme-btn-1 btn btn-effect-1 premium-form-submit"
+                type="button"
+                [disabled]="!canContinueToNextStep"
+                (click)="nextStep()"
+              >
                 {{ nextButtonLabel }}
               </button>
 
@@ -349,4 +412,6 @@
       </div>
     </div>
   </div>
+
+  <app-location-map-modal *ngIf="isLocationMapOpen" (closed)="closeLocationMap()" (locationSelected)="applySelectedLocation($event)" />
 </section>

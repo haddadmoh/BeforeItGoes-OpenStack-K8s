@@ -11,46 +11,35 @@
 
   <section *ngIf="isOpen" class="chat-widget__panel" aria-label="BeforeItGoes assistant">
     <header class="chat-widget__header">
-      <div>
+      <div class="chat-widget__header-copy">
         <span class="chat-widget__eyebrow">BeforeItGoes Assistant</span>
-        <h3>Site Help</h3>
-        <p>I only answer about BeforeItGoes and safe account context.</p>
+        <h3>AI Help</h3>
+        <p>Natural suggestions for actions, settings, profile edits, and guided support.</p>
       </div>
       <button type="button" class="chat-widget__clear" [disabled]="isSending" (click)="clearConversation()">Clear</button>
     </header>
 
-    <div class="chat-widget__quick">
-      <button *ngFor="let question of quickQuestions" type="button" class="chat-widget__chip" [disabled]="isSending" (click)="useQuickQuestion(question)">
-        {{ question }}
-      </button>
-    </div>
-
     <div #messagesContainer class="chat-widget__messages">
-      <article *ngFor="let message of messages" class="chat-bubble" [class.chat-bubble--assistant]="message.role === 'assistant'" [class.chat-bubble--user]="message.role === 'user'">
-        <span class="chat-bubble__role">{{ message.role === 'assistant' ? 'Assistant' : 'You' }}</span>
-        <p>{{ message.content }}</p>
-      </article>
+      <app-chat-message *ngFor="let message of messages" [message]="message" (actionTriggered)="handleActionTriggered()" />
 
-      <article *ngIf="isSending" class="chat-bubble chat-bubble--assistant chat-bubble--loading">
-        <span class="chat-bubble__role">Assistant</span>
-        <p>Thinking about BeforeItGoes...</p>
-      </article>
+      <app-chat-message
+        *ngIf="isSending"
+        [loading]="true"
+        [message]="{ role: 'assistant', content: 'Thinking about BeforeItGoes and shaping a useful answer...' }"
+        (actionTriggered)="handleActionTriggered()"
+      />
     </div>
 
     <div *ngIf="errorMessage" class="chat-widget__error">{{ errorMessage }}</div>
 
     <div class="chat-widget__composer">
-      <textarea
-        [(ngModel)]="draftMessage"
-        rows="3"
-        maxlength="2000"
+      <app-chat-input
+        [value]="draftMessage"
         [disabled]="isSending"
-        placeholder="Ask about BeforeItGoes, your profile, vendors, or recycle partners..."
-        (keydown.enter)="handleEnter($event)"
-      ></textarea>
-      <button type="button" class="theme-btn-1 btn btn-effect-1 chat-widget__send" [disabled]="isSending || !draftMessage.trim()" (click)="send()">
-        {{ isSending ? 'Sending...' : 'Send' }}
-      </button>
+        [starterSuggestions]="starterSuggestions"
+        (valueChange)="draftMessage = $event"
+        (submitted)="send()"
+      />
     </div>
   </section>
 </div>

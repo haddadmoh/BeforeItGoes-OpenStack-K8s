@@ -1,0 +1,15 @@
+<div class="suggestion-pills" [class.suggestion-pills--compact]="compact">
+  <button
+    *ngFor="let suggestion of suggestions; trackBy: trackSuggestion"
+    type="button"
+    class="suggestion-pill"
+    [class.suggestion-pill--action]="suggestion.type === 'action'"
+    [class.suggestion-pill--object]="suggestion.type === 'object'"
+    [class.suggestion-pill--phrase]="suggestion.type === 'phrase'"
+    [class.suggestion-pill--question]="suggestion.type === 'question'"
+    [disabled]="disabled"
+    (click)="selectSuggestion(suggestion)"
+  >
+    <span class="suggestion-pill__text">{{ suggestion.text }}</span>
+  </button>
+</div>

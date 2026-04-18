@@ -101,7 +101,41 @@ export const routes: Routes = [
           import('./pages/profile/profile.component').then((module) => module.ProfileComponent),
       },
       {
+        path: 'profile/edit',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/profile/profile.component').then((module) => module.ProfileComponent),
+        data: { profileMode: 'edit' },
+      },
+      {
+        path: 'profile/security',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/profile/profile.component').then((module) => module.ProfileComponent),
+        data: { profileMode: 'password' },
+      },
+      {
+        path: 'settings',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/profile/profile.component').then((module) => module.ProfileComponent),
+        data: { profileMode: 'password' },
+      },
+      {
+        path: 'settings/security',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/profile/profile.component').then((module) => module.ProfileComponent),
+        data: { profileMode: 'password' },
+      },
+      {
         path: 'avatar-setup',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/avatar-setup/avatar-setup.component').then((module) => module.AvatarSetupComponent),
+      },
+      {
+        path: 'avatar/setup',
         canActivate: [authGuard],
         loadComponent: () =>
           import('./pages/avatar-setup/avatar-setup.component').then((module) => module.AvatarSetupComponent),

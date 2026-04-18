@@ -1,14 +1,15 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AfterViewChecked, Component, ElementRef, ViewChild, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 
-import { ChatMessageDto } from '../../../core/models/chat.model';
+import { ChatAutocompleteSuggestionDto, ChatMessageDto } from '../../../core/models/chat.model';
 import { ChatService } from '../../../core/services/chat.service';
+import { ChatInputComponent } from '../chat-input/chat-input.component';
+import { ChatMessageComponent } from '../chat-message/chat-message.component';
 
 @Component({
   selector: 'app-chat-widget',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, ChatInputComponent, ChatMessageComponent],
   templateUrl: './chat-widget.component.html',
   styleUrl: './chat-widget.component.scss',
 })
@@ -20,16 +21,17 @@ export class ChatWidgetComponent implements AfterViewChecked {
   isSending = false;
   draftMessage = '';
   errorMessage = '';
-  quickQuestions = [
-    "What's the difference between Vendor and Recycle Partner?",
-    'How do I create an account?',
-    'How do I edit my profile?',
+  starterSuggestions: ChatAutocompleteSuggestionDto[] = [
+    { text: 'update profile', type: 'action', score: 0.9 },
+    { text: 'account settings', type: 'object', score: 0.88 },
+    { text: 'modifier mon avatar', type: 'phrase', score: 0.87 },
+    { text: 'reset password', type: 'action', score: 0.84 },
   ];
   messages: ChatMessageDto[] = [
     {
       role: 'assistant',
       content:
-        'Hello, I am the BeforeItGoes assistant. I can help with site pages, roles, profile guidance, vendors, recycle partners, and a few safe account questions.',
+        'Hello, I am the BeforeItGoes assistant. I can help you update your profile, tune your avatar, manage account settings, and answer product questions in a more natural way.',
     },
   ];
   private shouldScrollToBottom = false;
@@ -55,15 +57,6 @@ export class ChatWidgetComponent implements AfterViewChecked {
     ];
     this.errorMessage = '';
     this.shouldScrollToBottom = true;
-  }
-
-  useQuickQuestion(question: string): void {
-    if (this.isSending) {
-      return;
-    }
-
-    this.draftMessage = question;
-    this.send();
   }
 
   send(): void {
@@ -92,7 +85,7 @@ export class ChatWidgetComponent implements AfterViewChecked {
           }
 
           this.isSending = false;
-          this.messages = [...this.messages, { role: 'assistant', content: response.reply }];
+          this.messages = [...this.messages, { role: 'assistant', content: response.message, actions: response.actions }];
           this.shouldScrollToBottom = true;
         },
         error: (error) => {
@@ -114,16 +107,6 @@ export class ChatWidgetComponent implements AfterViewChecked {
       });
   }
 
-  handleEnter(event: Event): void {
-    const keyboardEvent = event as KeyboardEvent;
-    if (keyboardEvent.shiftKey) {
-      return;
-    }
-
-    keyboardEvent.preventDefault();
-    this.send();
-  }
-
   ngAfterViewChecked(): void {
     if (!this.shouldScrollToBottom || !this.messagesContainer) {
       return;
@@ -132,6 +115,10 @@ export class ChatWidgetComponent implements AfterViewChecked {
     const container = this.messagesContainer.nativeElement;
     container.scrollTop = container.scrollHeight;
     this.shouldScrollToBottom = false;
+  }
+
+  handleActionTriggered(): void {
+    this.isOpen = false;
   }
 
   private extractErrorMessage(error: unknown): string {

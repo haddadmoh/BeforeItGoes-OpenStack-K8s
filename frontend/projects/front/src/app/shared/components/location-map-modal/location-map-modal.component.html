@@ -1,0 +1,42 @@
+<div class="location-map-modal" role="dialog" aria-modal="true" aria-label="Choose location on map">
+  <button type="button" class="location-map-modal__backdrop" (click)="close()" aria-label="Close location picker"></button>
+
+  <div class="location-map-modal__panel">
+    <div class="location-map-modal__header">
+      <div>
+        <span class="location-map-modal__eyebrow">Location Picker</span>
+        <h3>Choose your location on the map</h3>
+        <p>Pick a point manually or use your current location to fill the address fields automatically.</p>
+      </div>
+      <button type="button" class="location-map-modal__close" (click)="close()">Close</button>
+    </div>
+
+    <div class="location-map-modal__actions">
+      <button type="button" class="location-map-modal__action" (click)="useCurrentLocation()">Use my current location</button>
+      <span>Or click anywhere on the map to place your marker.</span>
+    </div>
+
+    <div class="location-map-modal__map-shell">
+      <div *ngIf="isLoadingMap()" class="location-map-modal__status">Loading map...</div>
+      <div #mapHost class="location-map-modal__map"></div>
+    </div>
+
+    <div class="location-map-modal__summary">
+      <p *ngIf="selectedLocation() as location; else emptySelection">
+        <strong>Location selected:</strong> {{ location.city || location.displayName }}
+      </p>
+      <ng-template #emptySelection>
+        <p>Select a point on the map to auto-fill city, postal code, and address.</p>
+      </ng-template>
+      <small *ngIf="isResolvingLocation()">Resolving address details...</small>
+      <small *ngIf="errorMessage()">{{ errorMessage() }}</small>
+    </div>
+
+    <div class="location-map-modal__footer">
+      <button type="button" class="location-map-modal__secondary" (click)="close()">Cancel</button>
+      <button type="button" class="location-map-modal__primary" [disabled]="!selectedLocation()" (click)="confirmSelection()">
+        Confirm location
+      </button>
+    </div>
+  </div>
+</div>

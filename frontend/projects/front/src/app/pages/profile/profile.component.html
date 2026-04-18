@@ -243,7 +243,13 @@
                   <div class="premium-form-grid premium-form-grid--two-columns">
                     <div class="premium-form-field">
                       <label for="profile-fullName">Full Name</label>
-                      <input id="profile-fullName" type="text" class="premium-form-input" formControlName="fullName" />
+                      <app-autocomplete-input
+                        inputId="profile-fullName"
+                        inputClass="premium-form-input"
+                        context="profile"
+                        formControlName="fullName"
+                        placeholder="Your full name"
+                      />
                     </div>
 
                     <div class="premium-form-field">
@@ -258,12 +264,24 @@
 
                     <div class="premium-form-field premium-form-field--full">
                       <label for="profile-address">Address</label>
-                      <input id="profile-address" type="text" class="premium-form-input" formControlName="address" />
+                      <app-autocomplete-input
+                        inputId="profile-address"
+                        inputClass="premium-form-input"
+                        context="profile"
+                        formControlName="address"
+                        placeholder="Street address"
+                      />
                     </div>
 
                     <div class="premium-form-field">
                       <label for="profile-city">City</label>
-                      <input id="profile-city" type="text" class="premium-form-input" formControlName="city" />
+                      <app-autocomplete-input
+                        inputId="profile-city"
+                        inputClass="premium-form-input"
+                        context="profile"
+                        formControlName="city"
+                        placeholder="City"
+                      />
                     </div>
 
                     <div class="premium-form-field">
@@ -291,7 +309,16 @@
 
                       <div class="premium-form-field premium-form-field--full">
                         <label for="profile-description">Description</label>
-                        <textarea id="profile-description" class="premium-form-textarea" rows="5" formControlName="description"></textarea>
+                        <app-autocomplete-input
+                          inputId="profile-description"
+                          inputClass="premium-form-textarea"
+                          context="profile"
+                          [multiline]="true"
+                          [rows]="5"
+                          [spellcheck]="true"
+                          formControlName="description"
+                          placeholder="Describe your activity, products, or recycling services"
+                        />
                       </div>
                     </ng-container>
 

@@ -1,9 +1,12 @@
 .recaptcha-shell {
   display: grid;
   gap: 8px;
+  justify-items: center;
+  text-align: center;
 }
 
 .recaptcha-host {
+  display: inline-block;
   min-height: 78px;
 }
 

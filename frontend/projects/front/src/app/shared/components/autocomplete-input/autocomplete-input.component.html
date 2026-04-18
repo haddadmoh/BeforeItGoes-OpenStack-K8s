@@ -1,0 +1,55 @@
+<div class="autocomplete-field" [class.is-open]="isDropdownOpen()">
+  <ng-container *ngIf="multiline; else singleLineInput">
+    <textarea
+      [id]="inputId"
+      [rows]="rows"
+      [placeholder]="placeholder"
+      [disabled]="disabled"
+      [attr.maxlength]="maxlength"
+      [spellcheck]="spellcheck"
+      autocomplete="off"
+      class="autocomplete-field__control"
+      [ngClass]="inputClass"
+      [value]="value()"
+      (input)="handleInput($event)"
+      (focus)="handleFocus()"
+      (blur)="handleBlur()"
+      (keydown)="handleKeydown($event)"
+    ></textarea>
+  </ng-container>
+
+  <ng-template #singleLineInput>
+    <input
+      [id]="inputId"
+      [type]="inputType"
+      [placeholder]="placeholder"
+      [disabled]="disabled"
+      [attr.maxlength]="maxlength"
+      [spellcheck]="spellcheck"
+      autocomplete="off"
+      class="autocomplete-field__control"
+      [ngClass]="inputClass"
+      [value]="value()"
+      (input)="handleInput($event)"
+      (focus)="handleFocus()"
+      (blur)="handleBlur()"
+      (keydown)="handleKeydown($event)"
+    />
+  </ng-template>
+
+  <div *ngIf="isLoading()" class="autocomplete-field__status">Thinking of a helpful continuation...</div>
+  <div *ngIf="errorMessage()" class="autocomplete-field__status autocomplete-field__status--error">{{ errorMessage() }}</div>
+
+  <div *ngIf="isDropdownOpen()" class="autocomplete-dropdown" role="listbox">
+    <button
+      *ngFor="let suggestion of suggestions(); let index = index; trackBy: trackSuggestion"
+      type="button"
+      class="autocomplete-dropdown__item"
+      [class.is-active]="activeIndex() === index"
+      (mouseenter)="setActiveIndex(index)"
+      (mousedown)="applySuggestion(suggestion)"
+    >
+      <span *ngFor="let segment of getHighlightSegments(suggestion)" [class.is-match]="segment.isMatch">{{ segment.text }}</span>
+    </button>
+  </div>
+</div>

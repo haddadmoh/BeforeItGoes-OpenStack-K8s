@@ -67,10 +67,19 @@
             </div>
 
             <div class="premium-form-card">
-              <form class="premium-form premium-form--compact">
+              <div *ngIf="successMessage" class="contact-feedback">{{ successMessage }}</div>
+
+              <form [formGroup]="contactForm" (ngSubmit)="submit()" class="premium-form premium-form--compact">
                 <div class="premium-form-field">
                   <label for="contact-name">Your name</label>
-                  <input id="contact-name" type="text" class="premium-form-input" placeholder="Your name" />
+                  <app-autocomplete-input
+                    inputId="contact-name"
+                    inputClass="premium-form-input"
+                    context="contact"
+                    formControlName="name"
+                    placeholder="Your name"
+                  />
+                  <small *ngIf="contactForm.controls.name.touched && contactForm.controls.name.hasError('required')">Your name is required.</small>
                 </div>
 
                 <div class="premium-form-field">
@@ -82,16 +91,29 @@
                       type="email"
                       class="premium-form-input premium-form-input--with-icon"
                       placeholder="Email address"
+                      formControlName="email"
                     />
                   </div>
+                  <small *ngIf="contactForm.controls.email.touched && contactForm.controls.email.hasError('required')">Your email is required.</small>
+                  <small *ngIf="contactForm.controls.email.touched && contactForm.controls.email.hasError('email')">Enter a valid email address.</small>
                 </div>
 
                 <div class="premium-form-field">
                   <label for="contact-message">How can we help?</label>
-                  <textarea id="contact-message" class="premium-form-textarea" placeholder="Tell us about your request"></textarea>
+                  <app-autocomplete-input
+                    inputId="contact-message"
+                    inputClass="premium-form-textarea"
+                    context="contact"
+                    [multiline]="true"
+                    [rows]="4"
+                    [spellcheck]="true"
+                    formControlName="message"
+                    placeholder="Tell us about your request"
+                  />
+                  <small *ngIf="contactForm.controls.message.touched && contactForm.controls.message.hasError('required')">A short message helps us route your request.</small>
                 </div>
 
-                <button type="button" class="btn theme-btn-1 btn-effect-1 premium-form-submit">Send Message</button>
+                <button type="submit" class="btn theme-btn-1 btn-effect-1 premium-form-submit" [disabled]="contactForm.invalid">Send Message</button>
               </form>
 
               <div class="contact-details">

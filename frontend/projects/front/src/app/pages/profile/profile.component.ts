@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   FormBuilder,
@@ -9,7 +10,7 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { LinkedAuthProviderDto, UserProfileResponseDto, UserRole } from '../../core/models/auth.model';
 import { AvatarConfig } from '../../core/models/avatar.model';
@@ -17,6 +18,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { AvatarService } from '../../core/services/avatar.service';
 import { formatOpeningRange, getTimeValueInMinutes } from '../../core/utils/opening-hours.util';
 import { AvatarDisplayComponent } from '../../shared/components/avatar-display/avatar-display.component';
+import { AutocompleteInputComponent } from '../../shared/components/autocomplete-input/autocomplete-input.component';
 import { FaceCaptureComponent } from '../../shared/components/face-capture/face-capture.component';
 import { ImageUploadFieldComponent } from '../../shared/components/image-upload-field/image-upload-field.component';
 
@@ -33,7 +35,14 @@ type ProfileField = { label: string; value: string | null | undefined };
 
 @Component({
   selector: 'app-profile',
-  imports: [CommonModule, ReactiveFormsModule, ImageUploadFieldComponent, FaceCaptureComponent, AvatarDisplayComponent],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    ImageUploadFieldComponent,
+    FaceCaptureComponent,
+    AvatarDisplayComponent,
+    AutocompleteInputComponent,
+  ],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
 })
@@ -42,6 +51,8 @@ export class ProfileComponent implements OnInit {
   private readonly authService = inject(AuthService);
   readonly avatarService = inject(AvatarService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
 
   isLoading = true;
   isSavingProfile = false;
@@ -82,6 +93,15 @@ export class ProfileComponent implements OnInit {
   );
 
   ngOnInit(): void {
+    this.route.data.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((data) => {
+      const requestedMode = data['profileMode'] as ProfileMode | undefined;
+      if (!requestedMode || !this.profile) {
+        return;
+      }
+
+      this.activateMode(requestedMode);
+    });
+
     this.loadProfile();
   }
 
@@ -281,31 +301,15 @@ export class ProfileComponent implements OnInit {
   }
 
   enterEditMode(): void {
-    if (!this.profile) {
-      return;
-    }
-
-    this.errorMessage = '';
-    this.successMessage = '';
-    this.syncProfileForm(this.profile);
-    this.captureProfileSnapshot();
-    this.handlePhotoSelection(null);
-    this.viewMode = 'edit';
+    this.activateMode('edit');
   }
 
   enterPasswordMode(): void {
-    this.errorMessage = '';
-    this.successMessage = '';
-    this.passwordForm.reset();
-    this.handlePhotoSelection(null);
-    this.viewMode = 'password';
+    this.activateMode('password');
   }
 
   enterFaceMode(): void {
-    this.errorMessage = '';
-    this.successMessage = '';
-    this.handlePhotoSelection(null);
-    this.viewMode = 'face';
+    this.activateMode('face');
   }
 
   cancelCurrentMode(): void {
@@ -538,6 +542,7 @@ export class ProfileComponent implements OnInit {
         this.syncProfileForm(profile);
         this.captureProfileSnapshot();
         this.handlePhotoSelection(null);
+        this.applyRouteMode();
         this.isLoading = false;
       },
       error: (error) => {
@@ -561,6 +566,36 @@ export class ProfileComponent implements OnInit {
       photoUrl: profile.photoUrl ?? '',
     });
     this.profileForm.updateValueAndValidity({ emitEvent: false });
+  }
+
+  private applyRouteMode(): void {
+    const requestedMode = this.route.snapshot.data['profileMode'] as ProfileMode | undefined;
+    if (!requestedMode) {
+      return;
+    }
+
+    this.activateMode(requestedMode);
+  }
+
+  private activateMode(mode: ProfileMode): void {
+    if ((mode === 'edit' || mode === 'face') && !this.profile) {
+      return;
+    }
+
+    this.errorMessage = '';
+    this.successMessage = '';
+    this.handlePhotoSelection(null);
+
+    if (mode === 'edit' && this.profile) {
+      this.syncProfileForm(this.profile);
+      this.captureProfileSnapshot();
+    }
+
+    if (mode === 'password') {
+      this.passwordForm.reset();
+    }
+
+    this.viewMode = mode;
   }
 
   private applyFaceStatus(faceStatus: FaceStatusShape): void {

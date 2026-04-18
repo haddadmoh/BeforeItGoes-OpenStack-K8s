@@ -14,14 +14,17 @@ import { Router, RouterLink } from '@angular/router';
 
 import { AccountType } from '../../core/models/auth.model';
 import { AuthService } from '../../core/services/auth.service';
+import { ReverseGeocodeResult } from '../../core/services/location-search.service';
 import { getTimeValueInMinutes } from '../../core/utils/opening-hours.util';
 import { ExternalAuthOptionsComponent } from '../../shared/components/external-auth-options/external-auth-options.component';
 import { ImageUploadFieldComponent } from '../../shared/components/image-upload-field/image-upload-field.component';
+import { LocationMapModalComponent } from '../../shared/components/location-map-modal/location-map-modal.component';
+import { AutocompleteInputComponent } from '../../shared/components/autocomplete-input/autocomplete-input.component';
 import { RecaptchaWidgetComponent } from '../../shared/components/recaptcha-widget/recaptcha-widget.component';
 
 const PHONE_PATTERN = /^[+0-9()\-\s]{8,20}$/;
 const POSTAL_CODE_PATTERN = /^[A-Za-z0-9\-\s]{3,12}$/;
-const STRONG_PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/;
+const STRONG_PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).+$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const MAX_UPLOAD_SIZE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -35,6 +38,8 @@ const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
     ExternalAuthOptionsComponent,
     RecaptchaWidgetComponent,
     ImageUploadFieldComponent,
+    AutocompleteInputComponent,
+    LocationMapModalComponent,
   ],
   templateUrl: './sign-up.component.html',
   styleUrl: './sign-up.component.scss',
@@ -57,6 +62,8 @@ export class SignUpComponent implements OnInit {
   photoMessage = '';
   selectedPhotoFile: File | null = null;
   selectedPhotoPreview = '';
+  isLocationMapOpen = false;
+  selectedLocationMessage = '';
 
   readonly accountTypes: Array<{ value: AccountType; label: string; description: string }> = [
     {
@@ -159,6 +166,10 @@ export class SignUpComponent implements OnInit {
     return `${(this.currentStep / this.totalSteps) * 100}%`;
   }
 
+  get progressPercentage(): number {
+    return Math.round((this.currentStep / this.totalSteps) * 100);
+  }
+
   get stepTitle(): string {
     switch (this.currentStep) {
       case 1:
@@ -246,6 +257,74 @@ export class SignUpComponent implements OnInit {
     }
   }
 
+  get canContinueToNextStep(): boolean {
+    return this.isCurrentStepValid();
+  }
+
+  get passwordStrengthScore(): number {
+    const password = this.signUpForm.controls.password.value ?? '';
+    if (!password) {
+      return 0;
+    }
+
+    let score = 0;
+    if (password.length >= 8) {
+      score += 1;
+    }
+    if (/[a-z]/.test(password)) {
+      score += 1;
+    }
+    if (/[A-Z]/.test(password)) {
+      score += 1;
+    }
+    if (/\d/.test(password)) {
+      score += 1;
+    }
+    if (/[^A-Za-z0-9]/.test(password)) {
+      score += 1;
+    }
+
+    return score;
+  }
+
+  get passwordStrengthLabel(): 'Weak' | 'Medium' | 'Strong' {
+    if (this.passwordStrengthScore >= 5) {
+      return 'Strong';
+    }
+
+    if (this.passwordStrengthScore >= 3) {
+      return 'Medium';
+    }
+
+    return 'Weak';
+  }
+
+  get passwordStrengthWidth(): string {
+    return `${(this.passwordStrengthScore / 5) * 100}%`;
+  }
+
+  get passwordStrengthClass(): string {
+    switch (this.passwordStrengthLabel) {
+      case 'Strong':
+        return 'is-strong';
+      case 'Medium':
+        return 'is-medium';
+      default:
+        return 'is-weak';
+    }
+  }
+
+  get passwordChecks(): Array<{ label: string; met: boolean }> {
+    const password = this.signUpForm.controls.password.value ?? '';
+
+    return [
+      { label: 'At least 8 characters', met: password.length >= 8 },
+      { label: 'One uppercase letter', met: /[A-Z]/.test(password) },
+      { label: 'One number', met: /\d/.test(password) },
+      { label: 'One special character', met: /[^A-Za-z0-9]/.test(password) },
+    ];
+  }
+
   get summaryRoleLabel(): string {
     return this.accountTypes.find((accountType) => accountType.value === this.selectedRole)?.label ?? 'Client';
   }
@@ -309,6 +388,27 @@ export class SignUpComponent implements OnInit {
     return this.isVendor ? 'Choose store image' : 'Choose facility image';
   }
 
+  openLocationMap(): void {
+    this.isLocationMapOpen = true;
+  }
+
+  closeLocationMap(): void {
+    this.isLocationMapOpen = false;
+  }
+
+  applySelectedLocation(location: ReverseGeocodeResult): void {
+    this.signUpForm.patchValue({
+      city: location.city,
+      postalCode: location.postalCode,
+      address: location.address,
+    });
+    this.signUpForm.controls.city.markAsDirty();
+    this.signUpForm.controls.postalCode.markAsDirty();
+    this.signUpForm.controls.address.markAsDirty();
+    this.selectedLocationMessage = `Location selected: ${location.city || location.displayName}`;
+    this.isLocationMapOpen = false;
+  }
+
   nextStep(): void {
     if (!this.isCurrentStepValid()) {
       this.markCurrentStepTouched();
@@ -368,6 +468,7 @@ export class SignUpComponent implements OnInit {
           this.isSubmitting = false;
           this.signUpForm.reset({ role: 'CLIENT' });
           this.currentStep = 1;
+          this.selectedLocationMessage = '';
           this.resetCaptcha();
           this.clearPhotoSelection();
           void this.router.navigate(['/auth/verify-email'], {
@@ -411,6 +512,11 @@ export class SignUpComponent implements OnInit {
     this.photoMessage = '';
     this.selectedPhotoFile = file;
     this.updatePreviewUrl(file);
+  }
+
+  shouldShowControlError(controlName: keyof typeof this.signUpForm.controls): boolean {
+    const control = this.signUpForm.controls[controlName];
+    return control.invalid && (control.touched || control.dirty);
   }
 
   private isCurrentStepValid(): boolean {
