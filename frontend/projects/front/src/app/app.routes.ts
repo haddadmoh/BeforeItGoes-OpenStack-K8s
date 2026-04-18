@@ -101,6 +101,12 @@ export const routes: Routes = [
           import('./pages/profile/profile.component').then((module) => module.ProfileComponent),
       },
       {
+        path: 'avatar-setup',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/avatar-setup/avatar-setup.component').then((module) => module.AvatarSetupComponent),
+      },
+      {
         path: 'users',
         pathMatch: 'full',
         redirectTo: 'profile',

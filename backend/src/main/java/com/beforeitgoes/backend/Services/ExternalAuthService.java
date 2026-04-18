@@ -121,7 +121,7 @@ public class ExternalAuthService {
                     .orElseGet(() -> createExternalUser(externalUser, normalizedEmail));
         }
 
-        userAccountService.markLoginSuccess(user);
+        userAccountService.rotateSession(user);
         userAccountService.save(user);
         return authTokenService.issue(user);
     }

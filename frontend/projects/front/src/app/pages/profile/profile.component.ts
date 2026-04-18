@@ -12,8 +12,11 @@ import {
 import { Router } from '@angular/router';
 
 import { LinkedAuthProviderDto, UserProfileResponseDto, UserRole } from '../../core/models/auth.model';
+import { AvatarConfig } from '../../core/models/avatar.model';
 import { AuthService } from '../../core/services/auth.service';
+import { AvatarService } from '../../core/services/avatar.service';
 import { formatOpeningRange, getTimeValueInMinutes } from '../../core/utils/opening-hours.util';
+import { AvatarDisplayComponent } from '../../shared/components/avatar-display/avatar-display.component';
 import { FaceCaptureComponent } from '../../shared/components/face-capture/face-capture.component';
 import { ImageUploadFieldComponent } from '../../shared/components/image-upload-field/image-upload-field.component';
 
@@ -30,13 +33,14 @@ type ProfileField = { label: string; value: string | null | undefined };
 
 @Component({
   selector: 'app-profile',
-  imports: [CommonModule, ReactiveFormsModule, ImageUploadFieldComponent, FaceCaptureComponent],
+  imports: [CommonModule, ReactiveFormsModule, ImageUploadFieldComponent, FaceCaptureComponent, AvatarDisplayComponent],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
 })
 export class ProfileComponent implements OnInit {
   private readonly formBuilder = inject(FormBuilder);
   private readonly authService = inject(AuthService);
+  readonly avatarService = inject(AvatarService);
   private readonly router = inject(Router);
 
   isLoading = true;
@@ -164,6 +168,19 @@ export class ProfileComponent implements OnInit {
     }
 
     return [this.profile.address, this.profile.city, this.profile.postalCode].filter(Boolean).join(', ') || null;
+  }
+
+  get avatarConfig(): AvatarConfig {
+    return this.avatarService.avatar();
+  }
+
+  get avatarFields(): ProfileField[] {
+    return [
+      { label: 'Fruit Type', value: this.formatAvatarLabel(this.avatarConfig.type) },
+      { label: 'Eyes', value: this.formatAvatarLabel(this.avatarConfig.eyes) },
+      { label: 'Accessory', value: this.formatAvatarLabel(this.avatarConfig.accessory) },
+      { label: 'Animation', value: this.formatAvatarLabel(this.avatarConfig.animation) },
+    ];
   }
 
   get overviewFields(): ProfileField[] {
@@ -461,6 +478,10 @@ export class ProfileComponent implements OnInit {
     });
   }
 
+  goToAvatarSetup(): void {
+    void this.router.navigate(['/avatar-setup']);
+  }
+
   handlePhotoSelection(file: File | null): void {
     if (!this.isVendor) {
       this.selectedPhotoFile = null;
@@ -496,6 +517,13 @@ export class ProfileComponent implements OnInit {
   displayValue(value: string | null | undefined, fallback = 'Not provided yet'): string {
     const normalized = value?.trim();
     return normalized ? normalized : fallback;
+  }
+
+  formatAvatarLabel(value: string): string {
+    return value
+      .split('-')
+      .map((segment) => segment.charAt(0).toUpperCase() + segment.slice(1))
+      .join(' ');
   }
 
   private loadProfile(): void {

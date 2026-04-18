@@ -150,7 +150,7 @@ public class AuthService {
             );
         }
 
-        userAccountService.markLoginSuccess(user);
+        userAccountService.rotateSession(user);
         userAccountService.save(user);
         return authTokenService.issue(user);
     }

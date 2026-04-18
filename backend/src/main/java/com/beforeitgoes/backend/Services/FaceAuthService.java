@@ -186,7 +186,7 @@ public class FaceAuthService {
 
         faceVerificationAttemptLimiter.reset(normalizedEmail);
         user.setFaceLastVerifiedAt(LocalDateTime.now());
-        userAccountService.markLoginSuccess(user);
+        userAccountService.rotateSession(user);
         userAccountService.save(user);
 
         logger.info(

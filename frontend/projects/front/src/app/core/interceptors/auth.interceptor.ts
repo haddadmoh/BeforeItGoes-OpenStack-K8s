@@ -9,11 +9,13 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
   const router = inject(Router);
   const token = authService.getToken();
+  const sessionId = authService.getSessionId();
 
-  const request = token
+  const request = token && sessionId
     ? req.clone({
         setHeaders: {
           Authorization: `Bearer ${token}`,
+          'X-Session-Id': sessionId,
         },
       })
     : req;

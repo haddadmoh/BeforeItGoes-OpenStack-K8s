@@ -7,6 +7,7 @@ export interface AuthResponseDto {
   email: string;
   role: UserRole;
   status: UserStatus;
+  sessionId: string;
   token: string;
   expiresInMs: number;
   expiresAt: string;

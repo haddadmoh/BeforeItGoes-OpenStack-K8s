@@ -1,0 +1,28 @@
+:host {
+  display: block;
+}
+
+.avatar-preview {
+  display: grid;
+  gap: 16px;
+}
+
+.avatar-preview__copy {
+  text-align: center;
+}
+
+.avatar-preview__copy h3 {
+  color: #fff;
+  font-size: 1.2rem;
+  margin: 0 0 6px;
+}
+
+.avatar-preview__copy p {
+  color: rgb(255 255 255 / 0.82);
+  margin: 0;
+}
+
+.avatar-preview__stage {
+  display: flex;
+  justify-content: center;
+}

@@ -1,0 +1,59 @@
+:host {
+  display: block;
+}
+
+.avatar-wizard-page {
+  padding: 24px;
+}
+
+.avatar-wizard-page__grid {
+  align-items: stretch;
+}
+
+.avatar-wizard-page__brand {
+  min-height: 100%;
+}
+
+.avatar-wizard-page__content {
+  align-items: center;
+}
+
+.avatar-wizard-page__card {
+  width: 100%;
+}
+
+.avatar-wizard-form {
+  gap: 16px;
+}
+
+.avatar-wizard-form__step-shell {
+  animation: avatar-wizard-fade 0.24s ease;
+}
+
+.avatar-wizard-form__actions {
+  margin-top: 4px;
+}
+
+@keyframes avatar-wizard-fade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 1199.98px) {
+  .avatar-wizard-page {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .avatar-wizard-page {
+    padding: 16px;
+  }
+}

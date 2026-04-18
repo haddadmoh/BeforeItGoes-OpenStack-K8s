@@ -1,0 +1,14 @@
+<div class="avatar-step">
+  <div class="avatar-choice-grid">
+    <button
+      *ngFor="let option of options"
+      type="button"
+      class="avatar-choice-card"
+      [class.is-selected]="isSelected(option.value)"
+      (click)="selectAccessory(option.value)"
+    >
+      <strong>{{ option.label }}</strong>
+      <span>{{ option.description }}</span>
+    </button>
+  </div>
+</div>

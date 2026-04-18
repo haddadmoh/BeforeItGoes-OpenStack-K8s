@@ -103,6 +103,9 @@ public class User {
     @Column
     private LocalDateTime lastLogoutAt;
 
+    @Column(length = 120)
+    private String currentSessionId;
+
     @PrePersist
     protected void onCreate() {
         LocalDateTime now = LocalDateTime.now();
@@ -272,6 +275,14 @@ public class User {
 
     public void setLastLogoutAt(LocalDateTime lastLogoutAt) {
         this.lastLogoutAt = lastLogoutAt;
+    }
+
+    public String getCurrentSessionId() {
+        return currentSessionId;
+    }
+
+    public void setCurrentSessionId(String currentSessionId) {
+        this.currentSessionId = currentSessionId;
     }
 
     public boolean hasUsableLocalPassword() {

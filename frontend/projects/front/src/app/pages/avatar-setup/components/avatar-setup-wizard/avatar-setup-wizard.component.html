@@ -1,0 +1,133 @@
+<section class="premium-form-shell premium-form-shell--page auth-page avatar-wizard-page">
+  <div class="premium-form-shell__grid auth-container avatar-wizard-page__grid">
+    <aside class="premium-form-shell__brand auth-left avatar-wizard-page__brand">
+      <div class="premium-form-brand">
+        <div class="premium-form-brand__mark">
+          <span class="premium-form-brand__logo" aria-hidden="true">B</span>
+          <div>
+            <strong>BeforeItGoes</strong>
+            <span>Avatar setup wizard</span>
+          </div>
+        </div>
+
+        <div class="premium-form-brand__copy">
+          <span class="premium-form-brand__eyebrow">Customize Your Avatar</span>
+          <h1>Shape a fruit mascot that feels unmistakably yours.</h1>
+          <p>
+            Build a playful mascot for {{ userName }} through a guided, step-by-step flow with a live preview that updates as you go.
+          </p>
+        </div>
+
+        <app-avatar-preview
+          [avatar]="displayAvatar()"
+          title="Live Preview"
+          subtitle="The mascot updates instantly and keeps its motion preview on this side of the layout."
+        />
+
+        <div class="premium-form-brand__highlights">
+          <article class="premium-form-highlight">
+            <span class="premium-form-highlight__dot"></span>
+            <div>
+              <strong>Focused one-step flow</strong>
+              <p>Each decision gets its own moment so the setup feels calm, clear, and easy to finish.</p>
+            </div>
+          </article>
+
+          <article class="premium-form-highlight">
+            <span class="premium-form-highlight__dot"></span>
+            <div>
+              <strong>Shared everywhere</strong>
+              <p>The final mascot appears in your navbar, profile card, and future account-facing surfaces.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </aside>
+
+    <div class="premium-form-shell__content auth-right avatar-wizard-page__content">
+      <div class="premium-form-shell__content-inner premium-form-shell__content-inner--wide">
+        <div class="premium-form-header">
+          <div>
+            <span class="premium-form-header__eyebrow">Avatar Studio</span>
+            <h2>{{ currentStep().title }}</h2>
+            <p>{{ currentStep().description }}</p>
+          </div>
+
+          <div class="premium-form-progress" aria-label="Avatar wizard progress">
+            <div class="premium-form-progress__meta">Step {{ currentStepNumber() }} of {{ totalSteps }}</div>
+            <div class="premium-form-progress__track">
+              <span class="premium-form-progress__fill" [style.width]="progressWidth()"></span>
+            </div>
+            <div class="premium-form-progress__labels">
+              <span *ngFor="let label of workflowLabels; let index = index" [class.is-active]="currentStepIndex() === index">
+                {{ label }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="premium-form-card auth-card avatar-wizard-page__card">
+          <form [formGroup]="avatarForm" class="premium-form avatar-wizard-form">
+            <div class="avatar-wizard-form__step-shell">
+              <ng-container *ngIf="currentStepComponent() as stepComponent; else reviewStep">
+                <ng-container *ngComponentOutlet="stepComponent; inputs: currentStepInputs()"></ng-container>
+              </ng-container>
+
+              <ng-template #reviewStep>
+                <section class="premium-form-panel premium-form-panel--highlight">
+                  <div class="premium-form-panel__header">
+                    <h3>Review your avatar</h3>
+                    <p>Here is the final configuration before it becomes your saved profile mascot.</p>
+                  </div>
+
+                  <div class="premium-form-summary">
+                    <div class="premium-form-summary__row">
+                      <span>Type</span>
+                      <strong>{{ formatLabel(displayAvatar().type) }}</strong>
+                    </div>
+                    <div class="premium-form-summary__row">
+                      <span>Color</span>
+                      <strong>{{ displayAvatar().color }}</strong>
+                    </div>
+                    <div class="premium-form-summary__row">
+                      <span>Eyes</span>
+                      <strong>{{ formatLabel(displayAvatar().eyes) }}</strong>
+                    </div>
+                    <div class="premium-form-summary__row">
+                      <span>Mouth</span>
+                      <strong>{{ formatLabel(displayAvatar().mouth) }}</strong>
+                    </div>
+                    <div class="premium-form-summary__row">
+                      <span>Accessory</span>
+                      <strong>{{ formatLabel(displayAvatar().accessory) }}</strong>
+                    </div>
+                    <div class="premium-form-summary__row">
+                      <span>Animation</span>
+                      <strong>{{ formatLabel(displayAvatar().animation) }}</strong>
+                    </div>
+                  </div>
+                </section>
+              </ng-template>
+            </div>
+
+            <div class="premium-form-actions premium-form-actions--inline avatar-wizard-form__actions">
+              <button class="premium-form-button premium-form-button--ghost" type="button" (click)="cancel()">Cancel</button>
+
+              <button *ngIf="!isFirstStep()" class="premium-form-button premium-form-button--secondary" type="button" (click)="previousStep()">
+                Back
+              </button>
+
+              <button *ngIf="!isReviewStep()" class="btn premium-form-submit" type="button" (click)="nextStep()">
+                Next
+              </button>
+
+              <button *ngIf="isReviewStep()" class="btn premium-form-submit" type="button" (click)="saveAvatar()">
+                Save Avatar
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

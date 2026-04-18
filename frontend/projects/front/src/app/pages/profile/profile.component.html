@@ -17,7 +17,9 @@
               <img [src]="profile.photoUrl" [alt]="profile.fullName" class="profile-hero__image" />
             </ng-container>
             <ng-template #profileFallbackVisual>
-              <div class="profile-hero__avatar">{{ profileInitial }}</div>
+              <div class="profile-hero__avatar">
+                <app-avatar-display [avatar]="avatarConfig" size="lg" title="Profile avatar"></app-avatar-display>
+              </div>
             </ng-template>
           </div>
 
@@ -51,6 +53,7 @@
 
           <div class="profile-actions">
             <button class="theme-btn-1 btn btn-effect-1 profile-action" type="button" (click)="enterEditMode()">Edit Profile</button>
+            <button class="profile-action profile-action--avatar" type="button" (click)="goToAvatarSetup()">Setup Avatar</button>
             <button class="profile-action profile-action--secondary" type="button" (click)="enterPasswordMode()">Change Password</button>
           </div>
         </article>
@@ -85,6 +88,26 @@
             <h3>Account Snapshot</h3>
             <div class="profile-info-grid">
               <div *ngFor="let field of accountFields" class="profile-info-item">
+                <span>{{ field.label }}</span>
+                <strong>{{ displayValue(field.value) }}</strong>
+              </div>
+            </div>
+          </article>
+
+          <article class="profile-card profile-card--avatar">
+            <div class="profile-avatar-card">
+              <div>
+                <h3>Mascot Avatar</h3>
+                <p class="profile-copy">Your fruit mascot appears in the navbar and across your personal account experience.</p>
+              </div>
+
+              <div class="profile-avatar-card__preview">
+                <app-avatar-display [avatar]="avatarConfig" size="lg" title="Current avatar"></app-avatar-display>
+              </div>
+            </div>
+
+            <div class="profile-info-grid">
+              <div *ngFor="let field of avatarFields" class="profile-info-item">
                 <span>{{ field.label }}</span>
                 <strong>{{ displayValue(field.value) }}</strong>
               </div>

@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Locale;
+import java.util.UUID;
 
 @Service
 public class UserAccountService {
@@ -109,8 +110,14 @@ public class UserAccountService {
         user.setLastLoginAt(LocalDateTime.now());
     }
 
+    public void rotateSession(User user) {
+        markLoginSuccess(user);
+        user.setCurrentSessionId(UUID.randomUUID().toString());
+    }
+
     public void markLogout(User user) {
         user.setLastLogoutAt(LocalDateTime.now());
+        user.setCurrentSessionId(null);
     }
 
     public void blockUser(User user) {

@@ -1,0 +1,190 @@
+<div class="avatar-editor">
+  <div class="avatar-editor__summary">
+    <section class="premium-form-panel premium-form-panel--highlight avatar-editor__preview-panel">
+      <div class="premium-form-panel__header">
+        <h3>Live Preview</h3>
+        <p>Every change updates the mascot instantly with the same SVG avatar used in the navbar and profile.</p>
+      </div>
+
+      <div class="avatar-editor__preview-stage">
+        <app-avatar-display [avatar]="previewAvatar()" size="lg" title="Live avatar preview"></app-avatar-display>
+      </div>
+
+      <div class="avatar-editor__badges">
+        <span>{{ formatChoiceLabel(previewAvatar().type) }}</span>
+        <span>{{ formatChoiceLabel(previewAvatar().eyes) }} eyes</span>
+        <span>{{ formatChoiceLabel(previewAvatar().animation) }}</span>
+      </div>
+    </section>
+
+    <section class="premium-form-panel avatar-editor__json-panel">
+      <div class="premium-form-panel__header">
+        <h3>Avatar JSON</h3>
+        <p>Structured state stored through the shared avatar service.</p>
+      </div>
+
+      <pre>{{ avatarJson() }}</pre>
+    </section>
+  </div>
+
+  <form [formGroup]="avatarForm" (ngSubmit)="submit()" class="premium-form avatar-editor__form">
+    <section class="premium-form-panel">
+      <div class="premium-form-panel__header">
+        <h3>1. Type</h3>
+        <p>Choose the fruit or food mascot base for your avatar.</p>
+      </div>
+
+      <div class="avatar-choice-grid">
+        <button
+          *ngFor="let option of typeOptions"
+          type="button"
+          class="avatar-choice"
+          [class.is-selected]="avatarForm.controls.type.value === option.value"
+          (click)="selectType(option.value)"
+        >
+          <strong>{{ option.label }}</strong>
+          <span>{{ option.description }}</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="premium-form-panel">
+      <div class="premium-form-panel__header">
+        <h3>2. Color</h3>
+        <p>Pick a preset palette or enter your own custom hex color.</p>
+      </div>
+
+      <div class="avatar-color-grid">
+        <button
+          *ngFor="let option of colorOptions"
+          type="button"
+          class="avatar-color-option"
+          [ngClass]="option.className"
+          [class.is-selected]="avatarForm.controls.color.value === option.value"
+          [attr.aria-label]="option.label"
+          (click)="selectPaletteColor(option.value)"
+        >
+          <span class="avatar-color-option__swatch" aria-hidden="true"></span>
+          <strong>{{ option.label }}</strong>
+        </button>
+      </div>
+
+      <div class="avatar-editor__color-inputs">
+        <label class="premium-form-field">
+          <span>Custom Hex</span>
+          <input type="text" class="premium-form-input" formControlName="color" placeholder="#4CAF50" />
+        </label>
+
+        <label class="premium-form-field">
+          <span>Color Picker</span>
+          <input
+            type="color"
+            class="avatar-editor__native-color"
+            [value]="previewAvatar().color"
+            (input)="handleColorPicker($event)"
+          />
+        </label>
+      </div>
+
+      <small *ngIf="avatarForm.controls.color.touched && avatarForm.controls.color.invalid" class="premium-form-error">
+        Use a full 6-digit hex color like `#4CAF50`.
+      </small>
+    </section>
+
+    <div class="avatar-editor__option-layout">
+      <section class="premium-form-panel">
+        <div class="premium-form-panel__header">
+          <h3>3. Eyes</h3>
+          <p>Set the expression for the face.</p>
+        </div>
+
+        <div class="avatar-choice-grid avatar-choice-grid--compact">
+          <button
+            *ngFor="let option of eyeOptions"
+            type="button"
+            class="avatar-choice"
+            [class.is-selected]="avatarForm.controls.eyes.value === option.value"
+            (click)="selectEyes(option.value)"
+          >
+            <strong>{{ option.label }}</strong>
+            <span>{{ option.description }}</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="premium-form-panel">
+        <div class="premium-form-panel__header">
+          <h3>4. Mouth</h3>
+          <p>Choose the overall mood of the mascot.</p>
+        </div>
+
+        <div class="avatar-choice-grid avatar-choice-grid--compact">
+          <button
+            *ngFor="let option of mouthOptions"
+            type="button"
+            class="avatar-choice"
+            [class.is-selected]="avatarForm.controls.mouth.value === option.value"
+            (click)="selectMouth(option.value)"
+          >
+            <strong>{{ option.label }}</strong>
+            <span>{{ option.description }}</span>
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <div class="avatar-editor__option-layout">
+      <section class="premium-form-panel">
+        <div class="premium-form-panel__header">
+          <h3>5. Accessories</h3>
+          <p>Layer on a signature detail.</p>
+        </div>
+
+        <div class="avatar-choice-grid avatar-choice-grid--compact">
+          <button
+            *ngFor="let option of accessoryOptions"
+            type="button"
+            class="avatar-choice"
+            [class.is-selected]="avatarForm.controls.accessory.value === option.value"
+            (click)="selectAccessory(option.value)"
+          >
+            <strong>{{ option.label }}</strong>
+            <span>{{ option.description }}</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="premium-form-panel">
+        <div class="premium-form-panel__header">
+          <h3>6. Animation</h3>
+          <p>Add motion for the navbar and profile preview.</p>
+        </div>
+
+        <div class="avatar-choice-grid avatar-choice-grid--compact">
+          <button
+            *ngFor="let option of animationOptions"
+            type="button"
+            class="avatar-choice"
+            [class.is-selected]="avatarForm.controls.animation.value === option.value"
+            (click)="selectAnimation(option.value)"
+          >
+            <strong>{{ option.label }}</strong>
+            <span>{{ option.description }}</span>
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <div class="premium-form-actions premium-form-actions--inline avatar-editor__actions">
+      <button class="premium-form-button premium-form-button--ghost" type="button" (click)="resetToDefault()">
+        Reset Default
+      </button>
+      <button *ngIf="showCancel" class="premium-form-button premium-form-button--secondary" type="button" (click)="cancel()">
+        Cancel
+      </button>
+      <button class="btn premium-form-submit" type="submit" [disabled]="busy || avatarForm.invalid">
+        {{ busy ? 'Saving...' : submitLabel }}
+      </button>
+    </div>
+  </form>
+</div>

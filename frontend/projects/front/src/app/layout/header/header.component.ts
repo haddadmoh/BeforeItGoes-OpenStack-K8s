@@ -6,6 +6,7 @@ import {
   ElementRef,
   effect,
   HostBinding,
+  HostListener,
   NgZone,
   inject,
   signal,
@@ -18,13 +19,15 @@ import { CommonModule } from '@angular/common';
 import { FrontLayoutService } from '../../core/services/front-layout.service';
 import { AuthService } from '../../core/services/auth.service';
 import { CurrentUserWeatherDto } from '../../core/models/weather.model';
+import { AvatarService } from '../../core/services/avatar.service';
 import { WeatherService } from '../../core/services/weather.service';
+import { AvatarDisplayComponent } from '../../shared/components/avatar-display/avatar-display.component';
 
 const STICKY_THRESHOLD = 150;
 
 @Component({
   selector: 'app-header',
-  imports: [CommonModule, RouterLink, RouterLinkActive],
+  imports: [CommonModule, RouterLink, RouterLinkActive, AvatarDisplayComponent],
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
 })
@@ -37,10 +40,14 @@ export class HeaderComponent implements AfterViewInit {
   private lastWeatherSessionKey: string | null = null;
   readonly layoutService = inject(FrontLayoutService);
   readonly authService = inject(AuthService);
+  readonly avatarService = inject(AvatarService);
   readonly mobileMenuOpen = computed(() => this.layoutService.mobileMenuOpen());
   readonly isAuthenticated = computed(() => this.authService.isAuthenticated());
   readonly canAccessAdmin = computed(() => this.authService.canAccessAdmin());
+  readonly currentAvatar = this.avatarService.avatar;
+  readonly currentUserName = computed(() => this.authService.currentUserName() || 'My Account');
   readonly currentUserWeather = signal<CurrentUserWeatherDto | null>(null);
+  readonly userMenuOpen = signal(false);
   @HostBinding('class.is-sticky') isSticky = false;
 
   constructor() {
@@ -87,7 +94,16 @@ export class HeaderComponent implements AfterViewInit {
     this.layoutService.closeMobileMenu();
   }
 
+  toggleUserMenu(): void {
+    this.userMenuOpen.update((open) => !open);
+  }
+
+  closeUserMenu(): void {
+    this.userMenuOpen.set(false);
+  }
+
   logout(): void {
+    this.closeUserMenu();
     this.authService.logout().subscribe(() => {
       this.closeMobileMenu();
       void this.router.navigate(['/sign-in']);
@@ -96,7 +112,20 @@ export class HeaderComponent implements AfterViewInit {
 
   openAdminPortal(): void {
     this.authService.redirectToAdminPortal();
+    this.closeUserMenu();
     this.closeMobileMenu();
+  }
+
+  openProfile(): void {
+    this.closeUserMenu();
+    this.closeMobileMenu();
+    void this.router.navigate(['/profile']);
+  }
+
+  openAvatarSetup(): void {
+    this.closeUserMenu();
+    this.closeMobileMenu();
+    void this.router.navigate(['/avatar-setup']);
   }
 
   userWeatherLabel(): string {
@@ -121,6 +150,21 @@ export class HeaderComponent implements AfterViewInit {
     }
 
     return weather.conditionLabel;
+  }
+
+  @HostListener('document:click', ['$event'])
+  handleDocumentClick(event: MouseEvent): void {
+    const target = event.target;
+    if (!(target instanceof Node) || this.host.nativeElement.contains(target)) {
+      return;
+    }
+
+    this.closeUserMenu();
+  }
+
+  @HostListener('document:keydown.escape')
+  handleEscapeKey(): void {
+    this.closeUserMenu();
   }
 
   private bindHeaderResize(headerElement: HTMLElement): void {

@@ -69,10 +69,7 @@
 .profile-hero__avatar {
   align-items: center;
   background: linear-gradient(135deg, #edf6f0 0%, #dff1e4 100%);
-  color: #0b5d4b;
   display: flex;
-  font-size: 84px;
-  font-weight: 700;
   justify-content: center;
 }
 
@@ -172,6 +169,13 @@
   background: #edf6f0;
 }
 
+.profile-action--avatar {
+  background: linear-gradient(135deg, #0b5d4b 0%, #17936c 100%);
+  border: none;
+  box-shadow: 0 16px 32px rgb(11 93 75 / 18%);
+  color: #fff;
+}
+
 .profile-action--ghost {
   background: #fff;
 }
@@ -190,10 +194,30 @@
   border: 1px solid rgb(192 57 43 / 20%);
 }
 
+.profile-card--avatar {
+  background:
+    radial-gradient(circle at top right, rgb(23 147 108 / 0.07), transparent 26%),
+    linear-gradient(180deg, #fff 0%, #fbfdfb 100%);
+}
+
 .profile-copy {
   color: #5f7472;
   line-height: 1.8;
   margin: 0;
+}
+
+.profile-avatar-card {
+  align-items: center;
+  display: flex;
+  gap: 22px;
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+
+.profile-avatar-card__preview {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: center;
 }
 
 .profile-info-grid {
@@ -312,6 +336,11 @@
   }
 
   .profile-actions-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .profile-avatar-card {
     align-items: flex-start;
     flex-direction: column;
   }

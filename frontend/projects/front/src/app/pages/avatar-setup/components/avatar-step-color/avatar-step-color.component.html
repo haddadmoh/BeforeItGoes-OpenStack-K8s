@@ -1,0 +1,34 @@
+<div class="avatar-step" [formGroup]="form">
+  <div class="avatar-color-grid">
+    <button
+      *ngFor="let option of options"
+      type="button"
+      class="avatar-color-card"
+      [ngClass]="option.className"
+      [class.is-selected]="isSelected(option.value)"
+      (click)="selectColor(option.value)"
+    >
+      <span class="avatar-color-card__swatch" aria-hidden="true"></span>
+      <strong>{{ option.label }}</strong>
+    </button>
+  </div>
+
+  <div class="avatar-color-inputs">
+    <div class="premium-form-field">
+      <label for="avatar-color-hex">Custom Hex</label>
+      <input id="avatar-color-hex" type="text" class="premium-form-input" formControlName="color" placeholder="#4CAF50" />
+      <small *ngIf="form.get('color')?.touched && form.get('color')?.invalid">Use a 6-digit hex color like `#4CAF50`.</small>
+    </div>
+
+    <div class="premium-form-field">
+      <label for="avatar-color-picker">Color Picker</label>
+      <input
+        id="avatar-color-picker"
+        type="color"
+        class="avatar-color-inputs__picker"
+        [value]="form.get('color')?.value"
+        (input)="handleColorPicker($event)"
+      />
+    </div>
+  </div>
+</div>

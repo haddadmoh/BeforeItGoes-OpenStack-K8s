@@ -15,9 +15,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.Objects;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
+    private static final String SESSION_HEADER = "X-Session-Id";
 
     private final JwtService jwtService;
     private final CustomUserDetailsService userDetailsService;
@@ -58,6 +60,22 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     authenticationEntryPoint.writeUnauthorized(
                             response,
                             "This account is blocked. Please contact an administrator."
+                    );
+                    return;
+                }
+
+                String requestSessionId = request.getHeader(SESSION_HEADER);
+                String tokenSessionId = jwtService.extractSessionId(token);
+                String activeSessionId = userDetails.getUser().getCurrentSessionId();
+
+                if (requestSessionId == null || requestSessionId.isBlank()
+                        || tokenSessionId == null || tokenSessionId.isBlank()
+                        || activeSessionId == null || activeSessionId.isBlank()
+                        || !Objects.equals(requestSessionId, tokenSessionId)
+                        || !Objects.equals(requestSessionId, activeSessionId)) {
+                    authenticationEntryPoint.writeUnauthorized(
+                            response,
+                            "Your session is no longer active. Please sign in again."
                     );
                     return;
                 }

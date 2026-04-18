@@ -1,0 +1,100 @@
+:host {
+  display: block;
+}
+
+.avatar-color-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 16px;
+}
+
+.avatar-color-card {
+  align-items: center;
+  background: #fff;
+  border: 1px solid #d9e5dc;
+  border-radius: 18px;
+  display: flex;
+  gap: 10px;
+  min-height: 62px;
+  padding: 12px 14px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.avatar-color-card strong {
+  color: #163432;
+  font-size: 0.88rem;
+}
+
+.avatar-color-card__swatch {
+  border: 3px solid rgb(255 255 255 / 85%);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(22 52 50 / 12%);
+  display: inline-flex;
+  height: 20px;
+  width: 20px;
+}
+
+.avatar-color-card.is-selected,
+.avatar-color-card:hover {
+  border-color: #17936c;
+  box-shadow: 0 16px 28px rgb(23 147 108 / 10%);
+  transform: translateY(-1px);
+}
+
+.avatar-color-card--fresh-green .avatar-color-card__swatch {
+  background: #4caf50;
+}
+
+.avatar-color-card--mint .avatar-color-card__swatch {
+  background: #2fbf9b;
+}
+
+.avatar-color-card--lemon .avatar-color-card__swatch {
+  background: #f2c94c;
+}
+
+.avatar-color-card--coral .avatar-color-card__swatch {
+  background: #ff7a59;
+}
+
+.avatar-color-card--berry .avatar-color-card__swatch {
+  background: #e9487a;
+}
+
+.avatar-color-card--sky .avatar-color-card__swatch {
+  background: #5ba7ff;
+}
+
+.avatar-color-inputs {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.avatar-color-inputs__picker {
+  appearance: none;
+  background: transparent;
+  border: 1px solid #d7e2db;
+  border-radius: 12px;
+  cursor: pointer;
+  height: 44px;
+  padding: 6px;
+  width: 100%;
+}
+
+.avatar-color-inputs__picker::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.avatar-color-inputs__picker::-webkit-color-swatch {
+  border: none;
+  border-radius: 8px;
+}
+
+@media (max-width: 991.98px) {
+  .avatar-color-grid,
+  .avatar-color-inputs {
+    grid-template-columns: 1fr;
+  }
+}

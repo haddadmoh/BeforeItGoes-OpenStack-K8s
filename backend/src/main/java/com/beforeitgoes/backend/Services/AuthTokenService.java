@@ -17,7 +17,7 @@ public class AuthTokenService {
 
     public AuthResponseDto issue(User user) {
         CustomUserDetails userDetails = new CustomUserDetails(user);
-        String token = jwtService.generateToken(userDetails);
+        String token = jwtService.generateToken(userDetails, user.getCurrentSessionId());
 
         return new AuthResponseDto(
                 user.getId(),
@@ -25,6 +25,7 @@ public class AuthTokenService {
                 user.getEmail(),
                 user.getRole(),
                 user.getStatus(),
+                user.getCurrentSessionId(),
                 token,
                 jwtService.getExpirationInMs(),
                 jwtService.extractExpiration(token)
