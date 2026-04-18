@@ -80,6 +80,10 @@ export interface UserProfileResponseDto {
   status: UserStatus;
   hasLocalPassword: boolean;
   linkedProviders: LinkedAuthProviderDto[];
+  faceEnrolled: boolean;
+  faceEnrolledAt: string | null;
+  faceLastVerifiedAt: string | null;
+  faceDisabledAt: string | null;
   createdAt: string | null;
   updatedAt: string | null;
   blockedAt: string | null;
@@ -116,6 +120,22 @@ export interface ChangePasswordRequestDto {
   oldPassword: string;
   newPassword: string;
   confirmPassword: string;
+}
+
+export interface FaceVerifyRequestDto {
+  email: string;
+  imageBase64: string;
+}
+
+export interface FaceStatusResponseDto {
+  faceEnrolled: boolean;
+  faceEnrolledAt: string | null;
+  faceLastVerifiedAt: string | null;
+  faceDisabledAt: string | null;
+}
+
+export interface FaceOperationResponseDto extends FaceStatusResponseDto {
+  message: string;
 }
 
 export interface ApiMessageResponse {

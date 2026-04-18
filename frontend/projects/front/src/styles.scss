@@ -1,14 +1,28 @@
+@use './styles/premium-form-shell';
+
 html,
 body {
   min-height: 100%;
 }
 
+html.auth-layout-active,
+body.auth-layout-active {
+  height: auto;
+  overflow: auto;
+}
+
 body {
   background: #ffffff;
+  overscroll-behavior: none;
 }
 
 a {
   cursor: pointer;
+}
+
+app-root {
+  display: block;
+  min-height: 100%;
 }
 
 .body-wrapper {

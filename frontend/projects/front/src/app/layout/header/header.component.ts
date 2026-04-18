@@ -20,7 +20,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { CurrentUserWeatherDto } from '../../core/models/weather.model';
 import { WeatherService } from '../../core/services/weather.service';
 
-const STICKY_THRESHOLD = 445;
+const STICKY_THRESHOLD = 150;
 
 @Component({
   selector: 'app-header',

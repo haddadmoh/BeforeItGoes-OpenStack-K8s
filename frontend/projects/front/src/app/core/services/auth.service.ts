@@ -10,6 +10,9 @@ import {
   EmailVerificationCodeRequestDto,
   EmailVerificationResponseDto,
   ExternalAuthProviderDto,
+  FaceOperationResponseDto,
+  FaceStatusResponseDto,
+  FaceVerifyRequestDto,
   ForgotPasswordRequestDto,
   PasswordResetTokenStatusResponseDto,
   RecaptchaConfigResponseDto,
@@ -28,6 +31,7 @@ const STORAGE_KEY = 'beforeitgoes.front.auth';
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly authUrl = `${environment.apiBaseUrl}/api/auth`;
+  private readonly faceUrl = `${environment.apiBaseUrl}/api/face`;
   private readonly profileUrl = `${environment.apiBaseUrl}/api/users/me`;
   private readonly storageHandler = (event: StorageEvent) => {
     if (event.key !== STORAGE_KEY) {
@@ -57,6 +61,28 @@ export class AuthService {
 
   signUp(payload: SignUpRequestDto): Observable<SignUpResponseDto> {
     return this.http.post<SignUpResponseDto>(`${this.authUrl}/signup`, payload);
+  }
+
+  verifyFaceId(payload: FaceVerifyRequestDto): Observable<AuthResponseDto> {
+    return this.http.post<AuthResponseDto>(`${this.faceUrl}/verify`, payload).pipe(
+      tap((response) => this.persistSession(response)),
+    );
+  }
+
+  enrollFaceId(imageBase64: string): Observable<FaceOperationResponseDto> {
+    return this.http.post<FaceOperationResponseDto>(`${this.faceUrl}/enroll`, { imageBase64 });
+  }
+
+  reEnrollFaceId(imageBase64: string): Observable<FaceOperationResponseDto> {
+    return this.http.post<FaceOperationResponseDto>(`${this.faceUrl}/re-enroll`, { imageBase64 });
+  }
+
+  getFaceIdStatus(): Observable<FaceStatusResponseDto> {
+    return this.http.get<FaceStatusResponseDto>(`${this.faceUrl}/status`);
+  }
+
+  removeFaceId(): Observable<FaceOperationResponseDto> {
+    return this.http.delete<FaceOperationResponseDto>(this.faceUrl);
   }
 
   signUpWithFile(payload: SignUpRequestDto, photo: File | null): Observable<SignUpResponseDto> {

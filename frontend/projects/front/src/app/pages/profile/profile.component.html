@@ -91,6 +91,41 @@
             </div>
           </article>
 
+          <article class="profile-card">
+            <h3>Face ID Security</h3>
+            <p class="profile-copy">{{ faceStatusDescription }}</p>
+
+            <div class="profile-security-box">
+              <div>
+                <span class="profile-security-label">Status</span>
+                <strong>{{ faceStatusLabel }}</strong>
+              </div>
+              <div>
+                <span class="profile-security-label">Enrolled</span>
+                <strong>{{ displayValue(formatDate(profile.faceEnrolledAt), 'Not set up') }}</strong>
+              </div>
+              <div>
+                <span class="profile-security-label">Last Face Sign-In</span>
+                <strong>{{ displayValue(formatDate(profile.faceLastVerifiedAt), 'No Face ID sign-ins yet') }}</strong>
+              </div>
+            </div>
+
+            <div class="profile-actions">
+              <button class="theme-btn-1 btn btn-effect-1 profile-action" type="button" (click)="enterFaceMode()">
+                {{ hasFaceIdEnabled ? 'Update Face ID' : 'Set Up Face ID' }}
+              </button>
+              <button
+                *ngIf="hasFaceIdEnabled"
+                class="profile-action profile-action--secondary"
+                type="button"
+                [disabled]="isSavingFace"
+                (click)="removeFaceId()"
+              >
+                {{ isSavingFace ? 'Removing...' : 'Remove Face ID' }}
+              </button>
+            </div>
+          </article>
+
           <article *ngIf="linkedProviders.length > 0 || !hasLocalPassword" class="profile-card">
             <h3>Sign-In Methods</h3>
             <p class="profile-copy" *ngIf="!hasLocalPassword">This account currently uses external sign-in only.</p>
@@ -111,144 +146,344 @@
         </div>
       </div>
 
-      <article *ngIf="showEditForm" class="profile-panel">
-        <div class="profile-panel__head">
-          <div>
-            <span class="profile-pill">{{ profileTypeLabel }}</span>
-            <h3>Edit Profile</h3>
-            <p>Update your details, then save to return to the read-only profile view.</p>
+      <section *ngIf="showEditForm" class="premium-form-shell premium-form-shell--section profile-mode-shell">
+        <div class="premium-form-shell__grid">
+          <aside class="premium-form-shell__brand">
+            <div class="premium-form-brand">
+              <div class="premium-form-brand__mark">
+                <span class="premium-form-brand__logo">B</span>
+                <div>
+                  <strong>BeforeItGoes</strong>
+                  <span>{{ profileTypeLabel }}</span>
+                </div>
+              </div>
+
+              <div class="premium-form-brand__copy">
+                <span class="premium-form-brand__eyebrow">{{ isVendor ? 'Store Settings' : isRecyclePartner ? 'Partner Settings' : 'Account Settings' }}</span>
+                <h1>
+                  {{
+                    isVendor
+                      ? 'Keep your storefront polished and ready for daily activity.'
+                      : isRecyclePartner
+                        ? 'Present your recycling point with clearer operational details.'
+                        : 'Update your account details without clutter or mixed workflows.'
+                  }}
+                </h1>
+                <p>
+                  {{
+                    isVendor
+                      ? 'Adjust your public store identity, opening hours, and contact details in one focused editing workspace.'
+                      : isRecyclePartner
+                        ? 'Refine your partner presence, operational schedule, and public information with a cleaner configuration flow.'
+                        : 'Review and update your personal account information in a dedicated editor, then return to the read-only profile view.'
+                  }}
+                </p>
+              </div>
+
+              <div class="premium-form-brand__highlights">
+                <article class="premium-form-highlight">
+                  <span class="premium-form-highlight__dot"></span>
+                  <div>
+                    <strong>Single-purpose editing</strong>
+                    <p>The page stays focused on updating your profile so account management never feels noisy or fragmented.</p>
+                  </div>
+                </article>
+
+                <article class="premium-form-highlight">
+                  <span class="premium-form-highlight__dot"></span>
+                  <div>
+                    <strong>Operational clarity</strong>
+                    <p *ngIf="showBusinessProfileFields; else clientProfileHighlight">
+                      Opening hours, location details, and public descriptions stay aligned with how your profile appears to others.
+                    </p>
+                    <ng-template #clientProfileHighlight>
+                      Core personal information stays easy to review and update without mixing in unrelated security actions.
+                    </ng-template>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </aside>
+
+          <div class="premium-form-shell__content">
+            <div class="premium-form-shell__content-inner premium-form-shell__content-inner--wide">
+              <div class="premium-form-header">
+                <div>
+                  <span class="premium-form-header__eyebrow">{{ profileTypeLabel }}</span>
+                  <h2>Edit Profile</h2>
+                  <p>Update your details, then save to return to the read-only profile view.</p>
+                </div>
+              </div>
+
+              <div class="premium-form-card">
+                <form [formGroup]="profileForm" (ngSubmit)="submitProfile()" class="premium-form">
+                  <div class="premium-form-grid premium-form-grid--two-columns">
+                    <div class="premium-form-field">
+                      <label for="profile-fullName">Full Name</label>
+                      <input id="profile-fullName" type="text" class="premium-form-input" formControlName="fullName" />
+                    </div>
+
+                    <div class="premium-form-field">
+                      <label for="profile-email">Email</label>
+                      <input id="profile-email" type="email" class="premium-form-input" formControlName="email" />
+                    </div>
+
+                    <div class="premium-form-field">
+                      <label for="profile-phone">Phone</label>
+                      <input id="profile-phone" type="text" class="premium-form-input" formControlName="phone" />
+                    </div>
+
+                    <div class="premium-form-field premium-form-field--full">
+                      <label for="profile-address">Address</label>
+                      <input id="profile-address" type="text" class="premium-form-input" formControlName="address" />
+                    </div>
+
+                    <div class="premium-form-field">
+                      <label for="profile-city">City</label>
+                      <input id="profile-city" type="text" class="premium-form-input" formControlName="city" />
+                    </div>
+
+                    <div class="premium-form-field">
+                      <label for="profile-postalCode">Postal Code</label>
+                      <input id="profile-postalCode" type="text" class="premium-form-input" formControlName="postalCode" />
+                    </div>
+
+                    <ng-container *ngIf="showBusinessProfileFields">
+                      <div class="premium-form-field">
+                        <label for="profile-openingTime">Opening Time</label>
+                        <input id="profile-openingTime" type="time" class="premium-form-input" formControlName="openingTime" />
+                        <small *ngIf="profileForm.controls.openingTime.touched && profileForm.controls.openingTime.hasError('pattern')">Use the HH:mm format.</small>
+                        <small *ngIf="profileForm.controls.openingTime.touched && profileForm.hasError('businessHoursRequired')">Opening time is required.</small>
+                      </div>
+
+                      <div class="premium-form-field">
+                        <label for="profile-closingTime">Closing Time</label>
+                        <input id="profile-closingTime" type="time" class="premium-form-input" formControlName="closingTime" />
+                        <small *ngIf="profileForm.controls.closingTime.touched && profileForm.controls.closingTime.hasError('pattern')">Use the HH:mm format.</small>
+                        <small *ngIf="profileForm.controls.closingTime.touched && profileForm.hasError('businessHoursRequired')">Closing time is required.</small>
+                        <small *ngIf="(profileForm.controls.openingTime.touched || profileForm.controls.closingTime.touched) && profileForm.hasError('invalidBusinessHours')">
+                          Closing time must be later than opening time.
+                        </small>
+                      </div>
+
+                      <div class="premium-form-field premium-form-field--full">
+                        <label for="profile-description">Description</label>
+                        <textarea id="profile-description" class="premium-form-textarea" rows="5" formControlName="description"></textarea>
+                      </div>
+                    </ng-container>
+
+                    <div *ngIf="isVendor" class="premium-form-field premium-form-field--full">
+                      <app-image-upload-field
+                        label="Store Photo"
+                        hint="Upload a local image to replace the storefront visual shown on your vendor profile."
+                        [previewUrl]="editPhotoPreview"
+                        [isBusy]="isSavingProfile"
+                        previewAlt="Vendor store image preview"
+                        emptyTitle="Drop a store image here"
+                        emptyDescription="or click to select a new local file"
+                        buttonLabel="Choose store image"
+                        (fileSelected)="handlePhotoSelection($event)"
+                      />
+                      <small *ngIf="photoMessage">{{ photoMessage }}</small>
+                    </div>
+                  </div>
+
+                  <div class="premium-form-actions premium-form-actions--inline">
+                    <button class="theme-btn-1 btn btn-effect-1 premium-form-submit" type="submit" [disabled]="isSavingProfile || profileForm.invalid">
+                      {{ isSavingProfile ? 'Saving...' : 'Save Changes' }}
+                    </button>
+                    <button class="premium-form-button premium-form-button--secondary" type="button" (click)="cancelCurrentMode()">Cancel</button>
+                  </div>
+                </form>
+              </div>
+            </div>
           </div>
         </div>
+      </section>
 
-        <form [formGroup]="profileForm" (ngSubmit)="submitProfile()" class="profile-form">
-          <div class="profile-field">
-            <label for="profile-fullName">Full Name</label>
-            <input id="profile-fullName" type="text" formControlName="fullName" />
-          </div>
+      <section *ngIf="showPasswordForm" class="premium-form-shell premium-form-shell--section profile-mode-shell">
+        <div class="premium-form-shell__grid">
+          <aside class="premium-form-shell__brand">
+            <div class="premium-form-brand">
+              <div class="premium-form-brand__mark">
+                <span class="premium-form-brand__logo">B</span>
+                <div>
+                  <strong>BeforeItGoes</strong>
+                  <span>Security workspace</span>
+                </div>
+              </div>
 
-          <div class="profile-field">
-            <label for="profile-email">Email</label>
-            <input id="profile-email" type="email" formControlName="email" />
-          </div>
+              <div class="premium-form-brand__copy">
+                <span class="premium-form-brand__eyebrow">Password Security</span>
+                <h1>Keep credential updates separate, clear, and secure.</h1>
+                <p>
+                  Change your password in an isolated security flow so profile edits, public settings, and account protection never compete for
+                  attention.
+                </p>
+              </div>
 
-          <div class="profile-field">
-            <label for="profile-phone">Phone</label>
-            <input id="profile-phone" type="text" formControlName="phone" />
-          </div>
+              <div class="premium-form-brand__highlights">
+                <article class="premium-form-highlight">
+                  <span class="premium-form-highlight__dot"></span>
+                  <div>
+                    <strong>Security-first workflow</strong>
+                    <p>Password changes stay in their own dedicated space, which reduces mistakes and keeps the task focused.</p>
+                  </div>
+                </article>
 
-          <div class="profile-field profile-field--full">
-            <label for="profile-address">Address</label>
-            <input id="profile-address" type="text" formControlName="address" />
-          </div>
-
-          <div class="profile-field">
-            <label for="profile-city">City</label>
-            <input id="profile-city" type="text" formControlName="city" />
-          </div>
-
-          <div class="profile-field">
-            <label for="profile-postalCode">Postal Code</label>
-            <input id="profile-postalCode" type="text" formControlName="postalCode" />
-          </div>
-
-          <ng-container *ngIf="showBusinessProfileFields">
-            <div class="profile-field">
-              <label for="profile-openingTime">Opening Time</label>
-              <input id="profile-openingTime" type="time" formControlName="openingTime" />
-              <small *ngIf="profileForm.controls.openingTime.touched && profileForm.controls.openingTime.hasError('pattern')">Use the HH:mm format.</small>
-              <small *ngIf="profileForm.controls.openingTime.touched && profileForm.hasError('businessHoursRequired')">Opening time is required.</small>
+                <article class="premium-form-highlight">
+                  <span class="premium-form-highlight__dot"></span>
+                  <div>
+                    <strong>Clear sign-in method context</strong>
+                    <p>We surface whether this account uses local credentials or external providers before any action is taken.</p>
+                  </div>
+                </article>
+              </div>
             </div>
+          </aside>
 
-            <div class="profile-field">
-              <label for="profile-closingTime">Closing Time</label>
-              <input id="profile-closingTime" type="time" formControlName="closingTime" />
-              <small *ngIf="profileForm.controls.closingTime.touched && profileForm.controls.closingTime.hasError('pattern')">Use the HH:mm format.</small>
-              <small *ngIf="profileForm.controls.closingTime.touched && profileForm.hasError('businessHoursRequired')">Closing time is required.</small>
-              <small *ngIf="(profileForm.controls.openingTime.touched || profileForm.controls.closingTime.touched) && profileForm.hasError('invalidBusinessHours')">
-                Closing time must be later than opening time.
-              </small>
+          <div class="premium-form-shell__content">
+            <div class="premium-form-shell__content-inner">
+              <div class="premium-form-header">
+                <div>
+                  <span class="premium-form-header__eyebrow">Security</span>
+                  <h2>Change Password</h2>
+                  <p>Keep password changes isolated from the rest of your account details.</p>
+                </div>
+              </div>
+
+              <div class="premium-form-card">
+                <ng-container *ngIf="hasLocalPassword; else externalOnlyPassword">
+                  <form [formGroup]="passwordForm" (ngSubmit)="submitPasswordChange()" class="premium-form premium-form--compact">
+                    <div class="premium-form-field">
+                      <label for="oldPassword">Current Password</label>
+                      <div class="premium-form-input-wrap">
+                        <span class="premium-form-input-wrap__icon">*</span>
+                        <input id="oldPassword" type="password" class="premium-form-input premium-form-input--with-icon" formControlName="oldPassword" />
+                      </div>
+                    </div>
+
+                    <div class="premium-form-field">
+                      <label for="newPassword">New Password</label>
+                      <div class="premium-form-input-wrap">
+                        <span class="premium-form-input-wrap__icon">*</span>
+                        <input id="newPassword" type="password" class="premium-form-input premium-form-input--with-icon" formControlName="newPassword" />
+                      </div>
+                    </div>
+
+                    <div class="premium-form-field">
+                      <label for="confirmPassword">Confirm Password</label>
+                      <div class="premium-form-input-wrap">
+                        <span class="premium-form-input-wrap__icon">*</span>
+                        <input
+                          id="confirmPassword"
+                          type="password"
+                          class="premium-form-input premium-form-input--with-icon"
+                          formControlName="confirmPassword"
+                        />
+                      </div>
+                    </div>
+
+                    <small *ngIf="passwordForm.hasError('passwordMismatch') && passwordForm.touched">Password confirmation does not match.</small>
+                    <small *ngIf="passwordForm.hasError('samePassword') && passwordForm.touched">New password must be different from the current one.</small>
+
+                    <div class="premium-form-actions premium-form-actions--inline">
+                      <button class="theme-btn-1 btn btn-effect-1 premium-form-submit" type="submit" [disabled]="isChangingPassword || passwordForm.invalid">
+                        {{ isChangingPassword ? 'Updating...' : 'Update Password' }}
+                      </button>
+                      <button class="premium-form-button premium-form-button--secondary" type="button" (click)="cancelCurrentMode()">Cancel</button>
+                    </div>
+                  </form>
+                </ng-container>
+
+                <ng-template #externalOnlyPassword>
+                  <p class="profile-copy">This account currently uses external sign-in only, so a local password cannot be changed here.</p>
+                  <div *ngIf="linkedProviders.length > 0" class="profile-provider-list">
+                    <div *ngFor="let provider of linkedProviders" class="profile-provider-pill">
+                      {{ provider.provider | titlecase }}<span *ngIf="provider.providerEmail"> | {{ provider.providerEmail }}</span>
+                    </div>
+                  </div>
+                  <div class="premium-form-actions premium-form-actions--inline">
+                    <button class="premium-form-button premium-form-button--secondary" type="button" (click)="cancelCurrentMode()">Cancel</button>
+                  </div>
+                </ng-template>
+              </div>
             </div>
-
-            <div class="profile-field profile-field--full">
-              <label for="profile-description">Description</label>
-              <textarea id="profile-description" rows="5" formControlName="description"></textarea>
-            </div>
-          </ng-container>
-
-          <div *ngIf="isVendor" class="profile-field profile-field--full">
-            <app-image-upload-field
-              label="Store Photo"
-              hint="Upload a local image to replace the storefront visual shown on your vendor profile."
-              [previewUrl]="editPhotoPreview"
-              [isBusy]="isSavingProfile"
-              previewAlt="Vendor store image preview"
-              emptyTitle="Drop a store image here"
-              emptyDescription="or click to select a new local file"
-              buttonLabel="Choose store image"
-              (fileSelected)="handlePhotoSelection($event)"
-            />
-            <small *ngIf="photoMessage">{{ photoMessage }}</small>
-          </div>
-
-          <div class="profile-form__actions">
-            <button class="theme-btn-1 btn btn-effect-1" type="submit" [disabled]="isSavingProfile || profileForm.invalid">
-              {{ isSavingProfile ? 'Saving...' : 'Save' }}
-            </button>
-            <button class="profile-action profile-action--ghost" type="button" (click)="cancelCurrentMode()">Cancel</button>
-          </div>
-        </form>
-      </article>
-
-      <article *ngIf="showPasswordForm" class="profile-panel">
-        <div class="profile-panel__head">
-          <div>
-            <span class="profile-pill">Security</span>
-            <h3>Change Password</h3>
-            <p>Keep password changes isolated from the rest of your account details.</p>
           </div>
         </div>
+      </section>
 
-        <ng-container *ngIf="hasLocalPassword; else externalOnlyPassword">
-          <form [formGroup]="passwordForm" (ngSubmit)="submitPasswordChange()" class="profile-form profile-form--single">
-            <div class="profile-field">
-              <label for="oldPassword">Current Password</label>
-              <input id="oldPassword" type="password" formControlName="oldPassword" />
+      <section *ngIf="showFaceForm" class="premium-form-shell premium-form-shell--section profile-mode-shell">
+        <div class="premium-form-shell__grid">
+          <aside class="premium-form-shell__brand">
+            <div class="premium-form-brand">
+              <div class="premium-form-brand__mark">
+                <span class="premium-form-brand__logo">B</span>
+                <div>
+                  <strong>BeforeItGoes</strong>
+                  <span>Security workspace</span>
+                </div>
+              </div>
+
+              <div class="premium-form-brand__copy">
+                <span class="premium-form-brand__eyebrow">Face ID Security</span>
+                <h1>{{ hasFaceIdEnabled ? 'Refresh Face ID for faster trusted access.' : 'Set up Face ID for calmer, faster sign-in.' }}</h1>
+                <p>
+                  {{
+                    hasFaceIdEnabled
+                      ? 'Capture a new face image to keep biometric sign-in current without changing your password flow or linked providers.'
+                      : 'Add Face ID as an optional sign-in method. Your password, reset flow, and email verification path all remain available.'
+                  }}
+                </p>
+              </div>
+
+              <div class="premium-form-brand__highlights">
+                <article class="premium-form-highlight">
+                  <span class="premium-form-highlight__dot"></span>
+                  <div>
+                    <strong>Optional by design</strong>
+                    <p>Face ID speeds up future sign-ins, but password access stays available whenever you need it.</p>
+                  </div>
+                </article>
+
+                <article class="premium-form-highlight">
+                  <span class="premium-form-highlight__dot"></span>
+                  <div>
+                    <strong>Protected server-side flow</strong>
+                    <p>Your browser only captures the image. Verification and trust decisions stay on the backend.</p>
+                  </div>
+                </article>
+              </div>
             </div>
+          </aside>
 
-            <div class="profile-field">
-              <label for="newPassword">New Password</label>
-              <input id="newPassword" type="password" formControlName="newPassword" />
-            </div>
+          <div class="premium-form-shell__content">
+            <div class="premium-form-shell__content-inner">
+              <div class="premium-form-header">
+                <div>
+                  <span class="premium-form-header__eyebrow">Security</span>
+                  <h2>{{ hasFaceIdEnabled ? 'Update Face ID' : 'Set Up Face ID' }}</h2>
+                  <p>Use a clear live capture to {{ hasFaceIdEnabled ? 'refresh' : 'enable' }} Face ID for this account.</p>
+                </div>
+              </div>
 
-            <div class="profile-field">
-              <label for="confirmPassword">Confirm Password</label>
-              <input id="confirmPassword" type="password" formControlName="confirmPassword" />
-            </div>
-
-            <small *ngIf="passwordForm.hasError('passwordMismatch') && passwordForm.touched">Password confirmation does not match.</small>
-            <small *ngIf="passwordForm.hasError('samePassword') && passwordForm.touched">New password must be different from the current one.</small>
-
-            <div class="profile-form__actions">
-              <button class="theme-btn-1 btn btn-effect-1" type="submit" [disabled]="isChangingPassword || passwordForm.invalid">
-                {{ isChangingPassword ? 'Updating...' : 'Update Password' }}
-              </button>
-              <button class="profile-action profile-action--ghost" type="button" (click)="cancelCurrentMode()">Cancel</button>
-            </div>
-          </form>
-        </ng-container>
-
-        <ng-template #externalOnlyPassword>
-          <p class="profile-copy">This account currently uses external sign-in only, so a local password cannot be changed here.</p>
-          <div *ngIf="linkedProviders.length > 0" class="profile-provider-list">
-            <div *ngFor="let provider of linkedProviders" class="profile-provider-pill">
-              {{ provider.provider | titlecase }}<span *ngIf="provider.providerEmail"> | {{ provider.providerEmail }}</span>
+              <div class="premium-form-card">
+                <app-face-capture
+                  eyebrow="Biometric Setup"
+                  [title]="hasFaceIdEnabled ? 'Capture a new Face ID image' : 'Capture your Face ID image'"
+                  description="Use a well-lit selfie-style capture with only one face in frame for the best verification result."
+                  helperText="You can leave this flow at any time and keep signing in with your password."
+                  [submitLabel]="hasFaceIdEnabled ? 'Update Face ID' : 'Enable Face ID'"
+                  alternateActionLabel="Back to profile"
+                  [busy]="isSavingFace"
+                  (submitted)="submitFaceEnrollment($event)"
+                  (cancelled)="cancelCurrentMode()"
+                />
+              </div>
             </div>
           </div>
-          <div class="profile-form__actions">
-            <button class="profile-action profile-action--ghost" type="button" (click)="cancelCurrentMode()">Cancel</button>
-          </div>
-        </ng-template>
-      </article>
+        </div>
+      </section>
     </ng-container>
   </div>
 </section>

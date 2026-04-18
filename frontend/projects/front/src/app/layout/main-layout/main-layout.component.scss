@@ -1,0 +1,16 @@
+:host {
+  display: block;
+}
+
+.body-wrapper {
+  min-height: 100%;
+  --front-header-offset: 0px;
+}
+
+.main-header-spacer {
+  height: var(--front-header-offset);
+}
+
+.main-page-content {
+  display: block;
+}

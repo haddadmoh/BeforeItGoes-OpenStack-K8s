@@ -7,8 +7,59 @@ export const routes: Routes = [
   {
     path: '',
     loadComponent: () =>
-      import('./layout/front-layout/front-layout.component').then(
-        (module) => module.FrontLayoutComponent,
+      import('./layout/auth-layout/auth-layout.component').then(
+        (module) => module.AuthLayoutComponent,
+      ),
+    children: [
+      {
+        path: 'sign-in',
+        canActivate: [guestGuard],
+        loadComponent: () =>
+          import('./pages/sign-in/sign-in.component').then((module) => module.SignInComponent),
+      },
+      {
+        path: 'sign-up',
+        canActivate: [guestGuard],
+        loadComponent: () =>
+          import('./pages/sign-up/sign-up.component').then((module) => module.SignUpComponent),
+      },
+      {
+        path: 'forgot-password',
+        canActivate: [guestGuard],
+        loadComponent: () =>
+          import('./pages/forgot-password/forgot-password.component').then(
+            (module) => module.ForgotPasswordComponent,
+          ),
+      },
+      {
+        path: 'reset-password',
+        canActivate: [guestGuard],
+        loadComponent: () =>
+          import('./pages/reset-password/reset-password.component').then(
+            (module) => module.ResetPasswordComponent,
+          ),
+      },
+      {
+        path: 'auth/external/callback',
+        loadComponent: () =>
+          import('./pages/external-auth-callback/external-auth-callback.component').then(
+            (module) => module.ExternalAuthCallbackComponent,
+          ),
+      },
+      {
+        path: 'auth/verify-email',
+        loadComponent: () =>
+          import('./pages/verify-email/verify-email.component').then(
+            (module) => module.VerifyEmailComponent,
+          ),
+      },
+    ],
+  },
+  {
+    path: '',
+    loadComponent: () =>
+      import('./layout/main-layout/main-layout.component').then(
+        (module) => module.MainLayoutComponent,
       ),
     children: [
       {
@@ -42,48 +93,6 @@ export const routes: Routes = [
         path: 'contact',
         loadComponent: () =>
           import('./pages/contact/contact.component').then((module) => module.ContactComponent),
-      },
-      {
-        path: 'sign-in',
-        canActivate: [guestGuard],
-        loadComponent: () =>
-          import('./pages/sign-in/sign-in.component').then((module) => module.SignInComponent),
-      },
-      {
-        path: 'auth/external/callback',
-        loadComponent: () =>
-          import('./pages/external-auth-callback/external-auth-callback.component').then(
-            (module) => module.ExternalAuthCallbackComponent,
-          ),
-      },
-      {
-        path: 'auth/verify-email',
-        loadComponent: () =>
-          import('./pages/verify-email/verify-email.component').then(
-            (module) => module.VerifyEmailComponent,
-          ),
-      },
-      {
-        path: 'forgot-password',
-        canActivate: [guestGuard],
-        loadComponent: () =>
-          import('./pages/forgot-password/forgot-password.component').then(
-            (module) => module.ForgotPasswordComponent,
-          ),
-      },
-      {
-        path: 'reset-password',
-        canActivate: [guestGuard],
-        loadComponent: () =>
-          import('./pages/reset-password/reset-password.component').then(
-            (module) => module.ResetPasswordComponent,
-          ),
-      },
-      {
-        path: 'sign-up',
-        canActivate: [guestGuard],
-        loadComponent: () =>
-          import('./pages/sign-up/sign-up.component').then((module) => module.SignUpComponent),
       },
       {
         path: 'profile',

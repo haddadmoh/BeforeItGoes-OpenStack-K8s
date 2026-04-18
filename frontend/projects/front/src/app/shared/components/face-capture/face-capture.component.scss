@@ -1,0 +1,129 @@
+:host {
+  display: block;
+}
+
+.face-capture {
+  display: grid;
+  gap: 20px;
+}
+
+.face-capture__header {
+  display: grid;
+  gap: 8px;
+}
+
+.face-capture__header h3 {
+  color: #163432;
+  margin: 0;
+}
+
+.face-capture__header p,
+.face-capture__status p,
+.face-capture__status small {
+  color: #5f7472;
+  margin: 0;
+}
+
+.face-capture__eyebrow {
+  align-items: center;
+  background: #eef8f3;
+  border-radius: 999px;
+  color: #0b5d4b;
+  display: inline-flex;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 9px 14px;
+  text-transform: uppercase;
+  width: fit-content;
+}
+
+.face-capture__viewport {
+  display: grid;
+  gap: 16px;
+}
+
+.face-capture__frame {
+  align-items: center;
+  aspect-ratio: 4 / 3;
+  background: radial-gradient(circle at top, rgb(25 148 111 / 18%), rgb(10 30 32 / 4%));
+  border: 1px solid #d8e6dd;
+  border-radius: 28px;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+}
+
+.face-capture__frame::after {
+  border: 2px dashed rgb(11 93 75 / 28%);
+  border-radius: 24px;
+  content: '';
+  inset: 18px;
+  pointer-events: none;
+  position: absolute;
+}
+
+.face-capture__video,
+.face-capture__image {
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}
+
+.face-capture__video--hidden {
+  display: none;
+}
+
+.face-capture__placeholder {
+  align-items: center;
+  color: #163432;
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  padding: 28px;
+  text-align: center;
+}
+
+.face-capture__placeholder-icon {
+  align-items: center;
+  background: rgb(255 255 255 / 72%);
+  border-radius: 50%;
+  box-shadow: 0 18px 30px rgb(7 28 31 / 10%);
+  color: #0b5d4b;
+  display: inline-flex;
+  font-size: 28px;
+  height: 72px;
+  justify-content: center;
+  width: 72px;
+}
+
+.face-capture__canvas {
+  display: none;
+}
+
+.face-capture__status {
+  display: grid;
+  gap: 4px;
+}
+
+.face-capture__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.face-capture__primary {
+  min-width: 180px;
+}
+
+@media (max-width: 767.98px) {
+  .face-capture__actions {
+    flex-direction: column;
+  }
+
+  .face-capture__primary {
+    min-width: 0;
+    width: 100%;
+  }
+}

@@ -1,0 +1,55 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+}
+
+.auth-layout {
+  align-items: stretch;
+  background:
+    radial-gradient(circle at top left, rgb(21 144 107 / 0.12), transparent 32%),
+    radial-gradient(circle at bottom right, rgb(11 93 75 / 0.12), transparent 34%),
+    linear-gradient(180deg, #f5faf7 0%, #edf5ef 100%);
+  display: grid;
+  min-height: 100dvh;
+  overflow: visible;
+  padding: 0;
+  position: relative;
+}
+
+.auth-layout__content {
+  display: flex;
+  justify-content: center;
+  position: relative;
+  width: 100%;
+  z-index: 1;
+}
+
+.auth-layout__glow {
+  border-radius: 999px;
+  filter: blur(20px);
+  pointer-events: none;
+  position: absolute;
+}
+
+.auth-layout__glow--primary {
+  background: rgb(23 147 108 / 0.18);
+  height: 300px;
+  left: -80px;
+  top: -60px;
+  width: 300px;
+}
+
+.auth-layout__glow--secondary {
+  background: rgb(11 93 75 / 0.14);
+  bottom: -120px;
+  height: 340px;
+  right: -100px;
+  width: 340px;
+}
+
+@media (max-width: 767.98px) {
+  .auth-layout {
+    padding: 0;
+    overflow: visible;
+  }
+}

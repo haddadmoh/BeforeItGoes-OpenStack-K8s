@@ -14,6 +14,7 @@ import { Router } from '@angular/router';
 import { LinkedAuthProviderDto, UserProfileResponseDto, UserRole } from '../../core/models/auth.model';
 import { AuthService } from '../../core/services/auth.service';
 import { formatOpeningRange, getTimeValueInMinutes } from '../../core/utils/opening-hours.util';
+import { FaceCaptureComponent } from '../../shared/components/face-capture/face-capture.component';
 import { ImageUploadFieldComponent } from '../../shared/components/image-upload-field/image-upload-field.component';
 
 const PHONE_PATTERN = /^[+0-9()\-\s]{8,20}$/;
@@ -23,12 +24,13 @@ const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const MAX_UPLOAD_SIZE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
-type ProfileMode = 'view' | 'edit' | 'password';
+type ProfileMode = 'view' | 'edit' | 'password' | 'face';
+type FaceStatusShape = Pick<UserProfileResponseDto, 'faceEnrolled' | 'faceEnrolledAt' | 'faceLastVerifiedAt' | 'faceDisabledAt'>;
 type ProfileField = { label: string; value: string | null | undefined };
 
 @Component({
   selector: 'app-profile',
-  imports: [CommonModule, ReactiveFormsModule, ImageUploadFieldComponent],
+  imports: [CommonModule, ReactiveFormsModule, ImageUploadFieldComponent, FaceCaptureComponent],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
 })
@@ -40,6 +42,7 @@ export class ProfileComponent implements OnInit {
   isLoading = true;
   isSavingProfile = false;
   isChangingPassword = false;
+  isSavingFace = false;
   isDeactivating = false;
   errorMessage = '';
   successMessage = '';
@@ -104,6 +107,10 @@ export class ProfileComponent implements OnInit {
 
   get showPasswordForm(): boolean {
     return this.viewMode === 'password';
+  }
+
+  get showFaceForm(): boolean {
+    return this.viewMode === 'face';
   }
 
   get showBusinessProfileFields(): boolean {
@@ -240,6 +247,22 @@ export class ProfileComponent implements OnInit {
     return formatOpeningRange(this.profile.openingTime, this.profile.closingTime);
   }
 
+  get hasFaceIdEnabled(): boolean {
+    return Boolean(this.profile?.faceEnrolled);
+  }
+
+  get faceStatusLabel(): string {
+    return this.hasFaceIdEnabled ? 'Enabled' : 'Not enabled';
+  }
+
+  get faceStatusDescription(): string {
+    if (this.hasFaceIdEnabled) {
+      return 'Face ID is ready for faster sign-in. You can update or remove it at any time.';
+    }
+
+    return 'Set up Face ID for faster access while keeping password sign-in available as a fallback.';
+  }
+
   enterEditMode(): void {
     if (!this.profile) {
       return;
@@ -259,6 +282,13 @@ export class ProfileComponent implements OnInit {
     this.passwordForm.reset();
     this.handlePhotoSelection(null);
     this.viewMode = 'password';
+  }
+
+  enterFaceMode(): void {
+    this.errorMessage = '';
+    this.successMessage = '';
+    this.handlePhotoSelection(null);
+    this.viewMode = 'face';
   }
 
   cancelCurrentMode(): void {
@@ -353,6 +383,57 @@ export class ProfileComponent implements OnInit {
           this.errorMessage = this.extractErrorMessage(error, 'Unable to update your password.');
         },
       });
+  }
+
+  submitFaceEnrollment(imageBase64: string): void {
+    this.isSavingFace = true;
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    const request$ = this.hasFaceIdEnabled
+      ? this.authService.reEnrollFaceId(imageBase64)
+      : this.authService.enrollFaceId(imageBase64);
+
+    request$.subscribe({
+      next: (response) => {
+        this.isSavingFace = false;
+        this.applyFaceStatus(response);
+        this.successMessage = response.message;
+        this.viewMode = 'view';
+      },
+      error: (error) => {
+        this.isSavingFace = false;
+        this.errorMessage = this.extractErrorMessage(error, 'Unable to update Face ID right now.');
+      },
+    });
+  }
+
+  removeFaceId(): void {
+    if (!this.hasFaceIdEnabled) {
+      return;
+    }
+
+    const confirmed = window.confirm('Disable Face ID for this account? You will still be able to sign in with your password.');
+    if (!confirmed) {
+      return;
+    }
+
+    this.isSavingFace = true;
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    this.authService.removeFaceId().subscribe({
+      next: (response) => {
+        this.isSavingFace = false;
+        this.applyFaceStatus(response);
+        this.successMessage = response.message;
+        this.viewMode = 'view';
+      },
+      error: (error) => {
+        this.isSavingFace = false;
+        this.errorMessage = this.extractErrorMessage(error, 'Unable to remove Face ID right now.');
+      },
+    });
   }
 
   deactivateAccount(): void {
@@ -454,6 +535,20 @@ export class ProfileComponent implements OnInit {
     this.profileForm.updateValueAndValidity({ emitEvent: false });
   }
 
+  private applyFaceStatus(faceStatus: FaceStatusShape): void {
+    if (!this.profile) {
+      return;
+    }
+
+    this.profile = {
+      ...this.profile,
+      faceEnrolled: faceStatus.faceEnrolled,
+      faceEnrolledAt: faceStatus.faceEnrolledAt,
+      faceLastVerifiedAt: faceStatus.faceLastVerifiedAt,
+      faceDisabledAt: faceStatus.faceDisabledAt,
+    };
+  }
+
   private captureProfileSnapshot(): void {
     this.initialProfileValue = JSON.stringify(this.profileForm.getRawValue());
   }
@@ -512,7 +607,7 @@ export class ProfileComponent implements OnInit {
     return trimmed ? trimmed : null;
   }
 
-  private formatDate(value: string | null | undefined): string | null {
+  formatDate(value: string | null | undefined): string | null {
     if (!value) {
       return null;
     }

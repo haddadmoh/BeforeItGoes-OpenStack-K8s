@@ -2,6 +2,14 @@
   padding: 110px 0;
 }
 
+.profile-mode-shell {
+  margin-top: 24px;
+}
+
+.profile-mode-shell .premium-form-shell__grid {
+  max-width: none;
+}
+
 .profile-layout {
   display: grid;
   gap: 24px;
@@ -220,6 +228,28 @@
   padding: 10px 14px;
 }
 
+.profile-security-box {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 18px;
+}
+
+.profile-security-box > div {
+  background: #f8fbf8;
+  border: 1px solid #dbe8df;
+  border-radius: 18px;
+  display: grid;
+  gap: 6px;
+  min-height: 98px;
+  padding: 18px;
+}
+
+.profile-security-label {
+  color: #6b7f7c;
+  font-size: 0.9rem;
+}
+
 .profile-panel {
   display: grid;
   gap: 24px;
@@ -291,6 +321,7 @@
   }
 
   .profile-hero__facts,
+  .profile-security-box,
   .profile-info-grid,
   .profile-form {
     grid-template-columns: 1fr;

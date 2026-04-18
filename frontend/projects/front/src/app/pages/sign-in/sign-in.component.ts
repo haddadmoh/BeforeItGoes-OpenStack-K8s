@@ -6,10 +6,11 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/services/auth.service';
 import { ExternalAuthOptionsComponent } from '../../shared/components/external-auth-options/external-auth-options.component';
+import { FaceCaptureComponent } from '../../shared/components/face-capture/face-capture.component';
 
 @Component({
   selector: 'app-sign-in',
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, ExternalAuthOptionsComponent],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, ExternalAuthOptionsComponent, FaceCaptureComponent],
   templateUrl: './sign-in.component.html',
   styleUrl: './sign-in.component.scss',
 })
@@ -22,10 +23,17 @@ export class SignInComponent implements OnInit {
   infoMessage = '';
   errorMessage = '';
   isSubmitting = false;
+  mode: 'password' | 'face-id' = 'password';
+  isFaceIdSubmitting = false;
+  faceIdErrorMessage = '';
 
   readonly signInForm = this.formBuilder.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required]],
+  });
+
+  readonly faceIdForm = this.formBuilder.group({
+    email: ['', [Validators.required, Validators.email]],
   });
 
   ngOnInit(): void {
@@ -49,6 +57,18 @@ export class SignInComponent implements OnInit {
     } else if (reason === 'external') {
       this.errorMessage = message?.trim() || 'The external authentication flow could not be completed.';
     }
+  }
+
+  openFaceIdMode(): void {
+    this.faceIdErrorMessage = '';
+    this.faceIdForm.reset();
+    this.mode = 'face-id';
+  }
+
+  closeFaceIdMode(): void {
+    this.mode = 'password';
+    this.faceIdErrorMessage = '';
+    this.isFaceIdSubmitting = false;
   }
 
   submit(): void {
@@ -84,6 +104,41 @@ export class SignInComponent implements OnInit {
       });
   }
 
+  submitFaceId(imageBase64: string): void {
+    if (this.faceIdForm.invalid) {
+      this.faceIdForm.markAllAsTouched();
+      return;
+    }
+
+    const email = (this.faceIdForm.controls.email.value ?? '').trim();
+
+    this.isFaceIdSubmitting = true;
+    this.faceIdErrorMessage = '';
+
+    this.authService
+      .verifyFaceId({
+        email,
+        imageBase64,
+      })
+      .subscribe({
+        next: (response) => {
+          this.isFaceIdSubmitting = false;
+
+          if (response.role === 'ADMIN') {
+            this.authService.redirectToAdminPortal(response.token);
+            return;
+          }
+
+          const redirectTo = this.route.snapshot.queryParamMap.get('redirectTo') || '/profile';
+          void this.router.navigateByUrl(redirectTo);
+        },
+        error: (error) => {
+          this.isFaceIdSubmitting = false;
+          this.faceIdErrorMessage = this.extractErrorMessage(error, 'Unable to complete Face ID sign-in right now.');
+        },
+      });
+  }
+
   private extractErrorMessage(error: unknown, fallback: string): string {
     if (!(error instanceof HttpErrorResponse) || !error.error) {
       return fallback;
@@ -101,5 +156,9 @@ export class SignInComponent implements OnInit {
     }
 
     return fallback;
+  }
+
+  get isFaceIdMode(): boolean {
+    return this.mode === 'face-id';
   }
 }

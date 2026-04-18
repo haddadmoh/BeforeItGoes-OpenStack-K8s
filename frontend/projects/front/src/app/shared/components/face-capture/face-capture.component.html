@@ -1,0 +1,93 @@
+<section class="face-capture">
+  <div class="face-capture__header">
+    <span class="face-capture__eyebrow">{{ eyebrow }}</span>
+    <h3>{{ title }}</h3>
+    <p>{{ description }}</p>
+  </div>
+
+  <div class="face-capture__viewport">
+    <div class="face-capture__frame">
+      <video
+        #videoElement
+        class="face-capture__video"
+        autoplay
+        muted
+        playsinline
+        [class.face-capture__video--hidden]="!isCameraReady"
+      ></video>
+
+      <img
+        *ngIf="isCaptureReady"
+        [src]="capturedImage"
+        alt="Captured Face ID preview"
+        class="face-capture__image"
+      />
+
+      <div *ngIf="!isCameraReady && !isCaptureReady" class="face-capture__placeholder">
+        <span class="face-capture__placeholder-icon" aria-hidden="true">◎</span>
+        <strong>{{ stateMessage }}</strong>
+      </div>
+    </div>
+
+    <canvas #canvasElement class="face-capture__canvas" aria-hidden="true"></canvas>
+
+    <div class="face-capture__status">
+      <p>{{ stateMessage }}</p>
+      <small>{{ helperText }}</small>
+    </div>
+
+    <div *ngIf="errorMessage" class="alert alert-danger premium-form-alert">{{ errorMessage }}</div>
+    <div *ngIf="successMessage" class="alert alert-success premium-form-alert">{{ successMessage }}</div>
+
+    <div class="face-capture__actions">
+      <button
+        *ngIf="isCameraReady"
+        type="button"
+        class="theme-btn-1 btn btn-effect-1 face-capture__primary"
+        [disabled]="busy"
+        (click)="capture()"
+      >
+        Capture Face
+      </button>
+
+      <button
+        *ngIf="isCaptureReady"
+        type="button"
+        class="theme-btn-1 btn btn-effect-1 face-capture__primary"
+        [disabled]="busy"
+        (click)="submit()"
+      >
+        {{ busy ? 'Processing...' : submitLabel }}
+      </button>
+
+      <button
+        *ngIf="isCaptureReady"
+        type="button"
+        class="premium-form-button premium-form-button--secondary"
+        [disabled]="busy"
+        (click)="retake()"
+      >
+        Retake
+      </button>
+
+      <button
+        *ngIf="canRetry"
+        type="button"
+        class="premium-form-button premium-form-button--secondary"
+        [disabled]="busy"
+        (click)="startCamera()"
+      >
+        Retry Camera
+      </button>
+
+      <button
+        type="button"
+        class="premium-form-button premium-form-button--secondary"
+        [disabled]="busy"
+        (click)="cancel()"
+      >
+        {{ alternateActionLabel }}
+      </button>
+    </div>
+  </div>
+</section>

@@ -75,6 +75,19 @@ public class User {
     @Builder.Default
     private Integer failedLoginAttempts = 0;
 
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean faceEnrolled = false;
+
+    @Column
+    private LocalDateTime faceEnrolledAt;
+
+    @Column
+    private LocalDateTime faceLastVerifiedAt;
+
+    @Column
+    private LocalDateTime faceDisabledAt;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -100,6 +113,9 @@ public class User {
         }
         if (this.failedLoginAttempts == null) {
             this.failedLoginAttempts = 0;
+        }
+        if (this.faceEnrolled == null) {
+            this.faceEnrolled = false;
         }
         if (this.localAuthEnabled == null) {
             this.localAuthEnabled = true;
