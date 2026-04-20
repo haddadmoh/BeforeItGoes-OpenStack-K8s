@@ -32,7 +32,10 @@ export class NotificationsComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     const userId = this.authService.session()?.userId;
-    if (!userId) return;
+     if (!userId) {
+    this.loading = false; // ✅ IMPORTANT
+    return;
+  }
 
     // 🔹 Charger notifications existantes
     this.loadNotifications(userId);
@@ -63,6 +66,7 @@ export class NotificationsComponent implements OnInit, OnDestroy {
     if (this.notificationService.getUserUnreadNotifications) {
       this.notificationService.getUserUnreadNotifications(userId).subscribe({
         next: (notifs) => {
+           console.log("🔥 NOTIFS BACKEND:", notifs);
           this.notifications = notifs;
           this.loading = false;
         },

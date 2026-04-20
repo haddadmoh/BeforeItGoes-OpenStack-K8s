@@ -86,6 +86,7 @@ public class SecurityConfig {
                         .requestMatchers("/subscriptions/**").authenticated()
                         .requestMatchers("/payments/**").authenticated()
                         .requestMatchers("/api/notifications/**").authenticated()
+                        .requestMatchers("/recommendation/**").authenticated()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

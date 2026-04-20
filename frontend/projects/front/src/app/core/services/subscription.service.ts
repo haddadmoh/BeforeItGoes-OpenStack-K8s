@@ -92,4 +92,12 @@ export class SubscriptionService {
 getHistory(): Observable<Subscription[]> {
   return this.http.get<Subscription[]>(`${this.apiUrl}/my-history`, this.getAuthHeaders());
 }
+ // 🔹 7️⃣ Récupérer la recommandation IA du plan
+  getMyPlanRecommendation(): Observable<{ recommended_plan: string }> {
+    return this.http.get<{ recommended_plan: string }>(
+      `${environment.apiBaseUrl}/recommendation/my-plan`,
+      this.getAuthHeaders()
+    );
+  }
+
 }

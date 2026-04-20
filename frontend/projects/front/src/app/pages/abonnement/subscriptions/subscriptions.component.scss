@@ -11,16 +11,16 @@ body {
 .container {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 2rem 20px;
+  padding: 0 20px 3rem 20px;
 }
 
-/* 🔥 Breadcrumb / Header */
+/* Breadcrumb / Header */
 .ltn__breadcrumb-area {
-  padding: 120px 0 80px;
+  padding: 80px 0 50px;
   position: relative;
   background-size: cover;
   background-position: center;
-  margin-bottom: 3rem;
+  margin-bottom: 1.5rem;
   color: #fff;
   text-align: center;
 }
@@ -33,163 +33,260 @@ body {
 .page-title {
   position: relative;
   z-index: 2;
-  font-size: 2.8rem;
+  font-size: 2.5rem;
   font-weight: 800;
   color: #fff;
+  margin: 0;
 }
 
-/* 🔘 Top Actions */
+/* Alert abonnement actif */
+.active-subscription-alert {
+  max-width: 600px;
+  margin: 0 auto 1.5rem auto;
+  font-weight: 500;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+  border: none;
+  padding: 0.85rem 1.5rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+/* Wrapper boutons */
+.top-actions-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 0 1.5rem 0;
+  padding: 0 16px;
+}
+
+/* Boutons centrés */
 .top-actions {
   display: flex;
   justify-content: center;
-  gap: 15px;
-  margin: 2rem 0;
+  align-items: center;
+  gap: 12px;
   flex-wrap: wrap;
 }
 .top-actions .btn {
   min-width: 240px;
-  max-width: 280px;
-  font-weight: 600;
+  padding: 0.6rem 1.2rem;
+  font-weight: 500;
+  font-size: 0.9rem;
+  border-radius: 50px;
   transition: all 0.3s ease;
+  background: white;
+  border: 1px solid #dee2e6;
+  color: #495057;
+  height: fit-content;
 }
 .top-actions .btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  background: #f8f9fa;
+  border-color: #00c851;
+  color: #00c851;
 }
 
-/* Section titre */
-h2.text-center {
+/* Notification fixe en haut à droite */
+.notif-slot {
+  position: fixed;
+  top: 80px;
+  right: 24px;
+  z-index: 1050;
+  display: flex;
+  align-items: flex-start;
+}
+.notif-slot app-notifications {
+  position: relative;
+  display: block;
+}
+
+/* Section header */
+.section-header {
+  text-align: center;
   margin-bottom: 2rem;
+}
+.section-title {
   font-weight: 700;
   font-size: 2rem;
   color: #222;
+  margin-bottom: 0.5rem;
+}
+.section-subtitle {
+  color: #6c757d;
+  font-size: 1rem;
+  margin-top: -0.25rem;
 }
 
-/* 🟩 Cartes abonnement */
+/* Wrapper pleine largeur */
+.plans-wrapper {
+  width: 100%;
+  padding: 0 16px 3rem;
+}
+
+/* Grille CSS */
+.plans-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* Cartes abonnement */
 .ltn__product-item {
   border-radius: 20px;
   overflow: hidden;
   background: #fff;
-  border: none;
-  transition: all 0.4s ease;
-  margin-bottom: 2rem;
+  border: 1.5px solid #e9ecef;
+  transition: all 0.3s ease;
   position: relative;
-  opacity: 0;
-  animation: fadeUp 0.5s ease forwards;
-  box-shadow: 0 8px 20px rgba(0,0,0,0.05);
-}
-.ltn__product-item:hover {
-  transform: translateY(-8px) scale(1.02);
-  box-shadow: 0 16px 28px rgba(0,0,0,0.12);
-}
-
-/* Badge pour plan actif */
-.border-success {
-  border: 2px solid #28a745 !important;
-  box-shadow: 0 0 20px rgba(40, 167, 69, 0.2);
-}
-
-/* Contenu de la carte */
-.ltn__product-item .product-info {
-  padding: 2rem 1.5rem;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  animation: fadeUp 0.5s ease forwards;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.07);
+}
+.ltn__product-item:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 12px 28px rgba(0,0,0,0.12);
+}
+
+/* Badge plan actif */
+.border-success {
+  border: 2px solid #28a745 !important;
+  box-shadow: 0 0 22px rgba(40, 167, 69, 0.18);
+}
+
+/* Contenu carte */
+.ltn__product-item .product-info {
+  padding: 2rem 1.75rem;
+  display: flex;
+  flex-direction: column;
   height: 100%;
   text-align: center;
 }
 
-/* Titres */
-.ltn__product-item h2 {
+/* Plan name */
+.plan-name {
   font-size: 1.7rem;
   font-weight: 700;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.75rem;
   color: #111;
 }
-.ltn__product-item p {
-  color: #555;
-  font-size: 0.95rem;
-  margin-bottom: 0.6rem;
+.plan-description {
+  color: #6c757d;
+  font-size: 0.88rem;
+  margin-bottom: 1rem;
+  line-height: 1.5;
+  min-height: 44px;
 }
 
-/* 💰 Prix mensuel et annuel */
-.ltn__product-item h3 {
-  font-size: 1.6rem;
-  font-weight: 700;
+/* Prix */
+.price-section {
+  margin: 1rem 0;
+  position: relative;
+}
+.current-price {
+  font-size: 2.1rem;
+  font-weight: 800;
   color: #1d8931;
-  margin: 0.8rem 0 0.3rem 0;
+  line-height: 1;
 }
-.ltn__product-item h5 {
-  font-size: 1rem;
-  opacity: 0.6;
+.price-period {
+  font-size: 0.82rem;
+  color: #6c757d;
+  margin-top: 0.25rem;
+}
+.old-price {
+  font-size: 0.9rem;
+  color: #dc3545;
   text-decoration: line-through;
-  margin-bottom: 0.3rem;
+  margin-bottom: 0.25rem;
 }
-.ltn__product-item .annual-price {
-  font-size: 0.95rem;
-  color: #666;
-  margin-bottom: 0.5rem;
-}
-
-/* 🔥 Badges */
-.badge {
-  font-size: 0.75rem;
-  padding: 6px 12px;
-  border-radius: 20px;
-  font-weight: 600;
+.promo-badge {
   display: inline-block;
-  margin-bottom: 0.5rem;
-  transition: all 0.3s ease;
-}
-
-/* 🔥 Promo */
-.badge.bg-danger {
   background: linear-gradient(135deg, #ff5252, #ff1744);
-  color: #fff;
+  color: white;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 20px;
   animation: pulse 1.5s infinite;
+  margin-bottom: 8px;
 }
 
-/* ⭐ Best seller */
-.badge.bg-warning {
+/* Plan meta */
+.plan-meta {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  margin: 1rem 0;
+  padding: 0.6rem 0;
+  border-top: 1px solid #e9ecef;
+  border-bottom: 1px solid #e9ecef;
+}
+.meta-item {
+  font-size: 0.78rem;
+  color: #6c757d;
+}
+
+/* Badges */
+.best-seller-badge {
   position: absolute;
-  top: 12px;
-  right: 12px;
-  background: #ffeb3b;
-  color: #111;
+  top: 14px;
+  right: 14px;
+  background: linear-gradient(135deg, #ffd700, #ffed4e);
+  color: #856404;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 20px;
+  z-index: 2;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+.active-plan-badge {
+  background: #d4edda;
+  color: #155724;
+  font-size: 0.75rem;
   font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 20px;
+  margin: 0.5rem 0;
+  display: inline-block;
 }
 
-/* 🟢 Plan actif */
-.badge.bg-success {
-  background: #28a745;
-  color: #fff;
-}
-
-/* 🎯 Boutons */
-.btn-primary {
+/* Bouton */
+.subscribe-btn {
   background: linear-gradient(135deg, #00c851, #007e33);
   border: none;
   border-radius: 50px;
   padding: 0.75rem;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 600;
   transition: all 0.3s ease;
+  margin-top: auto;
 }
-.btn-primary:hover {
+.subscribe-btn:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 8px 18px rgba(0, 200, 81, 0.35);
+  box-shadow: 0 6px 16px rgba(0, 200, 81, 0.3);
 }
 button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
-/* Alert */
-.alert {
-  max-width: 600px;
-  margin: 20px auto;
-  font-weight: 500;
-  border-radius: 10px;
+.recommended-badge {
+  background: #fff3cd;
+  color: #856404;
+  border: 1px solid #ffeeba;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 10px;
+  display: inline-block;
 }
 
 /* Animations */
@@ -199,18 +296,22 @@ button:disabled {
 }
 @keyframes pulse {
   0% { transform: scale(1); }
-  50% { transform: scale(1.06); }
+  50% { transform: scale(1.05); }
   100% { transform: scale(1); }
 }
 
 /* Responsive */
-@media (max-width: 768px) {
-  .ltn__product-item .product-info {
-    padding: 1.5rem 1rem;
-  }
-  .ltn__product-item h2 { font-size: 1.5rem; }
-  .ltn__product-item h3 { font-size: 1.4rem; }
-  .ltn__product-item .annual-price { font-size: 0.9rem; }
-  .top-actions .btn { width: 90% !important; }
-  h2.text-center { margin-bottom: 1.8rem; }
+@media (max-width: 900px) {
+  .plans-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 580px) {
+  .plans-grid { grid-template-columns: 1fr; }
+  .top-actions .btn { width: 100%; min-width: auto; }
+  .top-actions-wrapper { flex-wrap: wrap; }
+  .notif-slot { top: 16px; right: 16px; }
+  .page-title { font-size: 1.8rem; }
+  .ltn__breadcrumb-area { padding: 60px 0 40px; }
+  .plan-name { font-size: 1.3rem; }
+  .current-price { font-size: 1.6rem; }
+  .plan-meta { flex-direction: column; gap: 0.25rem; }
 }

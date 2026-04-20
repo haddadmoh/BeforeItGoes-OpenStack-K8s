@@ -85,7 +85,7 @@ public class SubscriptionScheduler {
 
             // 📧 Envoi Email
             try {
-                //notificationService.sendEmail(sub.getUser(), message);
+                notificationService.sendEmail(sub.getUser(), message);
                 System.out.println("Email envoyé à l'utilisateur ID: " + sub.getUser().getId());
             } catch (Exception e) {
                 System.err.println("Erreur envoi Email: " + e.getMessage());

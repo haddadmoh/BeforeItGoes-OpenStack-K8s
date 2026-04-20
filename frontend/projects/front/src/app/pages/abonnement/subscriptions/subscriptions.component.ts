@@ -23,13 +23,16 @@ export class SubscriptionsComponent implements OnInit {
   plans: SubscriptionPlan[] = [];
   isLoading = true;
   isLoadingSubscription = true;
+  isLoadingRecommendation = false;
   buttonLoading = false;
 
   activeSubscription: Subscription | null = null;
+  recommendedPlan: string | null = null;
 
   ngOnInit(): void {
     this.loadActiveSubscription();
     this.loadPlans();
+    //this.loadRecommendation();
   }
 
   // 🔹 Charger abonnement actif
@@ -52,6 +55,35 @@ export class SubscriptionsComponent implements OnInit {
     });
   }
 
+  // 🔹 Charger recommandation IA
+ loadRecommendation(): void {
+  const user = this.authService.session();
+  if (!user?.userId || !user?.token) {
+    this.isLoadingRecommendation = false;
+    return;
+  }
+
+  this.isLoadingRecommendation = true;
+
+  this.subscriptionService.getMyPlanRecommendation().subscribe({
+    next: (response) => {
+      console.log('Recommendation response:', response);
+      this.recommendedPlan = response?.recommended_plan || null;
+      this.isLoadingRecommendation = false;
+
+      if (this.activeSubscription) {
+        alert('Vous avez déjà un abonnement actif. Voici la recommandation pour votre prochain abonnement.');
+      }
+    },
+    error: (err) => {
+      console.error('Erreur chargement recommandation IA:', err);
+      console.error('Status:', err.status);
+      console.error('Error body:', err.error);
+      this.isLoadingRecommendation = false;
+      alert('Erreur recommandation IA : ' + err.status);
+    }
+  });
+}
   // 🔥 Charger les plans avec l'offre active
   private loadPlans(): void {
     this.planService.getAllWithCount().subscribe({
@@ -157,8 +189,9 @@ export class SubscriptionsComponent implements OnInit {
     const discount = plan.activeOffer.discountPercentage;
     return +(plan.price - (plan.price * discount / 100)).toFixed(2);
   }
- getAnnualPrice(plan: any): number {
-  const monthly = plan.activeOffer ? this.getDiscountedPrice(plan) : plan.price;
-  return monthly * 12;
-}
+
+  getAnnualPrice(plan: any): number {
+    const monthly = plan.activeOffer ? this.getDiscountedPrice(plan) : plan.price;
+    return monthly * 12;
+  }
 }
