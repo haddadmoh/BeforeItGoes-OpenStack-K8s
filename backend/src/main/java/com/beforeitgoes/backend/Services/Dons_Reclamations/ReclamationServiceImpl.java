@@ -18,6 +18,9 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import java.time.LocalDateTime;
+import com.beforeitgoes.backend.Entities.Dons_Reclamations.ReclamationType;
+import com.beforeitgoes.backend.Entities.Dons_Reclamations.ReclamationPriority;
 
 import java.time.LocalDateTime;
 
@@ -33,6 +36,7 @@ public class ReclamationServiceImpl implements ReclamationService {
     private final NotificationService notificationService;
     private final ReclamationHistoryRepository historyRepo;
     private final ModerationService moderationService;
+    private final ReclamationRepository reclamationRepository;
 
     @Override
     public Reclamation create(Reclamation reclamation, Long clientId, Long offerId) {
@@ -142,6 +146,23 @@ public class ReclamationServiceImpl implements ReclamationService {
         }
 
         return saved;
+    }
+
+    @Override
+    public Page<Reclamation> searchByVendor(
+            Long vendorId,
+            String search,
+            ReclamationStatus status,
+            ReclamationType type,
+            ReclamationPriority priority,
+            LocalDateTime fromDate,
+            LocalDateTime toDate,
+            Pageable pageable
+    ) {
+        var spec = ReclamationSpecifications.withFiltersForVendor(
+                vendorId, search, status, type, priority, fromDate, toDate
+        );
+        return reclamationRepository.findAll(spec, pageable);
     }
 
     @Override

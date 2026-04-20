@@ -1,6 +1,14 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  ElementRef,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+  inject,
+} from '@angular/core';
 import {
   AbstractControl,
   FormBuilder,
@@ -11,13 +19,18 @@ import {
   Validators,
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Subject, Subscription, debounceTime } from 'rxjs';
+import flatpickr from 'flatpickr';
 
 import { LinkedAuthProviderDto, UserProfileResponseDto, UserRole } from '../../core/models/auth.model';
 import { AuthService } from '../../core/services/auth.service';
 import { formatOpeningRange, getTimeValueInMinutes } from '../../core/utils/opening-hours.util';
 import { ImageUploadFieldComponent } from '../../shared/components/image-upload-field/image-upload-field.component';
-import { ReclamationService, ReclamationPageResponse } from '../../core/services/reclamation.service';
+import {
+  ReclamationService,
+  ReclamationPageResponse,
+  VendorReclamationFilters,
+} from '../../core/services/reclamation.service';
 import {
   ReclamationDto,
   ReclamationHistoryDto,
@@ -45,7 +58,7 @@ type ProfileField = { label: string; value: string | null | undefined };
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
 })
-export class ProfileComponent implements OnInit, OnDestroy {
+export class ProfileComponent implements OnInit, OnDestroy, AfterViewInit {
   private readonly formBuilder = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
@@ -102,7 +115,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
   isSending = false;
   activeTab: 'info' | 'history' | 'chat' = 'info';
 
-  // ✅ ── Réclamations VENDOR (lecture seule) ──
+  // ✅ ── Réclamations VENDOR (lecture seule + filtres) ──
   vendorReclamations: ReclamationDto[] = [];
   isLoadingVendorReclamations = false;
   vendorReclamationError = '';
@@ -110,6 +123,35 @@ export class ProfileComponent implements OnInit, OnDestroy {
   vendorReclamationPageSize = 5;
   vendorReclamationTotalElements = 0;
   vendorReclamationTotalPages = 0;
+
+  // Filtres avancés
+  showVendorFilters = false;
+  vendorSearchInput = '';
+  vendorFilterStatus = '';
+  vendorFilterType = '';
+  vendorFilterPriority = '';
+  vendorFilterFromDate = '';
+  vendorFilterToDate = '';
+  vendorSortBy = 'createdAt';
+  vendorSortDir: 'asc' | 'desc' = 'desc';
+
+  // Debounce de la recherche
+  private readonly vendorSearchSubject = new Subject<string>();
+  private vendorSearchSub: Subscription | null = null;
+
+  // Flatpickr
+  @ViewChild('vendorDateRangeInput') vendorDateRangeInput?: ElementRef<HTMLInputElement>;
+  private vendorDatePickerInstance: any = null;
+
+  get vendorActiveFiltersCount(): number {
+    let count = 0;
+    if (this.vendorSearchInput)    count++;
+    if (this.vendorFilterStatus)   count++;
+    if (this.vendorFilterType)     count++;
+    if (this.vendorFilterPriority) count++;
+    if (this.vendorFilterFromDate || this.vendorFilterToDate) count++;
+    return count;
+  }
 
   readonly profileForm = this.formBuilder.group({
     fullName: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(120)]],
@@ -136,11 +178,28 @@ export class ProfileComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.loadProfile();
     this.connectWebSocket();
+
+    // ✅ Debounce pour la recherche vendor
+    this.vendorSearchSub = this.vendorSearchSubject
+      .pipe(debounceTime(400))
+      .subscribe(() => {
+        this.vendorReclamationPage = 0;
+        this.loadVendorReclamations();
+      });
+  }
+
+  ngAfterViewInit(): void {
+    // Flatpickr est initialisé dynamiquement dans toggleVendorFilters
+    // car l'input n'existe dans le DOM que quand le panneau est ouvert
   }
 
   ngOnDestroy(): void {
     this.notificationSub?.unsubscribe();
+    this.vendorSearchSub?.unsubscribe();
     this.websocketService.disconnect();
+    if (this.vendorDatePickerInstance) {
+      this.vendorDatePickerInstance.destroy();
+    }
     document.body.style.overflow = '';
   }
 
@@ -311,30 +370,31 @@ export class ProfileComponent implements OnInit, OnDestroy {
     return this.reclamations;
   }
 
- loadReclamations(): void {
-  if (!this.isClient) return;
+  loadReclamations(): void {
+    if (!this.isClient) return;
 
-  const clientId = this.authService.session()?.userId;
-  if (!clientId) return; // ✅ sécurité
+    const clientId = this.authService.session()?.userId;
+    if (!clientId) return;
 
-  this.isLoadingReclamations = true;
-  this.reclamationError = '';
+    this.isLoadingReclamations = true;
+    this.reclamationError = '';
 
-  this.reclamationService
-    .getAllByClient(clientId, this.reclamationPage, this.reclamationPageSize) // ✅
-    .subscribe({
-      next: (data: ReclamationPageResponse) => {
-        this.reclamations = data.content;
-        this.reclamationTotalElements = data.totalElements;
-        this.reclamationTotalPages = data.totalPages;
-        this.isLoadingReclamations = false;
-      },
-      error: () => {
-        this.reclamationError = 'Unable to load reclamations.';
-        this.isLoadingReclamations = false;
-      }
-    });
-}
+    this.reclamationService
+      .getAllByClient(clientId, this.reclamationPage, this.reclamationPageSize)
+      .subscribe({
+        next: (data: ReclamationPageResponse) => {
+          this.reclamations = data.content;
+          this.reclamationTotalElements = data.totalElements;
+          this.reclamationTotalPages = data.totalPages;
+          this.isLoadingReclamations = false;
+        },
+        error: () => {
+          this.reclamationError = 'Unable to load reclamations.';
+          this.isLoadingReclamations = false;
+        }
+      });
+  }
+
   goToReclamationPage(page: number): void {
     this.reclamationPage = page;
     this.loadReclamations();
@@ -405,8 +465,24 @@ export class ProfileComponent implements OnInit, OnDestroy {
     this.isLoadingVendorReclamations = true;
     this.vendorReclamationError = '';
 
+    const filters: VendorReclamationFilters = {
+      search:   this.vendorSearchInput,
+      status:   this.vendorFilterStatus,
+      type:     this.vendorFilterType,
+      priority: this.vendorFilterPriority,
+      fromDate: this.vendorFilterFromDate,
+      toDate:   this.vendorFilterToDate,
+    };
+
     this.reclamationService
-      .getByVendorOffers(vendorId, this.vendorReclamationPage, this.vendorReclamationPageSize)
+      .searchByVendor(
+        vendorId,
+        filters,
+        this.vendorReclamationPage,
+        this.vendorReclamationPageSize,
+        this.vendorSortBy,
+        this.vendorSortDir
+      )
       .subscribe({
         next: (data: ReclamationPageResponse) => {
           this.vendorReclamations = data.content;
@@ -428,6 +504,82 @@ export class ProfileComponent implements OnInit, OnDestroy {
 
   get vendorReclamationPages(): number[] {
     return Array.from({ length: this.vendorReclamationTotalPages }, (_, i) => i);
+  }
+
+  // ── ✅ Filtres vendor ──
+  toggleVendorFilters(): void {
+    this.showVendorFilters = !this.showVendorFilters;
+
+    if (this.showVendorFilters) {
+      setTimeout(() => this.initVendorDatePicker(), 0);
+    } else if (this.vendorDatePickerInstance) {
+      this.vendorDatePickerInstance.destroy();
+      this.vendorDatePickerInstance = null;
+    }
+  }
+
+  private initVendorDatePicker(): void {
+    if (!this.vendorDateRangeInput || this.vendorDatePickerInstance) return;
+
+    this.vendorDatePickerInstance = flatpickr(this.vendorDateRangeInput.nativeElement, {
+      mode: 'range',
+      dateFormat: 'Y-m-d',
+      altInput: true,
+      altFormat: 'd M Y',
+      onChange: (selectedDates: Date[]) => {
+        if (selectedDates.length === 2) {
+          this.vendorFilterFromDate = this.toIsoDate(selectedDates[0], '00:00:00');
+          this.vendorFilterToDate = this.toIsoDate(selectedDates[1], '23:59:59');
+          this.vendorReclamationPage = 0;
+          this.loadVendorReclamations();
+        }
+      },
+    });
+  }
+
+  private toIsoDate(date: Date, time: string): string {
+    const yyyy = date.getFullYear();
+    const mm = String(date.getMonth() + 1).padStart(2, '0');
+    const dd = String(date.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}T${time}`;
+  }
+
+  onVendorSearchChange(value: string): void {
+    this.vendorSearchInput = value;
+    this.vendorSearchSubject.next(value);
+  }
+
+  onVendorFilterChange(): void {
+    this.vendorReclamationPage = 0;
+    this.loadVendorReclamations();
+  }
+
+  resetVendorFilters(): void {
+    this.vendorSearchInput = '';
+    this.vendorFilterStatus = '';
+    this.vendorFilterType = '';
+    this.vendorFilterPriority = '';
+    this.vendorFilterFromDate = '';
+    this.vendorFilterToDate = '';
+    this.vendorSortBy = 'createdAt';
+    this.vendorSortDir = 'desc';
+
+    if (this.vendorDatePickerInstance) {
+      this.vendorDatePickerInstance.clear();
+    }
+
+    this.vendorReclamationPage = 0;
+    this.loadVendorReclamations();
+  }
+
+  clearVendorDateRange(): void {
+    this.vendorFilterFromDate = '';
+    this.vendorFilterToDate = '';
+    if (this.vendorDatePickerInstance) {
+      this.vendorDatePickerInstance.clear();
+    }
+    this.vendorReclamationPage = 0;
+    this.loadVendorReclamations();
   }
 
   // ════════════════════════════════════════

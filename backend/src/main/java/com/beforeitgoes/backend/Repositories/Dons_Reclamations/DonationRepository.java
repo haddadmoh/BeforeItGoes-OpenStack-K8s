@@ -2,6 +2,8 @@ package com.beforeitgoes.backend.Repositories.Dons_Reclamations;
 
 import com.beforeitgoes.backend.Entities.Dons_Reclamations.Donation;
 import com.beforeitgoes.backend.Entities.Dons_Reclamations.DonationStatus;
+import com.fasterxml.jackson.annotation.JsonFormat;
+import jakarta.persistence.Column;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -10,6 +12,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Repository
@@ -57,4 +60,16 @@ public interface DonationRepository
             "GROUP BY a.id, a.name, a.domain " +
             "ORDER BY COUNT(d) DESC")
     List<Object[]> topAssociations();
+
+    // ✅ Donations EN_ATTENTE créées avant X, rappel pas encore envoyé
+    List<Donation> findByStatusAndCreatedAtBeforeAndReminderSentAtIsNull(
+            DonationStatus status,
+            LocalDateTime before
+    );
+
+    // ✅ Donations EN_ATTENTE créées avant X, alerte admin pas encore envoyée
+    List<Donation> findByStatusAndCreatedAtBeforeAndAlertSentAtIsNull(
+            DonationStatus status,
+            LocalDateTime before
+    );
 }

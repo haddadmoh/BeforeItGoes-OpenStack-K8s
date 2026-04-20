@@ -25,10 +25,6 @@ public class Donation {
     @Column(nullable = false)
     private Integer quantity;
 
-    /**
-     * Unité de mesure de la quantité.
-     * Indispensable pour le calcul d'impact (CO2, repas équivalents).
-     */
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     @Builder.Default
@@ -38,23 +34,13 @@ public class Donation {
     @Column(nullable = false, length = 20)
     private DonationStatus status;
 
-    /**
-     * Date prévue pour la collecte par l'association.
-     * Renseigné par le vendor à la création.
-     */
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     @Column(name = "pickup_date")
     private LocalDateTime pickupDate;
 
-    /**
-     * Notes libres du vendor (ex: "Conserver au frais", "Pain de la veille").
-     */
     @Column(length = 1000)
     private String notes;
 
-    /**
-     * Raison d'annulation (obligatoire si status = ANNULEE).
-     */
     @Column(name = "cancellation_reason", length = 500)
     private String cancellationReason;
 
@@ -67,14 +53,25 @@ public class Donation {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
-    /**
-     * Date effective de livraison.
-     * Set automatiquement quand status passe à LIVREE.
-     * Utilisé pour les stats d'impact réel.
-     */
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     @Column(name = "delivered_at")
     private LocalDateTime deliveredAt;
+
+    /**
+     * ✅ Date d'envoi du rappel de collecte à l'association (après 6h).
+     * Null = rappel pas encore envoyé. Empêche l'envoi en double.
+     */
+    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
+    @Column(name = "reminder_sent_at")
+    private LocalDateTime reminderSentAt;
+
+    /**
+     * ✅ Date d'envoi de l'alerte admin (après 24h).
+     * Null = alerte pas encore envoyée. Empêche l'envoi en double.
+     */
+    @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
+    @Column(name = "alert_sent_at")
+    private LocalDateTime alertSentAt;
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "vendor_id", nullable = false)
@@ -103,10 +100,6 @@ public class Donation {
         }
     }
 
-    /**
-     * Hook appelé avant chaque update pour synchroniser deliveredAt.
-     * Si le status passe à LIVREE et deliveredAt n'est pas encore set → on le set.
-     */
     @PreUpdate
     public void preUpdate() {
         if (this.status == DonationStatus.LIVREE && this.deliveredAt == null) {

@@ -5,7 +5,13 @@ import com.beforeitgoes.backend.Entities.Dons_Reclamations.Reclamation;
 import com.beforeitgoes.backend.Services.Dons_Reclamations.ReclamationService;
 import com.beforeitgoes.backend.dto.dtoReclamations.ResponseSuggestionDto;
 import com.beforeitgoes.backend.Services.Dons_Reclamations.ReclamationResponseAIService;
-
+import com.beforeitgoes.backend.Entities.Dons_Reclamations.ReclamationType;
+import com.beforeitgoes.backend.Entities.Dons_Reclamations.ReclamationPriority;
+import org.springframework.data.domain.Page;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -120,6 +126,33 @@ public class ReclamationController {
     @PostMapping("/{id}/suggest-response")
     public ResponseEntity<ResponseSuggestionDto> suggestResponse(@PathVariable Long id) {
         return ResponseEntity.ok(responseAIService.suggestResponse(id));
+    }
+
+    // ✅ NEW : recherche avancée pour un vendor (réclamations sur ses offres)
+    @GetMapping("/vendor/{vendorId}/search")
+    public ResponseEntity<Page<Reclamation>> searchByVendor(
+            @PathVariable Long vendorId,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) ReclamationStatus status,
+            @RequestParam(required = false) ReclamationType type,
+            @RequestParam(required = false) ReclamationPriority priority,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fromDate,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime toDate,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size,
+            @RequestParam(defaultValue = "createdAt") String sortBy,
+            @RequestParam(defaultValue = "desc") String sortDir
+    ) {
+        var direction = "asc".equalsIgnoreCase(sortDir)
+                ? Sort.Direction.ASC
+                : Sort.Direction.DESC;
+        var pageable = PageRequest.of(page, size, Sort.by(direction, sortBy));
+
+        return ResponseEntity.ok(service.searchByVendor(
+                vendorId, search, status, type, priority, fromDate, toDate, pageable
+        ));
     }
 }
 

@@ -1,4 +1,5 @@
 package com.beforeitgoes.backend.Repositories.Dons_Reclamations;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor; // ✅ NEW
 
 import com.beforeitgoes.backend.Entities.Dons_Reclamations.Reclamation;
 import com.beforeitgoes.backend.Entities.Dons_Reclamations.ReclamationStatus;
@@ -10,10 +11,12 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface ReclamationRepository extends JpaRepository<Reclamation, Long> {
-
+public interface ReclamationRepository
+        extends JpaRepository<Reclamation, Long>,
+        JpaSpecificationExecutor<Reclamation> { // ✅ NEW
     // ✅ Existant
     Page<Reclamation> findByClient_Id(Long clientId, Pageable pageable);
+
 
     // ✅ Existant
     @Query("""

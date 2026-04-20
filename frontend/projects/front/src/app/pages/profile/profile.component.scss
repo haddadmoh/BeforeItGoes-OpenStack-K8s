@@ -957,3 +957,442 @@
   border-color: #b3c6f5;
   color: #1a3a8f;
 }
+// ════════════════════════════════════════
+// ── Vendor: Reclamations on my offers
+//    (alignement sur le template LTN)
+// ════════════════════════════════════════
+
+// 🎨 Vert lime du template
+$ltn-primary:       #9bc722;
+$ltn-primary-hover: #88b01e;
+$ltn-primary-light: #f4f9e6;
+$ltn-primary-pale:  #fafce8;
+$ltn-dark:          #071c1f;
+$ltn-body:          #5c727d;
+$ltn-border:        #e5eaec;
+
+// ── Header vendor ──
+.recl-card__head {
+  background: linear-gradient(135deg, $ltn-primary-pale 0%, $ltn-primary-light 100%);
+  border-bottom: 1px solid lighten($ltn-primary, 30%);
+}
+
+.recl-card__icon {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(155, 199, 34, 0.22);
+  color: $ltn-primary;
+}
+
+.recl-card__title {
+  color: $ltn-dark;
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+
+.recl-card__subtitle {
+  color: $ltn-body;
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
+// ── Badge "Read only" ──
+.recl-readonly-badge {
+  align-items: center;
+  background: #fff;
+  border: 1.5px solid lighten($ltn-primary, 25%);
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(155, 199, 34, 0.15);
+  color: darken($ltn-primary, 12%);
+  display: inline-flex;
+  font-size: 0.74rem;
+  font-weight: 700;
+  gap: 6px;
+  letter-spacing: 0.3px;
+  padding: 7px 14px;
+  text-transform: uppercase;
+  transition: all 0.2s ease;
+
+  svg {
+    flex-shrink: 0;
+    stroke-width: 2.2;
+  }
+
+  &:hover {
+    background: $ltn-primary-light;
+    border-color: $ltn-primary;
+    transform: translateY(-1px);
+  }
+}
+// ════════════════════════════════════════
+// ── Vendor Reclamations — List Items
+//    (alignement sur le template LTN)
+// ════════════════════════════════════════
+
+// ── Item hover + bordure vert lime ──
+.recl-item {
+  border: 1px solid $ltn-border;
+  border-radius: 14px;
+  transition: box-shadow 0.2s ease, transform 0.15s ease, border-color 0.2s;
+
+  &:hover {
+    border-color: lighten($ltn-primary, 15%);
+    box-shadow: 0 10px 28px rgba(7, 28, 31, 0.08);
+    transform: translateY(-1px);
+  }
+}
+
+// ── Barre latérale colorée selon statut ──
+.recl-item__bar {
+  &.status-resolved { background: $ltn-primary; } // ✅ vert lime au lieu de vert foncé
+}
+
+// ── Subject ──
+.recl-item__subject {
+  color: $ltn-dark;
+  font-size: 0.98rem;
+  font-weight: 800;
+  letter-spacing: -0.2px;
+}
+
+// ── Description ──
+.recl-item__desc {
+  color: $ltn-body;
+  font-size: 0.86rem;
+  line-height: 1.6;
+}
+
+// ── Badge statut RESOLVED en vert lime ──
+.recl-item__badge {
+  &.status-resolved {
+    background: $ltn-primary-light;
+    color: darken($ltn-primary, 15%);
+  }
+}
+
+// ── Chips meta (Fraude, Legumes, 14 Apr 2026) ──
+.recl-item__meta-chip {
+  background: #fff;
+  border: 1px solid $ltn-border;
+  border-radius: 999px;
+  color: $ltn-body;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 4px 12px;
+  transition: all 0.15s ease;
+
+  &:hover {
+    background: $ltn-primary-pale;
+    border-color: lighten($ltn-primary, 20%);
+    color: darken($ltn-primary, 12%);
+  }
+}
+
+// ── Chip "client" (avec l'icône utilisateur) ──
+.recl-item__meta-chip--client {
+  align-items: center;
+  background: $ltn-primary-light;
+  border: 1px solid lighten($ltn-primary, 25%);
+  color: darken($ltn-primary, 15%);
+  display: inline-flex;
+  font-weight: 700;
+  gap: 5px;
+
+  &:hover {
+    background: lighten($ltn-primary, 35%);
+    border-color: $ltn-primary;
+  }
+}
+
+// ── Réponse admin : liseré vert lime + fond assorti ──
+.recl-item__response {
+  background: linear-gradient(135deg, $ltn-primary-pale 0%, $ltn-primary-light 100%);
+  border-left: 4px solid $ltn-primary;
+  border-radius: 0 12px 12px 0;
+  color: $ltn-dark;
+  font-size: 0.87rem;
+  font-style: italic;
+  line-height: 1.65;
+  margin-top: 10px;
+  padding: 14px 18px;
+  position: relative;
+
+  // Le "Admin:" en gras plus visible
+  strong, b {
+    color: darken($ltn-primary, 15%);
+    font-style: normal;
+    font-weight: 800;
+  }
+}
+
+// ── Priority badge HAUTE (si utilisé) ──
+.recl-item__priority-badge {
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  padding: 3px 10px;
+  text-transform: uppercase;
+}
+
+// ── Group de badges (status + priority empilés) ──
+.recl-item__badges-group {
+  align-items: flex-end;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+// ════════════════════════════════════════
+// ── Vendor Reclamation Filters (LTN)
+// ════════════════════════════════════════
+
+.recl-filters {
+  background: #fff;
+  border-bottom: 1px solid $ltn-border;
+}
+
+.recl-filters__bar {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  padding: 16px 28px;
+}
+
+.recl-filters__search {
+  align-items: center;
+  background: #fff;
+  border: 1px solid $ltn-border;
+  border-radius: 10px;
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  height: 42px;
+  overflow: hidden;
+  padding: 0 14px;
+  transition: all 0.2s;
+
+  &:focus-within {
+    border-color: $ltn-primary;
+    box-shadow: 0 0 0 3px rgba(155, 199, 34, 0.15);
+  }
+
+  svg { color: $ltn-body; flex-shrink: 0; }
+}
+
+.recl-filters__search-input {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: $ltn-dark !important;
+  flex: 1;
+  font-size: 0.88rem;
+  height: 100% !important;
+  margin: 0 !important;
+  min-height: 0 !important;
+  outline: none !important;
+  padding: 0 !important;
+
+  &::placeholder { color: #8a9ca5; }
+
+  &:focus, &:hover {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+}
+
+.recl-filters__toggle {
+  align-items: center;
+  background: #fff;
+  border: 1.5px solid $ltn-border;
+  border-radius: 10px;
+  color: $ltn-dark;
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 0.82rem;
+  font-weight: 700;
+  gap: 7px;
+  padding: 10px 16px;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: $ltn-primary-light;
+    border-color: $ltn-primary;
+    color: darken($ltn-primary, 10%);
+  }
+
+  &.is-active {
+    background: $ltn-primary;
+    border-color: $ltn-primary;
+    color: #fff;
+  }
+}
+
+.recl-filters__badge {
+  align-items: center;
+  background: #fff;
+  border-radius: 50%;
+  color: $ltn-primary;
+  display: inline-flex;
+  font-size: 0.68rem;
+  font-weight: 800;
+  height: 18px;
+  justify-content: center;
+  min-width: 18px;
+  padding: 0 5px;
+}
+
+.recl-filters__reset {
+  background: #fff;
+  border: 1.5px solid #ff5733;
+  border-radius: 10px;
+  color: #ff5733;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 10px 16px;
+  transition: all 0.2s;
+
+  &:hover { background: #ff5733; color: #fff; }
+}
+
+.recl-filters__panel {
+  animation: reclSlideDown 0.25s ease;
+  background: #fafafa;
+  border-top: 1px solid $ltn-border;
+  display: grid;
+  gap: 16px;
+  padding: 20px 28px;
+}
+
+@keyframes reclSlideDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.recl-filters__row {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: 1fr 1fr;
+
+  @media (max-width: 575.98px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.recl-filters__field {
+  display: grid;
+  gap: 6px;
+}
+
+.recl-filters__label {
+  color: $ltn-dark;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.recl-filters__select {
+  appearance: none;
+  background: #fff
+    url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23071c1f' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E")
+    no-repeat right 14px center;
+  border: 1px solid $ltn-border;
+  border-radius: 10px;
+  color: $ltn-dark;
+  cursor: pointer;
+  font-size: 0.88rem;
+  height: 42px;
+  padding: 0 40px 0 14px;
+  transition: all 0.2s;
+
+  &:focus {
+    border-color: $ltn-primary;
+    box-shadow: 0 0 0 3px rgba(155, 199, 34, 0.15);
+    outline: none;
+  }
+}
+
+// ── Date range ──
+.recl-filters__daterange {
+  align-items: center;
+  background: #fff;
+  border: 1px solid $ltn-border;
+  border-radius: 10px;
+  display: flex;
+  gap: 10px;
+  height: 42px;
+  overflow: hidden;
+  padding: 0 14px;
+  transition: all 0.2s;
+
+  &:focus-within, &:hover {
+    border-color: $ltn-primary;
+    box-shadow: 0 0 0 3px rgba(155, 199, 34, 0.15);
+  }
+}
+
+.recl-filters__daterange-icon { color: $ltn-body; flex-shrink: 0; }
+
+.recl-filters__daterange-input {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: $ltn-dark !important;
+  cursor: pointer;
+  flex: 1;
+  font-size: 0.88rem;
+  height: 100% !important;
+  margin: 0 !important;
+  min-height: 0 !important;
+  outline: none !important;
+  padding: 0 !important;
+
+  &::placeholder { color: #8a9ca5; }
+
+  &:focus, &:hover {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+}
+
+.recl-filters__daterange-clear {
+  align-items: center;
+  background: #f5f5f5;
+  border: 1.5px solid $ltn-border;
+  border-radius: 50%;
+  color: $ltn-body;
+  cursor: pointer;
+  display: flex;
+  flex-shrink: 0;
+  font-size: 1.05rem;
+  height: 22px;
+  justify-content: center;
+  line-height: 1;
+  padding: 0;
+  transition: all 0.15s;
+  width: 22px;
+
+  &:hover {
+    background: #ff5733;
+    border-color: #ff5733;
+    color: #fff;
+  }
+}
+// ── Bouton "+New" vert lime ──
+.recl-card__new-btn {
+  background: $ltn-primary;
+  border: none;
+  border-radius: 8px;
+  color: #fff;
+  font-weight: 700;
+  transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s;
+
+  &:hover {
+    background: $ltn-primary-hover;
+    box-shadow: 0 6px 16px rgba(155, 199, 34, 0.35);
+    transform: translateY(-1px);
+  }
+}

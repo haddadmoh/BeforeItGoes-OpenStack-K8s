@@ -19,6 +19,14 @@ export interface ReclamationPageResponse {
   number: number;
   size: number;
 }
+export interface VendorReclamationFilters {
+  search?: string;
+  status?: string;
+  type?: string;
+  priority?: string;
+  fromDate?: string;
+  toDate?: string;
+}
 
 @Injectable({ providedIn: 'root' })
 export class ReclamationService {
@@ -100,6 +108,35 @@ getAllByClient(clientId: number, page = 0, size = 5): Observable<ReclamationPage
     .set('priority', priority);
   return this.http.get<PredictionDto>(
     `${environment.apiBaseUrl}/api/reclamations/predict`,
+    { params }
+  );
+  
+}
+
+// ✅ Recherche avancée des réclamations sur les offres du vendor
+searchByVendor(
+  vendorId: number,
+  filters: VendorReclamationFilters = {},
+  page = 0,
+  size = 5,
+  sortBy = 'createdAt',
+  sortDir: 'asc' | 'desc' = 'desc'
+): Observable<ReclamationPageResponse> {
+  let params = new HttpParams()
+    .set('page', String(page))
+    .set('size', String(size))
+    .set('sortBy', sortBy)
+    .set('sortDir', sortDir);
+
+  if (filters.search?.trim())   params = params.set('search', filters.search.trim());
+  if (filters.status)           params = params.set('status', filters.status);
+  if (filters.type)             params = params.set('type', filters.type);
+  if (filters.priority)         params = params.set('priority', filters.priority);
+  if (filters.fromDate)         params = params.set('fromDate', filters.fromDate);
+  if (filters.toDate)           params = params.set('toDate', filters.toDate);
+
+  return this.http.get<ReclamationPageResponse>(
+    `${this.reclamationUrl}/vendor/${vendorId}/search`,
     { params }
   );
 }

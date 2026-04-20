@@ -228,7 +228,6 @@
                   </p>
                 </div>
               </div>
-              <!-- ✅ Badge lecture seule -->
               <span class="recl-readonly-badge">
                 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"
                   viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -237,6 +236,142 @@
                 </svg>
                 Read only
               </span>
+            </div>
+
+            <!-- ✅ Filtres avancés vendor -->
+            <div class="recl-filters">
+              <div class="recl-filters__bar">
+                <div class="recl-filters__search">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18"
+                       viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                       stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                  <input
+                    type="text"
+                    class="recl-filters__search-input"
+                    placeholder="Search by subject, description or offer..."
+                    [ngModel]="vendorSearchInput"
+                    (ngModelChange)="onVendorSearchChange($event)"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  class="recl-filters__toggle"
+                  [class.is-active]="showVendorFilters"
+                  (click)="toggleVendorFilters()">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                       stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+                  </svg>
+                  Filters
+                  <span *ngIf="vendorActiveFiltersCount > 0" class="recl-filters__badge">
+                    {{ vendorActiveFiltersCount }}
+                  </span>
+                </button>
+
+                <button
+                  *ngIf="vendorActiveFiltersCount > 0"
+                  type="button"
+                  class="recl-filters__reset"
+                  (click)="resetVendorFilters()">
+                  Reset
+                </button>
+              </div>
+
+              <div *ngIf="showVendorFilters" class="recl-filters__panel">
+                <div class="recl-filters__row">
+                  <div class="recl-filters__field">
+                    <label class="recl-filters__label">Status</label>
+                    <select class="recl-filters__select"
+                            [(ngModel)]="vendorFilterStatus"
+                            (ngModelChange)="onVendorFilterChange()">
+                      <option value="">All statuses</option>
+                      <option value="OUVERTE">Open</option>
+                      <option value="EN_COURS">In progress</option>
+                      <option value="RESOLUE">Resolved</option>
+                      <option value="REJETEE">Rejected</option>
+                    </select>
+                  </div>
+
+                  <div class="recl-filters__field">
+                    <label class="recl-filters__label">Type</label>
+                    <select class="recl-filters__select"
+                            [(ngModel)]="vendorFilterType"
+                            (ngModelChange)="onVendorFilterChange()">
+                      <option value="">All types</option>
+                      <option value="PANIER_NON_CONFORME">Non-conforming basket</option>
+                      <option value="COMMERCE_ABSENT">Absent commerce</option>
+                      <option value="FRAUDE">Fraud</option>
+                      <option value="AUTRE">Other</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="recl-filters__row">
+                  <div class="recl-filters__field">
+                    <label class="recl-filters__label">Priority</label>
+                    <select class="recl-filters__select"
+                            [(ngModel)]="vendorFilterPriority"
+                            (ngModelChange)="onVendorFilterChange()">
+                      <option value="">All priorities</option>
+                      <option value="HAUTE">High</option>
+                      <option value="MOYENNE">Medium</option>
+                      <option value="BASSE">Low</option>
+                    </select>
+                  </div>
+
+                  <div class="recl-filters__field">
+                    <label class="recl-filters__label">Date range</label>
+                    <div class="recl-filters__daterange">
+                      <svg class="recl-filters__daterange-icon" width="16" height="16"
+                           viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                           stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                        <line x1="16" y1="2" x2="16" y2="6"/>
+                        <line x1="8" y1="2" x2="8" y2="6"/>
+                        <line x1="3" y1="10" x2="21" y2="10"/>
+                      </svg>
+                      <input
+                        #vendorDateRangeInput
+                        type="text"
+                        class="recl-filters__daterange-input"
+                        placeholder="Select date range..."
+                        readonly
+                      />
+                      <button *ngIf="vendorFilterFromDate || vendorFilterToDate"
+                              type="button"
+                              class="recl-filters__daterange-clear"
+                              (click)="clearVendorDateRange()">×</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="recl-filters__row">
+                  <div class="recl-filters__field">
+                    <label class="recl-filters__label">Sort by</label>
+                    <select class="recl-filters__select"
+                            [(ngModel)]="vendorSortBy"
+                            (ngModelChange)="onVendorFilterChange()">
+                      <option value="createdAt">Date created</option>
+                      <option value="priority">Priority</option>
+                      <option value="status">Status</option>
+                    </select>
+                  </div>
+
+                  <div class="recl-filters__field">
+                    <label class="recl-filters__label">Direction</label>
+                    <select class="recl-filters__select"
+                            [(ngModel)]="vendorSortDir"
+                            (ngModelChange)="onVendorFilterChange()">
+                      <option value="desc">Newest first</option>
+                      <option value="asc">Oldest first</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <!-- LOADING -->
@@ -285,7 +420,6 @@
                     <span class="recl-item__meta-chip">
                       {{ r.createdAt | date:'dd MMM yyyy' }}
                     </span>
-                    <!-- ✅ Client anonyme ou non -->
                     <span class="recl-item__meta-chip recl-item__meta-chip--client">
                       <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11"
                         viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -296,7 +430,6 @@
                     </span>
                   </div>
 
-                  <!-- Admin response -->
                   <div *ngIf="r.adminResponse" class="recl-item__response">
                     <strong>Admin:</strong> {{ r.adminResponse }}
                   </div>

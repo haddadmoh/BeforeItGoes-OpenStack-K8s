@@ -75,40 +75,36 @@ public class SecurityConfig {
                 )
                 .authenticationProvider(authenticationProvider())
                 .authorizeHttpRequests(auth -> auth
+                        // ── Public : Auth + OAuth ──
                         .requestMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/signin").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/auth/confirm-email", "/api/auth/recaptcha-config", "/api/auth/external/**", "/oauth2/**", "/login/oauth2/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/auth/confirm-email", "/api/auth/recaptcha-config", "/api/auth/external/**").permitAll()
+                        .requestMatchers("/oauth2/**", "/login/oauth2/**").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/donations/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/donations/**").permitAll()
-                        .requestMatchers(HttpMethod.PUT, "/api/donations/**").permitAll()
-                        .requestMatchers(HttpMethod.DELETE, "/api/donations/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/reclamations/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/reclamations/**").permitAll()
-                        .requestMatchers(HttpMethod.PUT, "/api/reclamations/**").permitAll()
-                        .requestMatchers(HttpMethod.DELETE, "/api/reclamations/**").permitAll()
-                        .requestMatchers("/api/reclamations/**").permitAll()
-                        .requestMatchers("/error").permitAll()
-                        .requestMatchers("/ws/**").permitAll()
-                        .requestMatchers("/ws").permitAll()//
-                        .requestMatchers("/ws/info/**").permitAll()//
-                        .requestMatchers("/api/donations/stats").permitAll()
-                        .requestMatchers("/api/donations/*/export-pdf").permitAll() // ✅ * au lieu de **
-                        .requestMatchers("/api/banned-words/**").permitAll()
-                        .requestMatchers("/api/reclamations/vendor/**").permitAll()
+
+                        // ── Public : Swagger + WebSocket + Error ──
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                        .requestMatchers("/api/reclamations/classify").permitAll()
-                        .requestMatchers("/api/reclamations/predict").permitAll()
+                        .requestMatchers("/ws/**", "/ws", "/ws/info/**").permitAll()
+                        .requestMatchers("/error").permitAll()
+
+                        // ── API Donations (toutes les méthodes) ──
+                        .requestMatchers("/api/donations/**").permitAll()
+
+                        // ── API Reclamations (toutes les méthodes) ──
+                        .requestMatchers("/api/reclamations/**").permitAll()
+
+                        // ── API Associations ──
                         .requestMatchers("/api/associations/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/reclamations/*/suggest-response").hasAnyRole("ADMIN")
 
+                        // ── API Banned Words ──
+                        .requestMatchers("/api/banned-words/**").permitAll()
 
-                        // 👈 ajoute cette ligne
-
-                        // ce sont juste pour le test
-
-
+                        // ── Admin ──
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
+
+                        // ── Profil utilisateur ──
                         .requestMatchers("/api/users/me/**").authenticated()
+
+                        // ── Tout le reste ──
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

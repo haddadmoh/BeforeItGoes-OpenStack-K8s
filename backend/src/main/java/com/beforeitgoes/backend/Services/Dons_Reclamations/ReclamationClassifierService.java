@@ -54,7 +54,7 @@ public class ReclamationClassifierService {
                     .build();
 
             Map<String, Object> body = Map.of(
-                    "model", "moonshotai/kimi-k2-instruct-0905",
+                    "model", "openai/gpt-oss-120b",
                     "temperature", 0.1,
                     "max_tokens", 256,
                     "messages", List.of(
