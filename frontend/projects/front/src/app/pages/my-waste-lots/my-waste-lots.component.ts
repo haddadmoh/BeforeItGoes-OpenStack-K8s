@@ -14,6 +14,8 @@ import { WasteLot } from '../../core/models/waste-lot.model';
 })
 export class MyWasteLotsComponent implements OnInit {
   wasteLots: WasteLot[] = [];
+  filteredWasteLots: WasteLot[] = [];
+
   loading = false;
   errorMessage = '';
 
@@ -37,6 +39,24 @@ export class MyWasteLotsComponent implements OnInit {
   currentPage = 1;
   itemsPerPage = 6;
 
+  searchTerm = '';
+  selectedStatus = '';
+  selectedType = '';
+
+  statuses: string[] = [
+    'DECLARED',
+    'COLLECTION_PLANNED',
+    'COLLECTED',
+    'SORTED',
+    'ESTIMATED',
+    'PROCESSING',
+    'RECYCLED',
+    'DELIVERED',
+    'CANCELLED',
+  ];
+
+  wasteTypes: string[] = [];
+
   constructor(private recyclageService: RecyclageService) {}
 
   ngOnInit(): void {
@@ -50,6 +70,8 @@ export class MyWasteLotsComponent implements OnInit {
     this.recyclageService.getMyWasteLots().subscribe({
       next: (data) => {
         this.wasteLots = data ?? [];
+        this.filteredWasteLots = [...this.wasteLots];
+        this.wasteTypes = [...new Set(this.wasteLots.map((w) => w.wasteType).filter(Boolean))] as string[];
         this.currentPage = 1;
         this.loading = false;
       },
@@ -64,13 +86,44 @@ export class MyWasteLotsComponent implements OnInit {
     });
   }
 
+  applyFilters(): void {
+    const term = this.searchTerm.toLowerCase().trim();
+
+    this.filteredWasteLots = this.wasteLots.filter((waste: any) => {
+      const matchesSearch =
+        !term ||
+        waste?.wasteType?.toLowerCase().includes(term) ||
+        waste?.description?.toLowerCase().includes(term) ||
+        waste?.recyclePartner?.fullName?.toLowerCase().includes(term) ||
+        waste?.recyclePartner?.email?.toLowerCase().includes(term);
+
+      const matchesStatus =
+        !this.selectedStatus || waste.status === this.selectedStatus;
+
+      const matchesType =
+        !this.selectedType || waste.wasteType === this.selectedType;
+
+      return matchesSearch && matchesStatus && matchesType;
+    });
+
+    this.currentPage = 1;
+  }
+
+  resetFilters(): void {
+    this.searchTerm = '';
+    this.selectedStatus = '';
+    this.selectedType = '';
+    this.filteredWasteLots = [...this.wasteLots];
+    this.currentPage = 1;
+  }
+
   get paginatedWasteLots(): WasteLot[] {
     const start = (this.currentPage - 1) * this.itemsPerPage;
-    return this.wasteLots.slice(start, start + this.itemsPerPage);
+    return this.filteredWasteLots.slice(start, start + this.itemsPerPage);
   }
 
   get totalPages(): number {
-    return Math.max(1, Math.ceil(this.wasteLots.length / this.itemsPerPage));
+    return Math.max(1, Math.ceil(this.filteredWasteLots.length / this.itemsPerPage));
   }
 
   get pages(): number[] {
@@ -105,7 +158,7 @@ export class MyWasteLotsComponent implements OnInit {
       wasteType: waste.wasteType || 'ORGANIC_FOOD',
       quantity: Number(waste.quantity || 0),
       description: waste.description || '',
-      rejectionReason: waste.rejectionReason || '',
+      rejectionReason: (waste as any).rejectionReason || '',
     };
     this.showEditModal = true;
   }

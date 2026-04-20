@@ -27,9 +27,37 @@
       <a routerLink="/recyclage/declarer" class="primary-btn">Déclarer mon premier déchet</a>
     </div>
 
-    <div *ngIf="!loading && !errorMessage && wasteLots.length > 0">
-      <div class="waste-grid">
-        <div class="waste-card" *ngFor="let waste of paginatedWasteLots">
+<div *ngIf="!loading && !errorMessage && wasteLots.length > 0">
+
+  <div class="filters-container">
+    <div class="search-box">
+      <input
+        type="text"
+        placeholder="Rechercher par type, description, partenaire..."
+        [(ngModel)]="searchTerm"
+        (input)="applyFilters()"
+      />
+    </div>
+
+    <div class="filters">
+      <select [(ngModel)]="selectedStatus" (change)="applyFilters()">
+        <option value="">Tous les statuts</option>
+        <option *ngFor="let status of statuses" [value]="status">
+          {{ getStatusLabel(status) }}
+        </option>
+      </select>
+
+      <select [(ngModel)]="selectedType" (change)="applyFilters()">
+        <option value="">Tous les types</option>
+        <option *ngFor="let type of wasteTypes" [value]="type">
+          {{ type }}
+        </option>
+      </select>
+    </div>
+  </div>
+
+  <div class="waste-grid">
+    <div class="waste-card" *ngFor="let waste of paginatedWasteLots">
           <div class="waste-top">
             <div>
               <span class="waste-id">Lot #{{ waste.id }}</span>
