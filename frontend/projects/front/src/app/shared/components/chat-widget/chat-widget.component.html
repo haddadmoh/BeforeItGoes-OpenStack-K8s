@@ -19,7 +19,7 @@
       <button type="button" class="chat-widget__clear" [disabled]="isSending" (click)="clearConversation()">Clear</button>
     </header>
 
-    <div #messagesContainer class="chat-widget__messages">
+    <div #messagesContainer class="chat-widget__messages" data-no-translate>
       <app-chat-message *ngFor="let message of messages" [message]="message" (actionTriggered)="handleActionTriggered()" />
 
       <app-chat-message
@@ -30,7 +30,7 @@
       />
     </div>
 
-    <div *ngIf="errorMessage" class="chat-widget__error">{{ errorMessage }}</div>
+    <div *ngIf="errorMessage" class="chat-widget__error" data-no-translate>{{ errorMessage }}</div>
 
     <div class="chat-widget__composer">
       <app-chat-input

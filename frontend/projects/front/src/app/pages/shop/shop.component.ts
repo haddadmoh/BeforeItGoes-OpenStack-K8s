@@ -1,9 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, ElementRef, OnInit, inject } from '@angular/core';
 
 import { PublicDirectoryUserDto } from '../../core/models/directory.model';
 import { VendorWeatherDto } from '../../core/models/weather.model';
 import { DirectoryService } from '../../core/services/directory.service';
+import { TranslationService } from '../../core/services/translation.service';
 import { WeatherService } from '../../core/services/weather.service';
 import { OpeningStatus, formatOpeningRange, getOpeningStatus } from '../../core/utils/opening-hours.util';
 
@@ -14,8 +15,10 @@ import { OpeningStatus, formatOpeningRange, getOpeningStatus } from '../../core/
   styleUrl: './shop.component.scss',
 })
 export class ShopComponent implements OnInit {
+  private readonly host = inject(ElementRef<HTMLElement>);
   private readonly directoryService = inject(DirectoryService);
   private readonly weatherService = inject(WeatherService);
+  private readonly translationService = inject(TranslationService);
 
   isLoading = true;
   errorMessage = '';
@@ -23,6 +26,8 @@ export class ShopComponent implements OnInit {
   vendorWeather = new Map<number, VendorWeatherDto>();
 
   ngOnInit(): void {
+    this.translatePage();
+
     this.directoryService.getVendors().subscribe({
       next: (vendors) => {
         this.vendors = vendors;
@@ -34,6 +39,10 @@ export class ShopComponent implements OnInit {
         this.isLoading = false;
       },
     });
+  }
+
+  private translatePage(): void {
+    globalThis.setTimeout(() => this.translationService.translatePage(this.host.nativeElement), 200);
   }
 
   displayValue(value: string | null | undefined, fallback: string): string {

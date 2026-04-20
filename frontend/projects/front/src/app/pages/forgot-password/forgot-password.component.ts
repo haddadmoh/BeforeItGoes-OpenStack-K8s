@@ -1,10 +1,11 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject } from '@angular/core';
+import { Component, ElementRef, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/services/auth.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 @Component({
   selector: 'app-forgot-password',
@@ -12,9 +13,11 @@ import { AuthService } from '../../core/services/auth.service';
   templateUrl: './forgot-password.component.html',
   styleUrl: './forgot-password.component.scss',
 })
-export class ForgotPasswordComponent {
+export class ForgotPasswordComponent implements OnInit {
+  private readonly host = inject(ElementRef<HTMLElement>);
   private readonly formBuilder = inject(FormBuilder);
   private readonly authService = inject(AuthService);
+  private readonly translationService = inject(TranslationService);
 
   infoMessage = '';
   errorMessage = '';
@@ -23,6 +26,10 @@ export class ForgotPasswordComponent {
   readonly forgotPasswordForm = this.formBuilder.group({
     email: ['', [Validators.required, Validators.email]],
   });
+
+  ngOnInit(): void {
+    this.translatePage();
+  }
 
   submit(): void {
     if (this.forgotPasswordForm.invalid) {
@@ -59,5 +66,9 @@ export class ForgotPasswordComponent {
     }
 
     return typeof error.error.message === 'string' && error.error.message.trim() ? error.error.message : fallback;
+  }
+
+  private translatePage(): void {
+    globalThis.setTimeout(() => this.translationService.translatePage(this.host.nativeElement), 200);
   }
 }

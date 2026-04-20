@@ -1,13 +1,13 @@
 <section class="profile-shell section-bg-1">
   <div class="container">
     <div class="section-title-area text-center mb-40">
-      <h2 class="section-title">My Profile</h2>
-      <p>Switch between reading, editing and password management without mixing multiple actions at once.</p>
+      <h2 class="section-title">{{ 'My Profile' | uiTranslate }}</h2>
+      <p>{{ 'Switch between reading, editing and password management without mixing multiple actions at once.' | uiTranslate }}</p>
     </div>
 
     <div *ngIf="successMessage" class="alert alert-success mb-20">{{ successMessage }}</div>
     <div *ngIf="errorMessage" class="alert alert-danger mb-20">{{ errorMessage }}</div>
-    <div *ngIf="isLoading" class="alert alert-info">Loading your profile...</div>
+    <div *ngIf="isLoading" class="alert alert-info">{{ 'Loading your profile...' | uiTranslate }}</div>
 
     <ng-container *ngIf="!isLoading && profile">
       <div *ngIf="showReadOnlyView" class="profile-layout">
@@ -24,22 +24,22 @@
           </div>
 
           <div class="profile-hero__content">
-            <span class="profile-pill">{{ profileTypeLabel }}</span>
-            <h3>{{ profile.fullName }}</h3>
-            <p>{{ roleDescription }}</p>
+            <span class="profile-pill">{{ profileTypeLabel | uiTranslate }}</span>
+            <h3 data-no-translate>{{ profile.fullName }}</h3>
+            <p>{{ roleDescription | uiTranslate }}</p>
 
             <div class="profile-hero__facts">
               <div class="profile-fact">
-                <span>Email</span>
-                <strong>{{ profile.email }}</strong>
+                <span>{{ 'Email' | uiTranslate }}</span>
+                <strong data-no-translate>{{ profile.email }}</strong>
               </div>
               <div class="profile-fact">
-                <span>{{ isClient ? 'Location' : 'Address' }}</span>
-                <strong>{{ displayValue(locationSummary, 'No address added yet') }}</strong>
+                <span>{{ (isClient ? 'Location' : 'Address') | uiTranslate }}</span>
+                <strong data-no-translate>{{ displayValue(locationSummary, 'No address added yet') }}</strong>
               </div>
               <div *ngIf="showBusinessProfileFields" class="profile-fact">
-                <span>{{ isVendor ? 'Store Hours' : 'Opening Hours' }}</span>
-                <strong>{{ displayValue(formattedSchedule, 'Not shared yet') }}</strong>
+                <span>{{ (isVendor ? 'Store Hours' : 'Opening Hours') | uiTranslate }}</span>
+                <strong data-no-translate>{{ displayValue(formattedSchedule, 'Not shared yet') }}</strong>
               </div>
             </div>
           </div>
@@ -47,49 +47,49 @@
 
         <article class="profile-actions-card">
           <div>
-            <h3>Profile Actions</h3>
-            <p>Choose one action. The page will focus only on that workflow until you save or cancel.</p>
+            <h3>{{ 'Profile Actions' | uiTranslate }}</h3>
+            <p>{{ 'Choose one action. The page will focus only on that workflow until you save or cancel.' | uiTranslate }}</p>
           </div>
 
           <div class="profile-actions">
-            <button class="theme-btn-1 btn btn-effect-1 profile-action" type="button" (click)="enterEditMode()">Edit Profile</button>
-            <button class="profile-action profile-action--avatar" type="button" (click)="goToAvatarSetup()">Setup Avatar</button>
-            <button class="profile-action profile-action--secondary" type="button" (click)="enterPasswordMode()">Change Password</button>
+            <button class="theme-btn-1 btn btn-effect-1 profile-action" type="button" (click)="enterEditMode()">{{ 'Edit Profile' | uiTranslate }}</button>
+            <button class="profile-action profile-action--avatar" type="button" (click)="goToAvatarSetup()">{{ 'Setup Avatar' | uiTranslate }}</button>
+            <button class="profile-action profile-action--secondary" type="button" (click)="enterPasswordMode()">{{ 'Change Password' | uiTranslate }}</button>
           </div>
         </article>
 
         <div class="profile-grid">
           <article class="profile-card">
-            <h3>{{ isVendor ? 'Store Overview' : isRecyclePartner ? 'Partner Overview' : 'Profile Overview' }}</h3>
+            <h3>{{ (isVendor ? 'Store Overview' : isRecyclePartner ? 'Partner Overview' : 'Profile Overview') | uiTranslate }}</h3>
             <div class="profile-info-grid">
               <div *ngFor="let field of overviewFields" class="profile-info-item">
-                <span>{{ field.label }}</span>
-                <strong>{{ displayValue(field.value) }}</strong>
+                <span>{{ field.label | uiTranslate }}</span>
+                <strong data-no-translate>{{ displayValue(field.value) }}</strong>
               </div>
             </div>
           </article>
 
           <article *ngIf="roleSpecificFields.length > 0" class="profile-card">
-            <h3>{{ isVendor ? 'Store Details' : 'Partner Details' }}</h3>
+            <h3>{{ (isVendor ? 'Store Details' : 'Partner Details') | uiTranslate }}</h3>
             <div class="profile-info-grid">
               <div *ngFor="let field of roleSpecificFields" class="profile-info-item">
-                <span>{{ field.label }}</span>
-                <strong>{{ displayValue(field.value) }}</strong>
+                <span>{{ field.label | uiTranslate }}</span>
+                <strong data-no-translate>{{ displayValue(field.value) }}</strong>
               </div>
             </div>
           </article>
 
           <article *ngIf="showBusinessProfileFields" class="profile-card">
-            <h3>{{ isVendor ? 'Store Description' : 'Partner Description' }}</h3>
-            <p class="profile-copy">{{ displayValue(profile.description, 'Add a short introduction to make this profile easier to understand.') }}</p>
+            <h3>{{ (isVendor ? 'Store Description' : 'Partner Description') | uiTranslate }}</h3>
+            <p class="profile-copy" data-no-translate>{{ displayValue(profile.description, 'Add a short introduction to make this profile easier to understand.') }}</p>
           </article>
 
           <article class="profile-card">
-            <h3>Account Snapshot</h3>
+            <h3>{{ 'Account Snapshot' | uiTranslate }}</h3>
             <div class="profile-info-grid">
               <div *ngFor="let field of accountFields" class="profile-info-item">
-                <span>{{ field.label }}</span>
-                <strong>{{ displayValue(field.value) }}</strong>
+                <span>{{ field.label | uiTranslate }}</span>
+                <strong data-no-translate>{{ displayValue(field.value) }}</strong>
               </div>
             </div>
           </article>
@@ -97,8 +97,8 @@
           <article class="profile-card profile-card--avatar">
             <div class="profile-avatar-card">
               <div>
-                <h3>Mascot Avatar</h3>
-                <p class="profile-copy">Your fruit mascot appears in the navbar and across your personal account experience.</p>
+                <h3>{{ 'Mascot Avatar' | uiTranslate }}</h3>
+                <p class="profile-copy">{{ 'Your fruit mascot appears in the navbar and across your personal account experience.' | uiTranslate }}</p>
               </div>
 
               <div class="profile-avatar-card__preview">
@@ -106,36 +106,36 @@
               </div>
             </div>
 
-            <div class="profile-info-grid">
-              <div *ngFor="let field of avatarFields" class="profile-info-item">
-                <span>{{ field.label }}</span>
-                <strong>{{ displayValue(field.value) }}</strong>
+              <div class="profile-info-grid">
+                <div *ngFor="let field of avatarFields" class="profile-info-item">
+                  <span>{{ field.label | uiTranslate }}</span>
+                  <strong data-no-translate>{{ displayValue(field.value) }}</strong>
+                </div>
               </div>
-            </div>
-          </article>
+            </article>
 
           <article class="profile-card">
-            <h3>Face ID Security</h3>
-            <p class="profile-copy">{{ faceStatusDescription }}</p>
+            <h3>{{ 'Face ID Security' | uiTranslate }}</h3>
+            <p class="profile-copy">{{ faceStatusDescription | uiTranslate }}</p>
 
             <div class="profile-security-box">
               <div>
-                <span class="profile-security-label">Status</span>
-                <strong>{{ faceStatusLabel }}</strong>
+                <span class="profile-security-label">{{ 'Status' | uiTranslate }}</span>
+                <strong>{{ faceStatusLabel | uiTranslate }}</strong>
               </div>
               <div>
-                <span class="profile-security-label">Enrolled</span>
-                <strong>{{ displayValue(formatDate(profile.faceEnrolledAt), 'Not set up') }}</strong>
+                <span class="profile-security-label">{{ 'Enrolled' | uiTranslate }}</span>
+                <strong data-no-translate>{{ displayValue(formatDate(profile.faceEnrolledAt), 'Not set up') }}</strong>
               </div>
               <div>
-                <span class="profile-security-label">Last Face Sign-In</span>
-                <strong>{{ displayValue(formatDate(profile.faceLastVerifiedAt), 'No Face ID sign-ins yet') }}</strong>
+                <span class="profile-security-label">{{ 'Last Face Sign-In' | uiTranslate }}</span>
+                <strong data-no-translate>{{ displayValue(formatDate(profile.faceLastVerifiedAt), 'No Face ID sign-ins yet') }}</strong>
               </div>
             </div>
 
             <div class="profile-actions">
               <button class="theme-btn-1 btn btn-effect-1 profile-action" type="button" (click)="enterFaceMode()">
-                {{ hasFaceIdEnabled ? 'Update Face ID' : 'Set Up Face ID' }}
+                {{ (hasFaceIdEnabled ? 'Update Face ID' : 'Set Up Face ID') | uiTranslate }}
               </button>
               <button
                 *ngIf="hasFaceIdEnabled"
@@ -144,26 +144,26 @@
                 [disabled]="isSavingFace"
                 (click)="removeFaceId()"
               >
-                {{ isSavingFace ? 'Removing...' : 'Remove Face ID' }}
+                {{ (isSavingFace ? 'Removing...' : 'Remove Face ID') | uiTranslate }}
               </button>
             </div>
           </article>
 
           <article *ngIf="linkedProviders.length > 0 || !hasLocalPassword" class="profile-card">
-            <h3>Sign-In Methods</h3>
-            <p class="profile-copy" *ngIf="!hasLocalPassword">This account currently uses external sign-in only.</p>
+            <h3>{{ 'Sign-In Methods' | uiTranslate }}</h3>
+            <p class="profile-copy" *ngIf="!hasLocalPassword">{{ 'This account currently uses external sign-in only.' | uiTranslate }}</p>
             <div *ngIf="linkedProviders.length > 0" class="profile-provider-list">
-              <div *ngFor="let provider of linkedProviders" class="profile-provider-pill">
+              <div *ngFor="let provider of linkedProviders" class="profile-provider-pill" data-no-translate>
                 {{ provider.provider | titlecase }}<span *ngIf="provider.providerEmail"> | {{ provider.providerEmail }}</span>
               </div>
             </div>
           </article>
 
           <article class="profile-card profile-card--danger">
-            <h3>Danger Zone</h3>
-            <p class="profile-copy">Account removal is handled as a logical block. Your session will end immediately.</p>
+            <h3>{{ 'Danger Zone' | uiTranslate }}</h3>
+            <p class="profile-copy">{{ 'Account removal is handled as a logical block. Your session will end immediately.' | uiTranslate }}</p>
             <button class="btn btn-danger" type="button" [disabled]="isDeactivating" (click)="deactivateAccount()">
-              {{ isDeactivating ? 'Blocking Account...' : 'Block My Account' }}
+              {{ (isDeactivating ? 'Blocking Account...' : 'Block My Account') | uiTranslate }}
             </button>
           </article>
         </div>
@@ -507,11 +507,11 @@
 
                 <ng-template #externalOnlyPassword>
                   <p class="profile-copy">This account currently uses external sign-in only, so a local password cannot be changed here.</p>
-                  <div *ngIf="linkedProviders.length > 0" class="profile-provider-list">
-                    <div *ngFor="let provider of linkedProviders" class="profile-provider-pill">
-                      {{ provider.provider | titlecase }}<span *ngIf="provider.providerEmail"> | {{ provider.providerEmail }}</span>
+                    <div *ngIf="linkedProviders.length > 0" class="profile-provider-list">
+                      <div *ngFor="let provider of linkedProviders" class="profile-provider-pill" data-no-translate>
+                        {{ provider.provider | titlecase }}<span *ngIf="provider.providerEmail"> | {{ provider.providerEmail }}</span>
+                      </div>
                     </div>
-                  </div>
                   <div class="premium-form-actions premium-form-actions--inline">
                     <button class="premium-form-button premium-form-button--secondary" type="button" (click)="cancelCurrentMode()">Cancel</button>
                   </div>

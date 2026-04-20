@@ -6,14 +6,14 @@
           <span class="premium-form-brand__logo" aria-hidden="true">B</span>
           <div>
             <strong>BeforeItGoes</strong>
-            <span>Secure workspace access</span>
+            <span data-i18n>Secure workspace access</span>
           </div>
         </div>
 
         <div class="premium-form-brand__copy">
-          <span class="premium-form-brand__eyebrow">Welcome Back</span>
-          <h1>Sign in and continue your platform workflow with confidence.</h1>
-          <p>
+          <span class="premium-form-brand__eyebrow" data-i18n>Welcome Back</span>
+          <h1 data-i18n>Sign in and continue your platform workflow with confidence.</h1>
+          <p data-i18n>
             Access your account, business profile, recycling operations, and customer activity through one secure sign-in experience built for
             everyday use.
           </p>
@@ -23,16 +23,16 @@
           <article class="premium-form-highlight">
             <span class="premium-form-highlight__dot"></span>
             <div>
-              <strong>Trusted daily access</strong>
-              <p>Enter your workspace quickly without losing the calm, structured feel of the rest of the product.</p>
+              <strong data-i18n>Trusted daily access</strong>
+              <p data-i18n>Enter your workspace quickly without losing the calm, structured feel of the rest of the product.</p>
             </div>
           </article>
 
           <article class="premium-form-highlight">
             <span class="premium-form-highlight__dot"></span>
             <div>
-              <strong>One account, full control</strong>
-              <p>Pick up where you left off across profile management, partner activity, and operational tasks.</p>
+              <strong data-i18n>One account, full control</strong>
+              <p data-i18n>Pick up where you left off across profile management, partner activity, and operational tasks.</p>
             </div>
           </article>
         </div>
@@ -43,9 +43,9 @@
       <div class="premium-form-shell__content-inner">
         <div class="premium-form-header">
           <div>
-            <span class="premium-form-header__eyebrow">BeforeItGoes Access</span>
-            <h2>Sign In</h2>
-            <p>Use your account credentials or a trusted provider to continue.</p>
+            <span class="premium-form-header__eyebrow" data-i18n>BeforeItGoes Access</span>
+            <h2 data-i18n>Sign In</h2>
+            <p data-i18n>Use your account credentials or a trusted provider to continue.</p>
           </div>
         </div>
 
@@ -66,7 +66,7 @@
               <input type="text" name="fake_user" style="display:none" tabindex="-1" aria-hidden="true" />
               <input type="password" name="fake_pass" style="display:none" tabindex="-1" aria-hidden="true" />
               <div class="premium-form-field">
-                <label for="fld_si_01">Email address</label>
+                <label for="fld_si_01" data-i18n>Email address</label>
                 <div class="premium-form-input-wrap">
                   <span class="premium-form-input-wrap__icon" aria-hidden="true">@</span>
                   <input
@@ -82,15 +82,15 @@
                     spellcheck="false"
                   />
                 </div>
-                <div *ngIf="signInForm.controls.email.touched && signInForm.controls.email.invalid" class="premium-form-error">
+                <div *ngIf="signInForm.controls.email.touched && signInForm.controls.email.invalid" class="premium-form-error" data-i18n>
                   Please enter a valid email address.
                 </div>
               </div>
 
               <div class="premium-form-field">
                 <div class="premium-form-field__row">
-                  <label for="fld_si_02">Password</label>
-                  <a class="premium-form-link premium-form-link--inline" routerLink="/forgot-password">Forgot password?</a>
+                  <label for="fld_si_02" data-i18n>Password</label>
+                  <a class="premium-form-link premium-form-link--inline" routerLink="/forgot-password" data-i18n>Forgot password?</a>
                 </div>
                 <div class="premium-form-input-wrap">
                   <span class="premium-form-input-wrap__icon" aria-hidden="true">*</span>
@@ -107,7 +107,7 @@
                     spellcheck="false"
                   />
                 </div>
-                <div *ngIf="signInForm.controls.password.touched && signInForm.controls.password.hasError('required')" class="premium-form-error">
+                <div *ngIf="signInForm.controls.password.touched && signInForm.controls.password.hasError('required')" class="premium-form-error" data-i18n>
                   Password is required.
                 </div>
               </div>
@@ -119,11 +119,11 @@
 
             <div class="sign-in-divider" aria-hidden="true">
               <span></span>
-              <strong>or</strong>
+              <strong data-i18n>or</strong>
               <span></span>
             </div>
 
-            <button type="button" class="premium-form-button premium-form-button--secondary sign-in-face-trigger" (click)="openFaceIdMode()">
+            <button type="button" class="premium-form-button premium-form-button--secondary sign-in-face-trigger" (click)="openFaceIdMode()" data-i18n>
               Continue with Face ID
             </button>
           </ng-container>
@@ -131,16 +131,16 @@
           <ng-template #faceIdMode>
             <div class="face-id-flow">
               <div class="sign-in-face-head">
-                <span class="sign-in-face-badge">Face ID</span>
-                <h3>Verify your identity</h3>
-                <p>Use a quick camera check to finish signing in. Your password is still available anytime.</p>
+                <span class="sign-in-face-badge" data-i18n>Face ID</span>
+                <h3 data-i18n>Verify your identity</h3>
+                <p data-i18n>Use a quick camera check to finish signing in. Your password is still available anytime.</p>
               </div>
 
               <form [formGroup]="faceIdForm" class="premium-form premium-form--compact face-id-form" autocomplete="nope">
                 <input type="text" name="fake_user" style="display:none" tabindex="-1" aria-hidden="true" />
                 <input type="password" name="fake_pass" style="display:none" tabindex="-1" aria-hidden="true" />
                 <div class="premium-form-field">
-                  <label for="fld_si_03">Email address</label>
+                  <label for="fld_si_03" data-i18n>Email address</label>
                   <div class="premium-form-input-wrap">
                     <span class="premium-form-input-wrap__icon" aria-hidden="true">@</span>
                     <input
@@ -156,7 +156,7 @@
                       spellcheck="false"
                     />
                   </div>
-                  <div *ngIf="faceIdForm.controls.email.touched && faceIdForm.controls.email.invalid" class="premium-form-error">
+                  <div *ngIf="faceIdForm.controls.email.touched && faceIdForm.controls.email.invalid" class="premium-form-error" data-i18n>
                     Please enter a valid email address.
                   </div>
                 </div>
@@ -180,8 +180,8 @@
           </ng-template>
 
           <p *ngIf="!isFaceIdMode" class="premium-form-switch">
-            No account yet?
-            <a class="premium-form-link" routerLink="/sign-up">Create one here</a>
+            <span data-i18n>No account yet?</span>
+            <a class="premium-form-link" routerLink="/sign-up" data-i18n>Create one here</a>
           </p>
         </div>
       </div>

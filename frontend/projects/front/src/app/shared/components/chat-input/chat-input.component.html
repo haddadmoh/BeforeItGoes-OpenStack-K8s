@@ -1,5 +1,5 @@
 <div class="chat-input">
-  <div *ngIf="showDropdown() || showQuickActions" class="chat-input__suggestions">
+  <div *ngIf="showDropdown() || showQuickActions" class="chat-input__suggestions" data-no-translate>
     <app-autocomplete-dropdown
       *ngIf="showDropdown(); else quickActions"
       [suggestions]="suggestions()"

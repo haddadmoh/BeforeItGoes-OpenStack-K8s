@@ -22,6 +22,7 @@ import { CurrentUserWeatherDto } from '../../core/models/weather.model';
 import { AvatarService } from '../../core/services/avatar.service';
 import { WeatherService } from '../../core/services/weather.service';
 import { AvatarDisplayComponent } from '../../shared/components/avatar-display/avatar-display.component';
+import { TranslationService } from '../../core/services/translation.service';
 
 const STICKY_THRESHOLD = 150;
 
@@ -41,6 +42,7 @@ export class HeaderComponent implements AfterViewInit {
   readonly layoutService = inject(FrontLayoutService);
   readonly authService = inject(AuthService);
   readonly avatarService = inject(AvatarService);
+  readonly translationService = inject(TranslationService);
   readonly mobileMenuOpen = computed(() => this.layoutService.mobileMenuOpen());
   readonly isAuthenticated = computed(() => this.authService.isAuthenticated());
   readonly canAccessAdmin = computed(() => this.authService.canAccessAdmin());
@@ -126,6 +128,11 @@ export class HeaderComponent implements AfterViewInit {
     this.closeUserMenu();
     this.closeMobileMenu();
     void this.router.navigate(['/avatar-setup']);
+  }
+
+  changeLanguage(event: Event): void {
+    const nextLanguage = (event.target as HTMLSelectElement | null)?.value ?? 'en';
+    this.translationService.setLanguage(nextLanguage);
   }
 
   userWeatherLabel(): string {

@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
@@ -16,11 +16,13 @@ import { LinkedAuthProviderDto, UserProfileResponseDto, UserRole } from '../../c
 import { AvatarConfig } from '../../core/models/avatar.model';
 import { AuthService } from '../../core/services/auth.service';
 import { AvatarService } from '../../core/services/avatar.service';
+import { TranslationService } from '../../core/services/translation.service';
 import { formatOpeningRange, getTimeValueInMinutes } from '../../core/utils/opening-hours.util';
 import { AvatarDisplayComponent } from '../../shared/components/avatar-display/avatar-display.component';
 import { AutocompleteInputComponent } from '../../shared/components/autocomplete-input/autocomplete-input.component';
 import { FaceCaptureComponent } from '../../shared/components/face-capture/face-capture.component';
 import { ImageUploadFieldComponent } from '../../shared/components/image-upload-field/image-upload-field.component';
+import { UiTranslatePipe } from '../../shared/pipes/ui-translate.pipe';
 
 const PHONE_PATTERN = /^[+0-9()\-\s]{8,20}$/;
 const POSTAL_CODE_PATTERN = /^[A-Za-z0-9\-\s]{3,12}$/;
@@ -42,17 +44,20 @@ type ProfileField = { label: string; value: string | null | undefined };
     FaceCaptureComponent,
     AvatarDisplayComponent,
     AutocompleteInputComponent,
+    UiTranslatePipe,
   ],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
 })
 export class ProfileComponent implements OnInit {
+  private readonly host = inject(ElementRef<HTMLElement>);
   private readonly formBuilder = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   readonly avatarService = inject(AvatarService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly translationService = inject(TranslationService);
 
   isLoading = true;
   isSavingProfile = false;
@@ -93,6 +98,9 @@ export class ProfileComponent implements OnInit {
   );
 
   ngOnInit(): void {
+    console.log('PROFILE LOADED');
+    this.translatePage();
+
     this.route.data.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((data) => {
       const requestedMode = data['profileMode'] as ProfileMode | undefined;
       if (!requestedMode || !this.profile) {
@@ -103,6 +111,10 @@ export class ProfileComponent implements OnInit {
     });
 
     this.loadProfile();
+  }
+
+  private translatePage(): void {
+    globalThis.setTimeout(() => this.translationService.translatePage(this.host.nativeElement), 200);
   }
 
   get currentRole(): UserRole | null {

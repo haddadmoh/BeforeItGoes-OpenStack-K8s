@@ -6,6 +6,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { EmailVerificationResult } from '../../core/models/auth.model';
 import { AuthService } from '../../core/services/auth.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 type VerificationViewState = 'FORM' | 'SUCCESS' | EmailVerificationResult | 'ERROR';
 
@@ -18,10 +19,12 @@ type VerificationViewState = 'FORM' | 'SUCCESS' | EmailVerificationResult | 'ERR
 export class VerifyEmailComponent implements OnInit, OnDestroy {
   @ViewChild('codeInput') private readonly codeInput?: ElementRef<HTMLInputElement>;
 
+  private readonly host = inject(ElementRef<HTMLElement>);
   private readonly formBuilder = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
+  private readonly translationService = inject(TranslationService);
 
   state: VerificationViewState = 'FORM';
   infoMessage = '';
@@ -37,6 +40,8 @@ export class VerifyEmailComponent implements OnInit, OnDestroy {
   });
 
   ngOnInit(): void {
+    this.translatePage();
+
     const email = this.route.snapshot.queryParamMap.get('email')?.trim();
     const message = this.route.snapshot.queryParamMap.get('message')?.trim();
 
@@ -50,6 +55,10 @@ export class VerifyEmailComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.clearCountdown();
+  }
+
+  private translatePage(): void {
+    globalThis.setTimeout(() => this.translationService.translatePage(this.host.nativeElement), 200);
   }
 
   submit(): void {

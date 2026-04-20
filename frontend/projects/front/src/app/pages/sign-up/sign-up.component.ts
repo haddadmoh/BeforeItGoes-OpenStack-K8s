@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Component, DestroyRef, OnInit, ViewChild, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, ViewChild, inject } from '@angular/core';
 import {
   AbstractControl,
   FormBuilder,
@@ -15,6 +15,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AccountType } from '../../core/models/auth.model';
 import { AuthService } from '../../core/services/auth.service';
 import { ReverseGeocodeResult } from '../../core/services/location-search.service';
+import { TranslationService } from '../../core/services/translation.service';
 import { getTimeValueInMinutes } from '../../core/utils/opening-hours.util';
 import { ExternalAuthOptionsComponent } from '../../shared/components/external-auth-options/external-auth-options.component';
 import { ImageUploadFieldComponent } from '../../shared/components/image-upload-field/image-upload-field.component';
@@ -45,10 +46,12 @@ const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
   styleUrl: './sign-up.component.scss',
 })
 export class SignUpComponent implements OnInit {
+  private readonly host = inject(ElementRef<HTMLElement>);
   private readonly formBuilder = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly translationService = inject(TranslationService);
 
   @ViewChild(RecaptchaWidgetComponent) private readonly recaptchaWidget?: RecaptchaWidgetComponent;
 
@@ -108,6 +111,8 @@ export class SignUpComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.translatePage();
+
     this.authService.getRecaptchaConfig().subscribe({
       next: (response) => {
         this.recaptchaSiteKey = response.siteKey?.trim() ?? '';
@@ -140,6 +145,10 @@ export class SignUpComponent implements OnInit {
 
       this.signUpForm.updateValueAndValidity({ emitEvent: false });
     });
+  }
+
+  private translatePage(): void {
+    globalThis.setTimeout(() => this.translationService.translatePage(this.host.nativeElement), 200);
   }
 
   get selectedRole(): AccountType {

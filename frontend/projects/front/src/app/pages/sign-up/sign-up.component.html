@@ -6,14 +6,14 @@
           <span class="premium-form-brand__logo" aria-hidden="true">B</span>
           <div>
             <strong>BeforeItGoes</strong>
-            <span>Guided account creation</span>
+            <span data-i18n>Guided account creation</span>
           </div>
         </div>
 
         <div class="premium-form-brand__copy">
-          <span class="premium-form-brand__eyebrow">Create Your Account</span>
-          <h1>Join the platform through a guided, role-aware onboarding flow.</h1>
-          <p>
+          <span class="premium-form-brand__eyebrow" data-i18n>Create Your Account</span>
+          <h1 data-i18n>Join the platform through a guided, role-aware onboarding flow.</h1>
+          <p data-i18n>
             Set up a client, vendor, or recycle partner account with a cleaner sequence that keeps identity, security, and public profile details
             easy to complete.
           </p>
@@ -23,16 +23,16 @@
           <article class="premium-form-highlight">
             <span class="premium-form-highlight__dot"></span>
             <div>
-              <strong>Purpose-built onboarding</strong>
-              <p>Every step focuses on one decision at a time, so the form stays practical instead of overwhelming.</p>
+              <strong data-i18n>Purpose-built onboarding</strong>
+              <p data-i18n>Every step focuses on one decision at a time, so the form stays practical instead of overwhelming.</p>
             </div>
           </article>
 
           <article class="premium-form-highlight">
             <span class="premium-form-highlight__dot"></span>
             <div>
-              <strong>Role-aware setup</strong>
-              <p>Business hours, public description, and store imagery only appear when they are actually useful for your account type.</p>
+              <strong data-i18n>Role-aware setup</strong>
+              <p data-i18n>Business hours, public description, and store imagery only appear when they are actually useful for your account type.</p>
             </div>
           </article>
         </div>
@@ -81,10 +81,10 @@
 
             <ng-container *ngIf="currentStep === 1">
               <section class="premium-form-panel premium-form-panel--full">
-                <div class="premium-form-panel__header">
-                  <h3>Choose your role</h3>
-                  <p>Select the account type that matches how you want to use BeforeItGoes.</p>
-                </div>
+                  <div class="premium-form-panel__header">
+                    <h3 data-i18n>Choose your role</h3>
+                    <p data-i18n>Select the account type that matches how you want to use BeforeItGoes.</p>
+                  </div>
 
                 <div class="account-type-grid">
                   <label
@@ -104,13 +104,13 @@
               <div class="premium-form-grid premium-form-grid--two-columns">
                 <section class="premium-form-panel">
                   <div class="premium-form-panel__header">
-                    <h3>Identity</h3>
-                    <p>Basic information linked to your BeforeItGoes account.</p>
+                    <h3 data-i18n>Identity</h3>
+                    <p data-i18n>Basic information linked to your BeforeItGoes account.</p>
                   </div>
 
                   <div class="premium-form-grid premium-form-grid--single">
                     <div class="premium-form-field">
-                      <label for="fld_su_01">Full Name</label>
+                      <label for="fld_su_01" data-i18n>Full Name</label>
                       <app-autocomplete-input
                         inputId="fld_su_01"
                         inputClass="premium-form-input"
@@ -124,7 +124,7 @@
                     </div>
 
                     <div class="premium-form-field">
-                      <label for="fld_su_02">Email</label>
+                      <label for="fld_su_02" data-i18n>Email</label>
                       <input
                         id="fld_su_02"
                         type="email"
@@ -141,7 +141,7 @@
                     </div>
 
                     <div class="premium-form-field">
-                      <label for="fld_su_03">Phone</label>
+                      <label for="fld_su_03" data-i18n>Phone</label>
                       <input
                         id="fld_su_03"
                         type="text"
@@ -160,23 +160,23 @@
 
                 <section class="premium-form-panel">
                   <div class="premium-form-panel__header">
-                    <h3>Location</h3>
-                    <p>Share the location information relevant to your account.</p>
+                    <h3 data-i18n>Location</h3>
+                    <p data-i18n>Share the location information relevant to your account.</p>
                   </div>
 
                   <div class="sign-up-location-tools">
-                    <button type="button" class="sign-up-location-tools__button" (click)="openLocationMap()">
+                    <button type="button" class="sign-up-location-tools__button" (click)="openLocationMap()" data-i18n>
                       &#128205; Choose location on map
                     </button>
 
-                    <span *ngIf="selectedLocationMessage" class="sign-up-location-tools__confirmation">
+                    <span *ngIf="selectedLocationMessage" class="sign-up-location-tools__confirmation" data-no-translate>
                       &#128205; {{ selectedLocationMessage }}
                     </span>
                   </div>
 
                   <div class="premium-form-grid premium-form-grid--single">
                     <div class="premium-form-field">
-                      <label for="fld_su_04">City</label>
+                      <label for="fld_su_04" data-i18n>City</label>
                       <app-autocomplete-input
                         inputId="fld_su_04"
                         inputClass="premium-form-input"
@@ -189,7 +189,7 @@
 
                     <div class="premium-form-grid premium-form-grid--split">
                       <div class="premium-form-field">
-                        <label for="fld_su_05">Postal Code</label>
+                          <label for="fld_su_05" data-i18n>Postal Code</label>
                         <input
                           id="fld_su_05"
                           type="text"
@@ -207,7 +207,7 @@
                       </div>
 
                       <div class="premium-form-field">
-                        <label for="fld_su_06">Address</label>
+                          <label for="fld_su_06" data-i18n>Address</label>
                         <app-autocomplete-input
                           inputId="fld_su_06"
                           inputClass="premium-form-input"
@@ -225,14 +225,14 @@
 
             <ng-container *ngIf="currentStep === 3">
               <section class="premium-form-panel premium-form-panel--full">
-                <div class="premium-form-panel__header">
-                  <h3>Password and security</h3>
-                  <p>Use a strong password with uppercase, lowercase and at least one number.</p>
-                </div>
+                  <div class="premium-form-panel__header">
+                    <h3 data-i18n>Password and security</h3>
+                    <p data-i18n>Use a strong password with uppercase, lowercase and at least one number.</p>
+                  </div>
 
                 <div class="premium-form-grid premium-form-grid--split sign-up-password-grid">
                   <div class="premium-form-field sign-up-password-field sign-up-password-field--primary">
-                    <label for="fld_su_07">Password</label>
+                    <label for="fld_su_07" data-i18n>Password</label>
                     <input
                       id="fld_su_07"
                       type="password"
@@ -246,7 +246,7 @@
                     />
                     <div class="password-strength" [class.is-active]="!!signUpForm.controls.password.value">
                       <div class="password-strength__meta">
-                        <span>Password strength</span>
+                        <span data-i18n>Password strength</span>
                         <strong [ngClass]="passwordStrengthClass">{{ passwordStrengthLabel }}</strong>
                       </div>
                       <div class="password-strength__track">
@@ -266,7 +266,7 @@
                   </div>
 
                   <div class="premium-form-field sign-up-password-field">
-                    <label for="fld_su_08">Confirm Password</label>
+                    <label for="fld_su_08" data-i18n>Confirm Password</label>
                     <input
                       id="fld_su_08"
                       type="password"
@@ -304,21 +304,21 @@
 
               <div *ngIf="showBusinessFields; else clientRoleStep" class="premium-form-grid premium-form-grid--two-columns">
                 <section class="premium-form-panel">
-                  <div class="premium-form-panel__header">
-                    <h3>Availability</h3>
-                    <p>Keep your public hours and description clear and accurate.</p>
-                  </div>
+                    <div class="premium-form-panel__header">
+                      <h3 data-i18n>Availability</h3>
+                      <p data-i18n>Keep your public hours and description clear and accurate.</p>
+                    </div>
 
                   <div class="premium-form-grid premium-form-grid--split">
                     <div class="premium-form-field">
-                      <label for="fld_su_09">Opening Time</label>
+                        <label for="fld_su_09" data-i18n>Opening Time</label>
                       <input id="fld_su_09" name="fld_su_09_n" type="time" class="premium-form-input" formControlName="openingTime" autocomplete="random123" />
                       <small *ngIf="signUpForm.controls.openingTime.touched && signUpForm.controls.openingTime.hasError('pattern')">Use the HH:mm format.</small>
                       <small *ngIf="signUpForm.controls.openingTime.touched && signUpForm.hasError('businessHoursRequired')">Opening time is required.</small>
                     </div>
 
                     <div class="premium-form-field">
-                      <label for="fld_su_10">Closing Time</label>
+                        <label for="fld_su_10" data-i18n>Closing Time</label>
                       <input id="fld_su_10" name="fld_su_10_n" type="time" class="premium-form-input" formControlName="closingTime" autocomplete="random123" />
                       <small *ngIf="signUpForm.controls.closingTime.touched && signUpForm.controls.closingTime.hasError('pattern')">Use the HH:mm format.</small>
                       <small *ngIf="signUpForm.controls.closingTime.touched && signUpForm.hasError('businessHoursRequired')">Closing time is required.</small>
@@ -373,10 +373,10 @@
 
               <ng-template #clientRoleStep>
                 <section class="premium-form-panel premium-form-panel--full">
-                  <div class="premium-form-panel__header">
-                    <h3>Client setup complete</h3>
-                    <p>No extra business details are required for a client account. You can move straight to the final review.</p>
-                  </div>
+                    <div class="premium-form-panel__header">
+                      <h3 data-i18n>Client setup complete</h3>
+                      <p data-i18n>No extra business details are required for a client account. You can move straight to the final review.</p>
+                    </div>
                 </section>
               </ng-template>
             </ng-container>
@@ -385,29 +385,29 @@
               <div class="premium-form-grid premium-form-grid--two-columns">
                 <section class="premium-form-panel">
                   <div class="premium-form-panel__header">
-                    <h3>Review your setup</h3>
-                    <p>Take one final look before you create your account.</p>
+                    <h3 data-i18n>Review your setup</h3>
+                    <p data-i18n>Take one final look before you create your account.</p>
                   </div>
 
                   <div class="premium-form-summary">
                     <div class="premium-form-summary__row">
-                      <span>Role</span>
+                      <span data-i18n>Role</span>
                       <strong>{{ summaryRoleLabel }}</strong>
                     </div>
                     <div class="premium-form-summary__row">
-                      <span>Location</span>
+                      <span data-i18n>Location</span>
                       <strong>{{ summaryLocationLabel }}</strong>
                     </div>
                     <div class="premium-form-summary__row">
-                      <span>Business hours</span>
+                      <span data-i18n>Business hours</span>
                       <strong>{{ summaryHoursLabel }}</strong>
                     </div>
                     <div class="premium-form-summary__row">
-                      <span>Image</span>
+                      <span data-i18n>Image</span>
                       <strong>{{ summaryPhotoLabel }}</strong>
                     </div>
                     <div class="premium-form-summary__row premium-form-summary__row--block">
-                      <span>Description</span>
+                      <span data-i18n>Description</span>
                       <strong>{{ summaryDescriptionLabel }}</strong>
                     </div>
                   </div>
@@ -415,8 +415,8 @@
 
                 <section class="premium-form-panel final-security-check">
                   <div class="premium-form-panel__header">
-                    <h3>Final security check</h3>
-                    <p>Complete captcha, then submit your account creation request.</p>
+                    <h3 data-i18n>Final security check</h3>
+                    <p data-i18n>Complete captcha, then submit your account creation request.</p>
                   </div>
 
                   <div class="premium-form-actions sign-up-review-security">
@@ -433,7 +433,7 @@
 
             <div class="premium-form-actions premium-form-actions--inline">
               <button *ngIf="!isFirstStep" class="premium-form-button premium-form-button--secondary" type="button" (click)="previousStep()">
-                Back
+                <span data-i18n>Back</span>
               </button>
 
               <button
@@ -458,8 +458,8 @@
           </form>
 
           <p class="premium-form-switch">
-            Already registered?
-            <a class="premium-form-link" routerLink="/sign-in">Sign in here</a>
+            <span data-i18n>Already registered?</span>
+            <a class="premium-form-link" routerLink="/sign-in" data-i18n>Sign in here</a>
           </p>
         </div>
       </div>

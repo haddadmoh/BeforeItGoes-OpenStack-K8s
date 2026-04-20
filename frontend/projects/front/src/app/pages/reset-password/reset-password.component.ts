@@ -1,11 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, ElementRef, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { PasswordResetTokenStatusResult } from '../../core/models/auth.model';
 import { AuthService } from '../../core/services/auth.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 type ResetViewState = 'LOADING' | 'READY' | PasswordResetTokenStatusResult | 'SUCCESS' | 'ERROR';
 
@@ -18,10 +19,12 @@ const STRONG_PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/;
   styleUrl: './reset-password.component.scss',
 })
 export class ResetPasswordComponent implements OnInit {
+  private readonly host = inject(ElementRef<HTMLElement>);
   private readonly formBuilder = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
+  private readonly translationService = inject(TranslationService);
 
   state: ResetViewState = 'LOADING';
   message = 'We are checking your reset link.';
@@ -46,6 +49,8 @@ export class ResetPasswordComponent implements OnInit {
   );
 
   ngOnInit(): void {
+    this.translatePage();
+
     this.token = this.route.snapshot.queryParamMap.get('token')?.trim() ?? '';
     if (!this.token) {
       this.state = 'INVALID_TOKEN';
@@ -71,6 +76,10 @@ export class ResetPasswordComponent implements OnInit {
         );
       },
     });
+  }
+
+  private translatePage(): void {
+    globalThis.setTimeout(() => this.translationService.translatePage(this.host.nativeElement), 200);
   }
 
   submit(): void {

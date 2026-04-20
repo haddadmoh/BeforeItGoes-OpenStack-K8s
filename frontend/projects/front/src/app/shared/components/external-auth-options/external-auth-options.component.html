@@ -1,5 +1,5 @@
 <div *ngIf="hasProviders" class="external-auth-panel">
-  <p class="external-auth-title">{{ heading }}</p>
+  <p class="external-auth-title" [attr.data-i18n]="heading">{{ heading }}</p>
   <div class="external-auth-actions">
     <button
       *ngFor="let provider of providers"
@@ -12,10 +12,10 @@
   </div>
 
   <div *ngIf="dividerText" class="auth-divider">
-    <span>{{ dividerText }}</span>
+    <span [attr.data-i18n]="dividerText">{{ dividerText }}</span>
   </div>
 </div>
 
-<div *ngIf="isLoading" class="alert alert-light mb-20">
+<div *ngIf="isLoading" class="alert alert-light mb-20" data-i18n>
   Loading external sign-in options...
 </div>

@@ -1,7 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, ElementRef, OnInit, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
+import { TranslationService } from '../../core/services/translation.service';
 import { AutocompleteInputComponent } from '../../shared/components/autocomplete-input/autocomplete-input.component';
 
 @Component({
@@ -10,8 +11,10 @@ import { AutocompleteInputComponent } from '../../shared/components/autocomplete
   templateUrl: './contact.component.html',
   styleUrl: './contact.component.scss',
 })
-export class ContactComponent {
+export class ContactComponent implements OnInit {
+  private readonly host = inject(ElementRef<HTMLElement>);
   private readonly formBuilder = inject(FormBuilder);
+  private readonly translationService = inject(TranslationService);
 
   successMessage = '';
 
@@ -21,6 +24,10 @@ export class ContactComponent {
     message: ['', [Validators.required, Validators.maxLength(1500)]],
   });
 
+  ngOnInit(): void {
+    this.translatePage();
+  }
+
   submit(): void {
     if (this.contactForm.invalid) {
       this.contactForm.markAllAsTouched();
@@ -29,5 +36,9 @@ export class ContactComponent {
 
     this.successMessage = 'Your message is ready. Hook this form to your preferred support workflow when the backend endpoint is available.';
     this.contactForm.reset();
+  }
+
+  private translatePage(): void {
+    globalThis.setTimeout(() => this.translationService.translatePage(this.host.nativeElement), 200);
   }
 }
