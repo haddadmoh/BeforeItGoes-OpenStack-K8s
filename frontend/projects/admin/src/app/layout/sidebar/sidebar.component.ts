@@ -12,17 +12,18 @@ import { AdminTemplateService } from '../../core/services/admin-template.service
   styleUrl: './sidebar.component.scss',
 })
 export class SidebarComponent {
-  private readonly router = inject(Router);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly router          = inject(Router);
+  private readonly destroyRef      = inject(DestroyRef);
   private readonly templateService = inject(AdminTemplateService);
 
   private readonly currentUrl = signal(this.router.url);
-  readonly usersExpanded = signal(this.router.url.startsWith('/admin/users'));
+
+  readonly usersExpanded  = signal(this.router.url.startsWith('/admin/users'));
+  readonly eventsExpanded = signal(this.router.url.startsWith('/admin/events'));
 
   readonly isDashboardActive = computed(() => this.currentUrl().startsWith('/admin/dashboard'));
-  readonly isUsersActive = computed(() => this.currentUrl().startsWith('/admin/users'));
-
-  readonly isEventsActive = computed(() => this.currentUrl().startsWith('/admin/events'));
+  readonly isUsersActive     = computed(() => this.currentUrl().startsWith('/admin/users'));
+  readonly isEventsActive    = computed(() => this.currentUrl().startsWith('/admin/events'));
 
   constructor() {
     this.router.events
@@ -33,11 +34,16 @@ export class SidebarComponent {
       .subscribe((event) => {
         this.currentUrl.set(event.urlAfterRedirects);
         this.usersExpanded.set(event.urlAfterRedirects.startsWith('/admin/users'));
+        this.eventsExpanded.set(event.urlAfterRedirects.startsWith('/admin/events'));
         this.templateService.closeSidebarOnMobile();
       });
   }
 
   toggleUsersMenu(): void {
-    this.usersExpanded.update((expanded) => !expanded);
+    this.usersExpanded.update((v) => !v);
+  }
+
+  toggleEventsMenu(): void {
+    this.eventsExpanded.update((v) => !v);
   }
 }

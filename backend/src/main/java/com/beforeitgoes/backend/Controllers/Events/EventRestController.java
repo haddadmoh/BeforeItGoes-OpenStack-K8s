@@ -5,6 +5,7 @@ import com.beforeitgoes.backend.Services.Events.Implement.EventServicesImpl;
 import com.beforeitgoes.backend.dto.Events.EventRequestDto;
 import com.beforeitgoes.backend.dto.Events.EventResponseDto;
 import lombok.AllArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
@@ -51,5 +52,16 @@ public class EventRestController {
     @PutMapping("/cancelEvent/{idE}")
     public EventResponseDto cancelEvent(@PathVariable("idE") long id) {
         return new EventResponseDto(eventService.annulerEvent(id));
+    }
+
+    @GetMapping("/getEventsPaged")
+    public Page<EventResponseDto> getEventsPaged(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "9") int size,
+            @RequestParam(defaultValue = "") String search,
+            @RequestParam(defaultValue = "") String status,
+            @RequestParam(defaultValue = "") String category) {
+        return eventService.afficherEventsPaged(page, size, search, status, category)
+                .map(EventResponseDto::new);
     }
 }

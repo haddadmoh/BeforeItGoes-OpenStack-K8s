@@ -4,6 +4,7 @@ import com.beforeitgoes.backend.Entities.Events.EventParticipation;
 import com.beforeitgoes.backend.Services.Events.Implement.EventParticipationServicesImpl;
 import com.beforeitgoes.backend.dto.Events.ParticipationResponseDto;
 import lombok.AllArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
@@ -77,5 +78,24 @@ public class EventParticipationRestController {
     @DeleteMapping("/deleteParticipationById/{idP}")
     public void deleteParticipationById(@PathVariable("idP") long id) {
         eventParticipationService.supprimerParticipation(id);
+    }
+
+    @PutMapping("/markAttended/{idP}")
+    public ParticipationResponseDto markAttended(@PathVariable("idP") long id) {
+        return new ParticipationResponseDto(
+                eventParticipationService.marquerAssiste(id)
+        );
+    }
+
+    @GetMapping("/getParticipationsPaged")
+    public Page<ParticipationResponseDto> getParticipationsPaged(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "") String search,
+            @RequestParam(defaultValue = "") String status,
+            @RequestParam(defaultValue = "") String category) {
+        return eventParticipationService
+                .afficherParticipationsPaged(page, size, search, status, category)
+                .map(ParticipationResponseDto::new);
     }
 }

@@ -81,6 +81,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         // ── Event public endpoints ──
                         .requestMatchers(HttpMethod.GET, "/Event/getEvents", "/Event/getEventById/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/Event/getEvents", "/Event/getEventById/**", "/Event/getEventsPaged").permitAll()
                         // ── Stats public ──
                         .requestMatchers(HttpMethod.GET, "/EventStats/getStats").permitAll()
                         // ── Weather public ──

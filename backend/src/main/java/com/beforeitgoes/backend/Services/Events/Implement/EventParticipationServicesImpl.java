@@ -10,6 +10,10 @@ import com.beforeitgoes.backend.Repositories.Events.EventRepository;
 import com.beforeitgoes.backend.Repositories.UserRepository;
 import com.beforeitgoes.backend.Services.Events.IEventParticipationServices;
 import lombok.AllArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -159,5 +163,23 @@ public class EventParticipationServicesImpl implements IEventParticipationServic
         User user = userRepository.findByEmailIgnoreCase(username)
                 .orElseThrow(() -> new RuntimeException("User not found: " + username));
         return eventParticipationRepository.findByUserIdAndEventId(user.getId(), eventId);
+    }
+
+    @Override
+    public EventParticipation marquerAssiste(long id) {
+        EventParticipation p = eventParticipationRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Participation not found: " + id));
+        if (p.getStatus() != ParticipationStatus.REGISTERED) {
+            throw new RuntimeException("Only REGISTERED participations can be marked as attended");
+        }
+        p.setStatus(ParticipationStatus.ATTENDED);
+        p.setQrUsed(true);
+        return eventParticipationRepository.save(p);
+    }
+
+    @Override
+    public Page<EventParticipation> afficherParticipationsPaged(int page, int size, String search, String status, String category){
+            Pageable pageable = PageRequest.of(page, size, Sort.by("registeredAt").descending());
+            return eventParticipationRepository.findByFilters(search, status, category, pageable);
     }
 }

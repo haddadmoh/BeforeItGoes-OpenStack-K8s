@@ -9,7 +9,11 @@ import com.beforeitgoes.backend.Services.Events.IEventServices;
 import com.beforeitgoes.backend.dto.Events.EventRequestDto;
 import lombok.AllArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 
 import java.util.List;
 
@@ -105,5 +109,11 @@ public class EventServicesImpl implements IEventServices {
         Event event = eventRepository.findById(id).get();
         event.setStatus(EventStatus.CANCELLED);
         return eventRepository.save(event);
+    }
+
+    @Override
+    public Page<Event> afficherEventsPaged(int page, int size, String search, String status, String category) {
+        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        return eventRepository.findByFilters(search, status, category, pageable);
     }
 }

@@ -1,5 +1,6 @@
-export type EventStatus = 'UPCOMING' | 'ONGOING' | 'FINISHED' | 'CANCELLED' | 'FULL';
-export type EventCategory = 'CAMPAIGN' | 'MARKET' | 'WORKSHOP' | 'COLLECTION' | 'OTHER';
+export type EventStatus        = 'UPCOMING' | 'ONGOING' | 'FINISHED' | 'CANCELLED' | 'FULL';
+export type EventCategory      = 'CAMPAIGN' | 'MARKET' | 'WORKSHOP' | 'COLLECTION' | 'OTHER';
+export type ParticipationStatus = 'REGISTERED' | 'ATTENDED' | 'CANCELLED';
 
 export interface Event {
   id: number;
@@ -9,7 +10,7 @@ export interface Event {
   latitude: number | null;
   longitude: number | null;
   locationLabel: string | null;
-  startDate: string;   // ISO string from backend
+  startDate: string;
   endDate: string;
   category: EventCategory;
   status: EventStatus;
@@ -31,8 +32,31 @@ export interface EventRequestDto {
   latitude: number | null;
   longitude: number | null;
   locationLabel: string | null;
-  startDate: string;   // ISO format: "2025-06-15T10:00:00"
+  startDate: string;
   endDate: string;
   category: EventCategory;
   maxParticipants: number | null;
+}
+
+export interface Participation {
+  id: number;
+  status: ParticipationStatus;
+  registeredAt: string;
+  cancelledAt: string | null;
+  qrToken: string | null;
+  qrUsed: boolean;
+  event: Event;
+  user: {
+    id: number;
+    fullName: string;
+    email: string;
+  };
+}
+
+export interface PageResponse<T> {
+  content: T[];
+  totalElements: number;
+  totalPages: number;
+  number: number;      // current page
+  size: number;
 }

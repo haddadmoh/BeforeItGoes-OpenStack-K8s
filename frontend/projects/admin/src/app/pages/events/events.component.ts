@@ -7,9 +7,10 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { debounceTime } from 'rxjs';
 import * as L from 'leaflet';
 
-import { Event, EventCategory, EventStatus } from '../../core/models/event.model';
+import { Event, EventCategory, EventStatus, PageResponse } from '../../core/models/event.model';
 import { EventApiService } from '../../core/services/event-api.service';
 
 interface Toast {
@@ -51,12 +52,21 @@ export class EventsComponent implements OnInit {
   readonly statuses: EventStatus[]     = ['UPCOMING', 'ONGOING', 'FINISHED', 'CANCELLED', 'FULL'];
   readonly categories: EventCategory[] = ['CAMPAIGN', 'MARKET', 'WORKSHOP', 'COLLECTION', 'OTHER'];
 
-  allEvents: Event[] = [];
-  filtered:  Event[] = [];
-  isLoading  = true;
+  page: PageResponse<Event> | null = null;
+  isLoading = true;
   toasts: Toast[] = [];
   private toastCounter = 0;
 
+  // ── Pagination ────────────────────────────────────────
+  currentPage = 0;
+  pageSize    = 9;
+
+  get pages(): number[] {
+    if (!this.page) return [];
+    return Array.from({ length: this.page.totalPages }, (_, i) => i);
+  }
+
+  // ── Filters ───────────────────────────────────────────
   readonly filterForm = this.fb.group({
     query:    [''],
     status:   [''],
@@ -65,14 +75,11 @@ export class EventsComponent implements OnInit {
 
   constructor() {
     afterNextRender(() => {
-      // Location map modal
       const locationModal = document.getElementById('locationModal');
       if (locationModal) {
         locationModal.addEventListener('shown.bs.modal',  () => this.initModalMap());
         locationModal.addEventListener('hidden.bs.modal', () => this.destroyModalMap());
       }
-
-      // Confirm modal — grab instance once
       const confirmModalEl = document.getElementById('confirmModal');
       if (confirmModalEl && (window as any).bootstrap?.Modal) {
         this.confirmModalInstance = new (window as any).bootstrap.Modal(confirmModalEl);
@@ -83,43 +90,44 @@ export class EventsComponent implements OnInit {
   ngOnInit(): void {
     this.load();
     this.filterForm.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.applyFilters());
+      .pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.currentPage = 0;
+        this.load();
+      });
   }
 
   load(): void {
     this.isLoading = true;
-    this.eventApi.getEvents()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (events) => {
-          this.allEvents = events;
-          this.applyFilters();
-          this.isLoading = false;
-        },
-        error: (err) => {
-          this.showToast('danger', this.extractError(err, 'Failed to load events.'));
-          this.isLoading = false;
-        },
-      });
+    const { query, status, category } = this.filterForm.value;
+
+    this.eventApi.getEventsPaged(
+      this.currentPage,
+      this.pageSize,
+      query ?? '',
+      status ?? '',
+      category ?? '',
+    ).pipe(takeUntilDestroyed(this.destroyRef))
+     .subscribe({
+       next: (page) => { this.page = page; this.isLoading = false; },
+       error: (err) => {
+         this.showToast('danger', this.extractError(err, 'Failed to load events.'));
+         this.isLoading = false;
+       },
+     });
   }
 
-  applyFilters(): void {
-    const { query, status, category } = this.filterForm.value;
-    const q = (query ?? '').toLowerCase();
-    this.filtered = this.allEvents.filter(e => {
-      const mq = !q || e.title.toLowerCase().includes(q) || e.location.toLowerCase().includes(q);
-      const ms = !status   || e.status   === status;
-      const mc = !category || e.category === category;
-      return mq && ms && mc;
-    });
+  goToPage(p: number): void {
+    if (!this.page || p < 0 || p >= this.page.totalPages) return;
+    this.currentPage = p;
+    this.load();
   }
 
   clearFilters(): void {
     this.filterForm.reset({ query: '', status: '', category: '' });
   }
 
-  // ── Actions with custom confirm ────────────────────────
+  // ── Actions ───────────────────────────────────────────
   cancel(event: Event): void {
     this.openConfirm({
       title: 'Cancel Event',
@@ -131,10 +139,7 @@ export class EventsComponent implements OnInit {
         this.eventApi.cancelEvent(event.id)
           .pipe(takeUntilDestroyed(this.destroyRef))
           .subscribe({
-            next: () => {
-              this.showToast('warning', `"${event.title}" has been cancelled.`);
-              this.load();
-            },
+            next: () => { this.showToast('warning', `"${event.title}" has been cancelled.`); this.load(); },
             error: (err) => this.showToast('danger', this.extractError(err, 'Failed to cancel event.')),
           });
       },
@@ -152,10 +157,7 @@ export class EventsComponent implements OnInit {
         this.eventApi.deleteEvent(event.id)
           .pipe(takeUntilDestroyed(this.destroyRef))
           .subscribe({
-            next: () => {
-              this.showToast('success', `"${event.title}" deleted successfully.`);
-              this.load();
-            },
+            next: () => { this.showToast('success', `"${event.title}" deleted successfully.`); this.load(); },
             error: (err) => this.showToast('danger', this.extractError(err, 'Failed to delete event.')),
           });
       },
@@ -179,7 +181,7 @@ export class EventsComponent implements OnInit {
     this.confirmConfig = null;
   }
 
-  // ── Location map modal ────────────────────────────────
+  // ── Map modal ─────────────────────────────────────────
   openMap(event: Event): void {
     if (!event.latitude || !event.longitude) return;
     this.selectedEvent = event;
@@ -193,7 +195,6 @@ export class EventsComponent implements OnInit {
     if (!this.selectedEvent?.latitude || !this.selectedEvent?.longitude) return;
     if (!this.modalMapRef?.nativeElement) return;
     const { latitude: lat, longitude: lng } = this.selectedEvent;
-
     this.modalMap = L.map(this.modalMapRef.nativeElement, { center: [lat!, lng!], zoom: 15 });
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '© OpenStreetMap contributors', maxZoom: 19,
@@ -262,5 +263,9 @@ export class EventsComponent implements OnInit {
   private extractError(err: unknown, fallback: string): string {
     if (err instanceof HttpErrorResponse && err.error?.message) return err.error.message;
     return fallback;
+  }
+
+  min(a: number, b: number): number {
+  return Math.min(a, b);
   }
 }

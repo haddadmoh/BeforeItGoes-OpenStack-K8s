@@ -14,6 +14,7 @@ public class ParticipationResponseDto {
     private final LocalDateTime cancelledAt;
     private final String qrToken;
     private final EventResponseDto event;
+    private final OrganizerDto user;
 
     public ParticipationResponseDto(EventParticipation p) {
         this.id           = p.getId();
@@ -22,5 +23,6 @@ public class ParticipationResponseDto {
         this.cancelledAt  = p.getCancelledAt();
         this.qrToken      = p.getQrToken();
         this.event        = p.getEvent() != null ? new EventResponseDto(p.getEvent()) : null;
+        this.user = p.getUser() != null ? new OrganizerDto(p.getUser()) : null;
     }
 }
