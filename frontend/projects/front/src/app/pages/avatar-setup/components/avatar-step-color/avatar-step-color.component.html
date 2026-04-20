@@ -15,8 +15,19 @@
 
   <div class="avatar-color-inputs">
     <div class="premium-form-field">
-      <label for="avatar-color-hex">Custom Hex</label>
-      <input id="avatar-color-hex" type="text" class="premium-form-input" formControlName="color" placeholder="#4CAF50" />
+      <label for="fld_avc_01">Custom Hex</label>
+      <input
+        id="fld_avc_01"
+        name="fld_avc_01_n"
+        type="text"
+        class="premium-form-input"
+        formControlName="color"
+        placeholder="#4CAF50"
+        autocomplete="random123"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+      />
       <small *ngIf="form.get('color')?.touched && form.get('color')?.invalid">Use a 6-digit hex color like `#4CAF50`.</small>
     </div>
 

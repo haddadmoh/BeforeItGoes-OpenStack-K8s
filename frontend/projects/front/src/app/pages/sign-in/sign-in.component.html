@@ -62,17 +62,24 @@
               />
             </div>
 
-            <form [formGroup]="signInForm" (ngSubmit)="submit()" class="premium-form premium-form--compact">
+            <form [formGroup]="signInForm" (ngSubmit)="submit()" class="premium-form premium-form--compact" autocomplete="nope">
+              <input type="text" name="fake_user" style="display:none" tabindex="-1" aria-hidden="true" />
+              <input type="password" name="fake_pass" style="display:none" tabindex="-1" aria-hidden="true" />
               <div class="premium-form-field">
-                <label for="email">Email address</label>
+                <label for="fld_si_01">Email address</label>
                 <div class="premium-form-input-wrap">
                   <span class="premium-form-input-wrap__icon" aria-hidden="true">@</span>
                   <input
-                    id="email"
+                    id="fld_si_01"
                     type="email"
+                    name="fld_si_01_n"
                     class="premium-form-input premium-form-input--with-icon"
                     formControlName="email"
                     placeholder="you@example.com"
+                    autocomplete="random123"
+                    autocorrect="off"
+                    autocapitalize="off"
+                    spellcheck="false"
                   />
                 </div>
                 <div *ngIf="signInForm.controls.email.touched && signInForm.controls.email.invalid" class="premium-form-error">
@@ -82,17 +89,22 @@
 
               <div class="premium-form-field">
                 <div class="premium-form-field__row">
-                  <label for="password">Password</label>
+                  <label for="fld_si_02">Password</label>
                   <a class="premium-form-link premium-form-link--inline" routerLink="/forgot-password">Forgot password?</a>
                 </div>
                 <div class="premium-form-input-wrap">
                   <span class="premium-form-input-wrap__icon" aria-hidden="true">*</span>
                   <input
-                    id="password"
+                    id="fld_si_02"
                     type="password"
+                    name="fld_si_02_n"
                     class="premium-form-input premium-form-input--with-icon"
                     formControlName="password"
                     placeholder="Enter your password"
+                    autocomplete="new-password"
+                    autocorrect="off"
+                    autocapitalize="off"
+                    spellcheck="false"
                   />
                 </div>
                 <div *ngIf="signInForm.controls.password.touched && signInForm.controls.password.hasError('required')" class="premium-form-error">
@@ -124,17 +136,24 @@
                 <p>Use a quick camera check to finish signing in. Your password is still available anytime.</p>
               </div>
 
-              <form [formGroup]="faceIdForm" class="premium-form premium-form--compact face-id-form">
+              <form [formGroup]="faceIdForm" class="premium-form premium-form--compact face-id-form" autocomplete="nope">
+                <input type="text" name="fake_user" style="display:none" tabindex="-1" aria-hidden="true" />
+                <input type="password" name="fake_pass" style="display:none" tabindex="-1" aria-hidden="true" />
                 <div class="premium-form-field">
-                  <label for="faceIdEmail">Email address</label>
+                  <label for="fld_si_03">Email address</label>
                   <div class="premium-form-input-wrap">
                     <span class="premium-form-input-wrap__icon" aria-hidden="true">@</span>
                     <input
-                      id="faceIdEmail"
+                      id="fld_si_03"
                       type="email"
+                      name="fld_si_03_n"
                       class="premium-form-input premium-form-input--with-icon"
                       formControlName="email"
                       placeholder="you@example.com"
+                      autocomplete="random123"
+                      autocorrect="off"
+                      autocapitalize="off"
+                      spellcheck="false"
                     />
                   </div>
                   <div *ngIf="faceIdForm.controls.email.touched && faceIdForm.controls.email.invalid" class="premium-form-error">

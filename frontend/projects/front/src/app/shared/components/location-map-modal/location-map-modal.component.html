@@ -1,5 +1,5 @@
 <div class="location-map-modal" role="dialog" aria-modal="true" aria-label="Choose location on map">
-  <button type="button" class="location-map-modal__backdrop" (click)="close()" aria-label="Close location picker"></button>
+  <button type="button" class="location-map-modal__backdrop" (click)="closeModal()" aria-label="Close location picker"></button>
 
   <div class="location-map-modal__panel">
     <div class="location-map-modal__header">
@@ -8,7 +8,7 @@
         <h3>Choose your location on the map</h3>
         <p>Pick a point manually or use your current location to fill the address fields automatically.</p>
       </div>
-      <button type="button" class="location-map-modal__close" (click)="close()">Close</button>
+      <button type="button" class="location-map-modal__close" (click)="closeModal()">Close</button>
     </div>
 
     <div class="location-map-modal__actions">
@@ -22,8 +22,8 @@
     </div>
 
     <div class="location-map-modal__summary">
-      <p *ngIf="selectedLocation() as location; else emptySelection">
-        <strong>Location selected:</strong> {{ location.city || location.displayName }}
+      <p *ngIf="selectedLatLng; else emptySelection">
+        <strong>&#x1F4CD; Location selected:</strong> {{ selectedLocation()?.city || selectedLocation()?.displayName || 'Resolving address...' }}
       </p>
       <ng-template #emptySelection>
         <p>Select a point on the map to auto-fill city, postal code, and address.</p>
@@ -33,9 +33,9 @@
     </div>
 
     <div class="location-map-modal__footer">
-      <button type="button" class="location-map-modal__secondary" (click)="close()">Cancel</button>
-      <button type="button" class="location-map-modal__primary" [disabled]="!selectedLocation()" (click)="confirmSelection()">
-        Confirm location
+      <button type="button" class="location-map-modal__secondary" (click)="closeModal()">Cancel</button>
+      <button type="button" class="location-map-modal__primary" [disabled]="!selectedLatLng || isResolvingLocation()" (click)="confirmLocation()">
+        Confirm Location
       </button>
     </div>
   </div>

@@ -239,12 +239,14 @@
               </div>
 
               <div class="premium-form-card">
-                <form [formGroup]="profileForm" (ngSubmit)="submitProfile()" class="premium-form">
+                <form [formGroup]="profileForm" (ngSubmit)="submitProfile()" class="premium-form" autocomplete="nope">
+                  <input type="text" name="fake_user" style="display:none" tabindex="-1" aria-hidden="true" />
+                  <input type="password" name="fake_pass" style="display:none" tabindex="-1" aria-hidden="true" />
                   <div class="premium-form-grid premium-form-grid--two-columns">
                     <div class="premium-form-field">
-                      <label for="profile-fullName">Full Name</label>
+                      <label for="fld_pf_01">Full Name</label>
                       <app-autocomplete-input
-                        inputId="profile-fullName"
+                        inputId="fld_pf_01"
                         inputClass="premium-form-input"
                         context="profile"
                         formControlName="fullName"
@@ -253,19 +255,39 @@
                     </div>
 
                     <div class="premium-form-field">
-                      <label for="profile-email">Email</label>
-                      <input id="profile-email" type="email" class="premium-form-input" formControlName="email" />
+                      <label for="fld_pf_02">Email</label>
+                      <input
+                        id="fld_pf_02"
+                        name="fld_pf_02_n"
+                        type="email"
+                        class="premium-form-input"
+                        formControlName="email"
+                        autocomplete="random123"
+                        autocorrect="off"
+                        autocapitalize="off"
+                        spellcheck="false"
+                      />
                     </div>
 
                     <div class="premium-form-field">
-                      <label for="profile-phone">Phone</label>
-                      <input id="profile-phone" type="text" class="premium-form-input" formControlName="phone" />
+                      <label for="fld_pf_03">Phone</label>
+                      <input
+                        id="fld_pf_03"
+                        name="fld_pf_03_n"
+                        type="text"
+                        class="premium-form-input"
+                        formControlName="phone"
+                        autocomplete="random123"
+                        autocorrect="off"
+                        autocapitalize="off"
+                        spellcheck="false"
+                      />
                     </div>
 
                     <div class="premium-form-field premium-form-field--full">
-                      <label for="profile-address">Address</label>
+                      <label for="fld_pf_04">Address</label>
                       <app-autocomplete-input
-                        inputId="profile-address"
+                        inputId="fld_pf_04"
                         inputClass="premium-form-input"
                         context="profile"
                         formControlName="address"
@@ -274,9 +296,9 @@
                     </div>
 
                     <div class="premium-form-field">
-                      <label for="profile-city">City</label>
+                      <label for="fld_pf_05">City</label>
                       <app-autocomplete-input
-                        inputId="profile-city"
+                        inputId="fld_pf_05"
                         inputClass="premium-form-input"
                         context="profile"
                         formControlName="city"
@@ -285,21 +307,31 @@
                     </div>
 
                     <div class="premium-form-field">
-                      <label for="profile-postalCode">Postal Code</label>
-                      <input id="profile-postalCode" type="text" class="premium-form-input" formControlName="postalCode" />
+                      <label for="fld_pf_06">Postal Code</label>
+                      <input
+                        id="fld_pf_06"
+                        name="fld_pf_06_n"
+                        type="text"
+                        class="premium-form-input"
+                        formControlName="postalCode"
+                        autocomplete="random123"
+                        autocorrect="off"
+                        autocapitalize="off"
+                        spellcheck="false"
+                      />
                     </div>
 
                     <ng-container *ngIf="showBusinessProfileFields">
                       <div class="premium-form-field">
-                        <label for="profile-openingTime">Opening Time</label>
-                        <input id="profile-openingTime" type="time" class="premium-form-input" formControlName="openingTime" />
+                        <label for="fld_pf_07">Opening Time</label>
+                        <input id="fld_pf_07" name="fld_pf_07_n" type="time" class="premium-form-input" formControlName="openingTime" autocomplete="random123" />
                         <small *ngIf="profileForm.controls.openingTime.touched && profileForm.controls.openingTime.hasError('pattern')">Use the HH:mm format.</small>
                         <small *ngIf="profileForm.controls.openingTime.touched && profileForm.hasError('businessHoursRequired')">Opening time is required.</small>
                       </div>
 
                       <div class="premium-form-field">
-                        <label for="profile-closingTime">Closing Time</label>
-                        <input id="profile-closingTime" type="time" class="premium-form-input" formControlName="closingTime" />
+                        <label for="fld_pf_08">Closing Time</label>
+                        <input id="fld_pf_08" name="fld_pf_08_n" type="time" class="premium-form-input" formControlName="closingTime" autocomplete="random123" />
                         <small *ngIf="profileForm.controls.closingTime.touched && profileForm.controls.closingTime.hasError('pattern')">Use the HH:mm format.</small>
                         <small *ngIf="profileForm.controls.closingTime.touched && profileForm.hasError('businessHoursRequired')">Closing time is required.</small>
                         <small *ngIf="(profileForm.controls.openingTime.touched || profileForm.controls.closingTime.touched) && profileForm.hasError('invalidBusinessHours')">
@@ -308,14 +340,14 @@
                       </div>
 
                       <div class="premium-form-field premium-form-field--full">
-                        <label for="profile-description">Description</label>
+                        <label for="fld_pf_09">Description</label>
                         <app-autocomplete-input
-                          inputId="profile-description"
+                          inputId="fld_pf_09"
                           inputClass="premium-form-textarea"
                           context="profile"
                           [multiline]="true"
                           [rows]="5"
-                          [spellcheck]="true"
+                          [spellcheck]="false"
                           formControlName="description"
                           placeholder="Describe your activity, products, or recycling services"
                         />
@@ -404,32 +436,59 @@
 
               <div class="premium-form-card">
                 <ng-container *ngIf="hasLocalPassword; else externalOnlyPassword">
-                  <form [formGroup]="passwordForm" (ngSubmit)="submitPasswordChange()" class="premium-form premium-form--compact">
+                  <form [formGroup]="passwordForm" (ngSubmit)="submitPasswordChange()" class="premium-form premium-form--compact" autocomplete="nope">
+                    <input type="text" name="fake_user" style="display:none" tabindex="-1" aria-hidden="true" />
+                    <input type="password" name="fake_pass" style="display:none" tabindex="-1" aria-hidden="true" />
                     <div class="premium-form-field">
-                      <label for="oldPassword">Current Password</label>
-                      <div class="premium-form-input-wrap">
-                        <span class="premium-form-input-wrap__icon">*</span>
-                        <input id="oldPassword" type="password" class="premium-form-input premium-form-input--with-icon" formControlName="oldPassword" />
-                      </div>
-                    </div>
-
-                    <div class="premium-form-field">
-                      <label for="newPassword">New Password</label>
-                      <div class="premium-form-input-wrap">
-                        <span class="premium-form-input-wrap__icon">*</span>
-                        <input id="newPassword" type="password" class="premium-form-input premium-form-input--with-icon" formControlName="newPassword" />
-                      </div>
-                    </div>
-
-                    <div class="premium-form-field">
-                      <label for="confirmPassword">Confirm Password</label>
+                      <label for="fld_pw_01">Current Password</label>
                       <div class="premium-form-input-wrap">
                         <span class="premium-form-input-wrap__icon">*</span>
                         <input
-                          id="confirmPassword"
+                          id="fld_pw_01"
+                          name="fld_pw_01_n"
+                          type="password"
+                          class="premium-form-input premium-form-input--with-icon"
+                          formControlName="oldPassword"
+                          autocomplete="new-password"
+                          autocorrect="off"
+                          autocapitalize="off"
+                          spellcheck="false"
+                        />
+                      </div>
+                    </div>
+
+                    <div class="premium-form-field">
+                      <label for="fld_pw_02">New Password</label>
+                      <div class="premium-form-input-wrap">
+                        <span class="premium-form-input-wrap__icon">*</span>
+                        <input
+                          id="fld_pw_02"
+                          name="fld_pw_02_n"
+                          type="password"
+                          class="premium-form-input premium-form-input--with-icon"
+                          formControlName="newPassword"
+                          autocomplete="new-password"
+                          autocorrect="off"
+                          autocapitalize="off"
+                          spellcheck="false"
+                        />
+                      </div>
+                    </div>
+
+                    <div class="premium-form-field">
+                      <label for="fld_pw_03">Confirm Password</label>
+                      <div class="premium-form-input-wrap">
+                        <span class="premium-form-input-wrap__icon">*</span>
+                        <input
+                          id="fld_pw_03"
+                          name="fld_pw_03_n"
                           type="password"
                           class="premium-form-input premium-form-input--with-icon"
                           formControlName="confirmPassword"
+                          autocomplete="new-password"
+                          autocorrect="off"
+                          autocapitalize="off"
+                          spellcheck="false"
                         />
                       </div>
                     </div>

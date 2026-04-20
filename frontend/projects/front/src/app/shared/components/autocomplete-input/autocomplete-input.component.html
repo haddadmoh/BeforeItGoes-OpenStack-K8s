@@ -2,12 +2,15 @@
   <ng-container *ngIf="multiline; else singleLineInput">
     <textarea
       [id]="inputId"
+      [attr.name]="inputName()"
       [rows]="rows"
       [placeholder]="placeholder"
       [disabled]="disabled"
       [attr.maxlength]="maxlength"
       [spellcheck]="spellcheck"
-      autocomplete="off"
+      [attr.autocomplete]="browserAutocomplete"
+      autocorrect="off"
+      autocapitalize="off"
       class="autocomplete-field__control"
       [ngClass]="inputClass"
       [value]="value()"
@@ -21,12 +24,15 @@
   <ng-template #singleLineInput>
     <input
       [id]="inputId"
+      [attr.name]="inputName()"
       [type]="inputType"
       [placeholder]="placeholder"
       [disabled]="disabled"
       [attr.maxlength]="maxlength"
       [spellcheck]="spellcheck"
-      autocomplete="off"
+      [attr.autocomplete]="browserAutocomplete"
+      autocorrect="off"
+      autocapitalize="off"
       class="autocomplete-field__control"
       [ngClass]="inputClass"
       [value]="value()"

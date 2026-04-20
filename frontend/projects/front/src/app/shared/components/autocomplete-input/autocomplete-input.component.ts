@@ -24,6 +24,8 @@ type HighlightSegment = {
   isMatch: boolean;
 };
 
+let autocompleteFieldSequence = 0;
+
 @Component({
   selector: 'app-autocomplete-input',
   imports: [CommonModule, FormsModule],
@@ -54,6 +56,8 @@ export class AutocompleteInputComponent implements ControlValueAccessor {
   @Input() inputClass = '';
   @Input() suggestionLimit = 5;
   @Input() spellcheck = false;
+  @Input() enableSuggestions = false;
+  @Input() browserAutocomplete = 'random123';
   @Output() suggestionSelected = new EventEmitter<string>();
   @Output() enterPressed = new EventEmitter<KeyboardEvent>();
 
@@ -63,15 +67,24 @@ export class AutocompleteInputComponent implements ControlValueAccessor {
   readonly isLoading = signal(false);
   readonly errorMessage = signal('');
   readonly isDropdownOpen = computed(() => this.suggestions().length > 0);
+  readonly inputName = computed(() => `${this.fieldToken}_name`);
 
   private onChange: (value: string) => void = () => {};
   private onTouched: () => void = () => {};
+  private readonly fieldToken = `fld_${++autocompleteFieldSequence}_${Math.random().toString(36).slice(2, 8)}`;
 
   constructor() {
     this.searchInput$
       .pipe(
         debounceTime(300),
         switchMap((query) => {
+          if (!this.enableSuggestions) {
+            this.isLoading.set(false);
+            this.suggestions.set([]);
+            this.activeIndex.set(-1);
+            return of<string[]>([]);
+          }
+
           const trimmedQuery = query.trim();
           if (trimmedQuery.length < 2) {
             this.isLoading.set(false);
@@ -125,10 +138,22 @@ export class AutocompleteInputComponent implements ControlValueAccessor {
     const nextValue = target.value;
     this.value.set(nextValue);
     this.onChange(nextValue);
+    if (!this.enableSuggestions) {
+      this.suggestions.set([]);
+      this.activeIndex.set(-1);
+      return;
+    }
+
     this.searchInput$.next(nextValue);
   }
 
   handleFocus(): void {
+    if (!this.enableSuggestions) {
+      this.suggestions.set([]);
+      this.activeIndex.set(-1);
+      return;
+    }
+
     const currentValue = this.value().trim();
     if (currentValue.length >= 2) {
       this.searchInput$.next(currentValue);
@@ -180,6 +205,10 @@ export class AutocompleteInputComponent implements ControlValueAccessor {
   }
 
   applySuggestion(suggestion: string): void {
+    if (!this.enableSuggestions) {
+      return;
+    }
+
     this.value.set(suggestion);
     this.onChange(suggestion);
     this.onTouched();

@@ -27,7 +27,9 @@
     </section>
   </div>
 
-  <form [formGroup]="avatarForm" (ngSubmit)="submit()" class="premium-form avatar-editor__form">
+  <form [formGroup]="avatarForm" (ngSubmit)="submit()" class="premium-form avatar-editor__form" autocomplete="nope">
+    <input type="text" name="fake_user" style="display:none" tabindex="-1" aria-hidden="true" />
+    <input type="password" name="fake_pass" style="display:none" tabindex="-1" aria-hidden="true" />
     <section class="premium-form-panel">
       <div class="premium-form-panel__header">
         <h3>1. Type</h3>
@@ -72,7 +74,18 @@
       <div class="avatar-editor__color-inputs">
         <label class="premium-form-field">
           <span>Custom Hex</span>
-          <input type="text" class="premium-form-input" formControlName="color" placeholder="#4CAF50" />
+          <input
+            type="text"
+            name="fld_av_01_n"
+            id="fld_av_01"
+            class="premium-form-input"
+            formControlName="color"
+            placeholder="#4CAF50"
+            autocomplete="random123"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+          />
         </label>
 
         <label class="premium-form-field">

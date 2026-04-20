@@ -69,11 +69,13 @@
             <div class="premium-form-card">
               <div *ngIf="successMessage" class="contact-feedback">{{ successMessage }}</div>
 
-              <form [formGroup]="contactForm" (ngSubmit)="submit()" class="premium-form premium-form--compact">
+              <form [formGroup]="contactForm" (ngSubmit)="submit()" class="premium-form premium-form--compact" autocomplete="nope">
+                <input type="text" name="fake_user" style="display:none" tabindex="-1" aria-hidden="true" />
+                <input type="password" name="fake_pass" style="display:none" tabindex="-1" aria-hidden="true" />
                 <div class="premium-form-field">
-                  <label for="contact-name">Your name</label>
+                  <label for="fld_ct_01">Your name</label>
                   <app-autocomplete-input
-                    inputId="contact-name"
+                    inputId="fld_ct_01"
                     inputClass="premium-form-input"
                     context="contact"
                     formControlName="name"
@@ -83,15 +85,20 @@
                 </div>
 
                 <div class="premium-form-field">
-                  <label for="contact-email">Email address</label>
+                  <label for="fld_ct_02">Email address</label>
                   <div class="premium-form-input-wrap">
                     <span class="premium-form-input-wrap__icon">@</span>
                     <input
-                      id="contact-email"
+                      id="fld_ct_02"
                       type="email"
+                      name="fld_ct_02_n"
                       class="premium-form-input premium-form-input--with-icon"
                       placeholder="Email address"
                       formControlName="email"
+                      autocomplete="random123"
+                      autocorrect="off"
+                      autocapitalize="off"
+                      spellcheck="false"
                     />
                   </div>
                   <small *ngIf="contactForm.controls.email.touched && contactForm.controls.email.hasError('required')">Your email is required.</small>
@@ -99,14 +106,14 @@
                 </div>
 
                 <div class="premium-form-field">
-                  <label for="contact-message">How can we help?</label>
+                  <label for="fld_ct_03">How can we help?</label>
                   <app-autocomplete-input
-                    inputId="contact-message"
+                    inputId="fld_ct_03"
                     inputClass="premium-form-textarea"
                     context="contact"
                     [multiline]="true"
                     [rows]="4"
-                    [spellcheck]="true"
+                    [spellcheck]="false"
                     formControlName="message"
                     placeholder="Tell us about your request"
                   />

@@ -1,11 +1,19 @@
 .premium-form-shell {
+  box-sizing: border-box;
   position: relative;
   width: 100%;
 }
 
+.premium-form-shell *,
+.premium-form-shell *::before,
+.premium-form-shell *::after {
+  box-sizing: inherit;
+}
+
 .premium-form-shell--page {
   min-height: 100vh;
-  padding: 32px;
+  overflow-x: clip;
+  padding: clamp(16px, 2.8vw, 32px);
 }
 
 .premium-form-shell--section {
@@ -16,9 +24,9 @@
   align-items: stretch;
   display: grid;
   gap: 28px;
-  grid-template-columns: minmax(300px, 0.92fr) minmax(460px, 1.08fr);
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
   margin: 0 auto;
-  max-width: 1220px;
+  max-width: 1200px;
   width: 100%;
 }
 
@@ -64,13 +72,13 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  max-width: 560px;
+  max-width: min(100%, 560px);
   min-height: 100%;
   width: 100%;
 }
 
 .premium-form-shell__content-inner--wide {
-  max-width: 880px;
+  max-width: min(100%, 880px);
 }
 
 .premium-form-brand {
@@ -256,7 +264,8 @@
 
 .premium-form {
   display: grid;
-  gap: 12px;
+  gap: 16px;
+  min-width: 0;
 }
 
 .premium-form--compact {
@@ -265,7 +274,8 @@
 
 .premium-form-grid {
   display: grid;
-  gap: 10px;
+  gap: 16px;
+  min-width: 0;
 }
 
 .premium-form-grid--two-columns,
@@ -313,7 +323,8 @@
 
 .premium-form-field {
   display: grid;
-  gap: 5px;
+  gap: 8px;
+  min-width: 0;
 }
 
 .premium-form-field--full {
@@ -330,6 +341,10 @@
   color: #163432;
   font-size: 12.5px;
   font-weight: 700;
+}
+
+.premium-form-field > * {
+  min-width: 0;
 }
 
 .premium-form-input-wrap {
@@ -532,9 +547,9 @@
 .auth-container {
   align-items: stretch;
   gap: 28px;
-  grid-template-columns: minmax(320px, 1.05fr) minmax(420px, 0.95fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   min-height: calc(100vh - 64px);
-  max-width: 1380px;
+  max-width: 1200px;
   width: 100%;
 }
 
@@ -557,12 +572,12 @@
 }
 
 .auth-card {
-  max-width: 560px;
+  max-width: min(100%, 560px);
   width: 100%;
 }
 
 .auth-right .premium-form-shell__content-inner--wide .auth-card {
-  max-width: 880px;
+  max-width: min(100%, 880px);
 }
 
 .premium-form-button--secondary {

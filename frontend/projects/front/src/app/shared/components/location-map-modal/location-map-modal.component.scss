@@ -3,7 +3,12 @@
 }
 
 .location-map-modal {
+  align-items: center;
+  box-sizing: border-box;
+  display: grid;
   inset: 0;
+  justify-items: center;
+  padding: clamp(16px, 3vw, 24px);
   position: fixed;
   z-index: 2200;
 }
@@ -23,15 +28,13 @@
   box-shadow: 0 28px 80px rgb(16 28 24 / 28%);
   display: grid;
   gap: 18px;
-  left: 50%;
-  max-height: min(88vh, 860px);
-  max-width: min(92vw, 920px);
-  overflow: hidden;
+  max-height: calc(100dvh - clamp(32px, 6vw, 48px));
+  max-width: 800px;
+  overflow: auto;
   padding: 24px;
-  position: absolute;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: min(92vw, 920px);
+  position: relative;
+  width: min(100%, 800px);
+  z-index: 1;
 }
 
 .location-map-modal__header {
@@ -85,15 +88,14 @@
   background: linear-gradient(180deg, #f8fbf9 0%, #f2f7f4 100%);
   border: 1px solid #dbe8e1;
   border-radius: 20px;
-  min-height: 380px;
+  min-height: 400px;
   overflow: hidden;
   position: relative;
+  width: 100%;
 }
 
-.location-map-modal__map,
 .location-map-modal__map {
-  height: 100%;
-  min-height: 380px;
+  height: 400px;
   width: 100%;
 }
 
@@ -126,6 +128,7 @@
 
 .location-map-modal__footer {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
   justify-content: flex-end;
 }
@@ -148,24 +151,34 @@
 @keyframes locationMapModalIn {
   from {
     opacity: 0;
-    transform: translate(-50%, -46%);
+    transform: translateY(12px);
   }
 
   to {
     opacity: 1;
-    transform: translate(-50%, -50%);
+    transform: translateY(0);
   }
 }
 
 @media (max-width: 767px) {
   .location-map-modal__panel {
-    max-height: 92vh;
+    gap: 16px;
+    max-height: calc(100dvh - 24px);
     padding: 18px;
   }
 
   .location-map-modal__header,
   .location-map-modal__footer {
     flex-direction: column;
+  }
+
+  .location-map-modal__map-shell,
+  .location-map-modal__map {
+    min-height: 320px;
+  }
+
+  .location-map-modal__map {
+    height: 320px;
   }
 
   .location-map-modal__footer > * {

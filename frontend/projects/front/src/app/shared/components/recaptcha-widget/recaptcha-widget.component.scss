@@ -1,13 +1,24 @@
 .recaptcha-shell {
+  --recaptcha-scale: 1.05;
   display: grid;
   gap: 8px;
   justify-items: center;
+  margin-inline: auto;
+  max-width: min(100%, calc(304px * var(--recaptcha-scale)));
+  overflow: visible;
+  padding: 6px 0 0;
   text-align: center;
+  width: fit-content;
 }
 
 .recaptcha-host {
   display: inline-block;
+  height: calc(78px * var(--recaptcha-scale));
   min-height: 78px;
+  max-width: 304px;
+  transform: scale(var(--recaptcha-scale));
+  transform-origin: top center;
+  width: 304px;
 }
 
 .recaptcha-info {
@@ -16,4 +27,16 @@
 
 .recaptcha-error {
   color: #c0392b;
+}
+
+@media (max-width: 767.98px) {
+  .recaptcha-shell {
+    --recaptcha-scale: 0.96;
+  }
+}
+
+@media (max-width: 420px) {
+  .recaptcha-shell {
+    --recaptcha-scale: 0.86;
+  }
 }

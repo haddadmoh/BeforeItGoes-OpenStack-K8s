@@ -1,11 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Component, DestroyRef, ElementRef, EventEmitter, Output, ViewChild, inject, signal } from '@angular/core';
-import { catchError, finalize, of } from 'rxjs';
+import { catchError, finalize, Observable, of } from 'rxjs';
 
 import { LocationSearchService, ReverseGeocodeResult } from '../../../core/services/location-search.service';
 
 type LeafletMap = {
+  invalidateSize: (options?: { pan?: boolean; debounceMoveend?: boolean } | boolean) => LeafletMap;
   setView: (coords: [number, number], zoom: number) => LeafletMap;
   on: (eventName: string, handler: (event: { latlng: { lat: number; lng: number } }) => void) => LeafletMap;
   remove: () => void;
@@ -31,6 +32,8 @@ declare global {
 const TUNISIA_CENTER: [number, number] = [34.117, 9.336];
 const TUNISIA_ZOOM = 6;
 
+type SelectedLatLng = { lat: number; lng: number };
+
 @Component({
   selector: 'app-location-map-modal',
   imports: [CommonModule],
@@ -50,14 +53,17 @@ export class LocationMapModalComponent {
   readonly isResolvingLocation = signal(false);
   readonly errorMessage = signal('');
   readonly selectedLocation = signal<ReverseGeocodeResult | null>(null);
+  selectedLatLng: SelectedLatLng | null = null;
 
   private map: LeafletMap | null = null;
   private marker: LeafletMarker | null = null;
+  private mapResizeTimeoutId: number | null = null;
 
   async ngAfterViewInit(): Promise<void> {
     try {
       await this.ensureLeafletLoaded();
       this.initializeMap();
+      this.scheduleMapResize();
       this.isLoadingMap.set(false);
     } catch {
       this.isLoadingMap.set(false);
@@ -65,17 +71,28 @@ export class LocationMapModalComponent {
     }
   }
 
-  close(): void {
+  closeModal(): void {
     this.closed.emit();
   }
 
-  confirmSelection(): void {
-    const location = this.selectedLocation();
-    if (!location) {
+  confirmLocation(): void {
+    if (!this.selectedLatLng || this.isResolvingLocation()) {
       return;
     }
 
-    this.locationSelected.emit(location);
+    this.errorMessage.set('');
+    this.isResolvingLocation.set(true);
+
+    this.getCityFromCoords(this.selectedLatLng.lat, this.selectedLatLng.lng)
+      .pipe(
+        finalize(() => this.isResolvingLocation.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((location) => {
+        this.selectedLocation.set(location);
+        this.locationSelected.emit(location);
+        this.closeModal();
+      });
   }
 
   useCurrentLocation(): void {
@@ -124,12 +141,28 @@ export class LocationMapModalComponent {
     });
   }
 
+  private scheduleMapResize(): void {
+    if (!this.map) {
+      return;
+    }
+
+    if (this.mapResizeTimeoutId !== null) {
+      window.clearTimeout(this.mapResizeTimeoutId);
+    }
+
+    this.mapResizeTimeoutId = window.setTimeout(() => {
+      this.map?.invalidateSize({ pan: false, debounceMoveend: true });
+      this.mapResizeTimeoutId = null;
+    }, 200);
+  }
+
   private handleMapSelection(latitude: number, longitude: number, zoom = 15): void {
     const leaflet = window.L;
     if (!leaflet || !this.map) {
       return;
     }
 
+    this.selectedLatLng = { lat: latitude, lng: longitude };
     this.errorMessage.set('');
     this.isResolvingLocation.set(true);
     this.map.setView([latitude, longitude], zoom);
@@ -140,26 +173,30 @@ export class LocationMapModalComponent {
       this.marker.setLatLng([latitude, longitude]);
     }
 
-    this.locationSearchService
-      .reverseGeocode(latitude, longitude)
+    this.getCityFromCoords(latitude, longitude)
       .pipe(
-        catchError(() => {
-          this.errorMessage.set('The selected point was saved, but the address could not be resolved automatically.');
-          return of({
-            city: '',
-            postalCode: '',
-            address: '',
-            displayName: `Latitude ${latitude.toFixed(5)}, Longitude ${longitude.toFixed(5)}`,
-            latitude,
-            longitude,
-          } satisfies ReverseGeocodeResult);
-        }),
         finalize(() => this.isResolvingLocation.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((result) => {
         this.selectedLocation.set(result);
       });
+  }
+
+  private getCityFromCoords(latitude: number, longitude: number): Observable<ReverseGeocodeResult> {
+    return this.locationSearchService.reverseGeocode(latitude, longitude).pipe(
+      catchError(() => {
+        this.errorMessage.set('The selected point was saved, but the address could not be resolved automatically.');
+        return of({
+          city: '',
+          postalCode: '',
+          address: '',
+          displayName: `Latitude ${latitude.toFixed(5)}, Longitude ${longitude.toFixed(5)}`,
+          latitude,
+          longitude,
+        } satisfies ReverseGeocodeResult);
+      }),
+    );
   }
 
   private async ensureLeafletLoaded(): Promise<void> {
