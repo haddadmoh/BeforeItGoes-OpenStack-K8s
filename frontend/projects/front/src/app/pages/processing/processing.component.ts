@@ -7,6 +7,7 @@ import {
   CollectionConfirmationRequest,
   MoistureLevel,
   TreatmentEstimateResponse,
+  WasteLot,
   WasteSortingRequest
 } from '../../core/models/waste-lot.model';
 
@@ -18,11 +19,14 @@ import {
   styleUrls: ['./processing.component.scss']
 })
 export class ProcessingComponent implements OnInit {
+
   wasteLotId!: number;
+  wasteLot!: WasteLot; // 🔥 plus de null => pas de ?. dans HTML
 
   collectForm!: FormGroup;
   sortForm!: FormGroup;
 
+  loadingLot = true;
   loadingCollect = false;
   loadingSort = false;
   loadingEstimate = false;
@@ -41,125 +45,180 @@ export class ProcessingComponent implements OnInit {
     private recyclageService: RecyclageService
   ) {}
 
-ngOnInit(): void {
-  const id = this.route.snapshot.paramMap.get('id');
+  ngOnInit(): void {
+    const id = this.route.snapshot.paramMap.get('id');
 
-  if (!id) {
-    this.errorMessage = 'No waste lot selected. Please open this page from a specific waste lot.';
-    return;
+    if (!id) {
+      this.errorMessage = 'No waste lot selected.';
+      return;
+    }
+
+    this.wasteLotId = Number(id);
+
+    this.collectForm = this.fb.group({
+      collectedQuantity: [null, [Validators.required, Validators.min(0.1)]],
+      collectionNotes: ['']
+    });
+
+    this.sortForm = this.fb.group({
+      contaminationRate: [null, [Validators.required, Validators.min(0), Validators.max(1)]],
+      moistureLevel: ['MEDIUM', Validators.required],
+      sortingNotes: ['']
+    });
+
+    this.loadWasteLot();
   }
 
-  this.wasteLotId = Number(id);
-  console.log('processing wasteLotId =>', this.wasteLotId);
+  // =========================
+  // LOAD DATA
+  // =========================
+  loadWasteLot(): void {
+    this.loadingLot = true;
+    this.errorMessage = '';
 
-  this.collectForm = this.fb.group({
-    collectedQuantity: [null, [Validators.required, Validators.min(0.1)]],
-    collectionNotes: ['']
-  });
-
-  this.sortForm = this.fb.group({
-    contaminationRate: [null, [Validators.required, Validators.min(0), Validators.max(1)]],
-    moistureLevel: ['MEDIUM', Validators.required],
-    sortingNotes: ['']
-  });
-}
-
-confirmCollection(): void {
-  console.log('confirmCollection called');
-  console.log('confirmCollection wasteLotId =>', this.wasteLotId);
-console.log('collectForm valid =>', this.collectForm.valid);
-console.log('collectForm value =>', this.collectForm.value);
-
-  if (this.collectForm.invalid || !this.wasteLotId) {
-    console.log('FORM INVALID OR NO ID', this.collectForm.value, this.wasteLotId);
-    this.collectForm.markAllAsTouched();
-    return;
+    this.recyclageService.getWasteLotById(this.wasteLotId).subscribe({
+      next: (lot) => {
+        this.wasteLot = lot;
+        this.loadingLot = false;
+        this.prefillFormsFromLot();
+      },
+      error: (err) => {
+        this.loadingLot = false;
+        this.errorMessage = err?.error?.message || 'Failed to load waste lot.';
+      }
+    });
   }
 
-  this.errorMessage = '';
-  this.collectSuccess = '';
-  this.loadingCollect = true;
+  prefillFormsFromLot(): void {
+    this.collectForm.patchValue({
+      collectedQuantity: this.wasteLot.collectedQuantity ?? null,
+      collectionNotes: this.wasteLot.collectionNotes ?? ''
+    });
 
-  const payload = {
-    collectedQuantity: this.collectForm.value.collectedQuantity,
-    collectionNotes: this.collectForm.value.collectionNotes || ''
-  };
-
-  console.log('CONFIRM COLLECTION payload =>', payload);
-
-  this.recyclageService.confirmCollection(this.wasteLotId, payload).subscribe({
-    next: (res) => {
-      console.log('CONFIRM COLLECTION success =>', res);
-      this.collectSuccess = 'Collection confirmed successfully.';
-      this.loadingCollect = false;
-    },
-    error: (err) => {
-      console.error('CONFIRM COLLECTION error =>', err);
-      this.errorMessage = err?.error?.message || 'Failed to confirm collection.';
-      this.loadingCollect = false;
-    }
-  });
-}
-
-sortWasteLot(): void {
-  console.log('sortWasteLot called');
-
-  if (this.sortForm.invalid || !this.wasteLotId) {
-    console.log('FORM INVALID OR NO ID', this.sortForm.value, this.wasteLotId);
-    this.sortForm.markAllAsTouched();
-    return;
+    this.sortForm.patchValue({
+      contaminationRate: this.wasteLot.contaminationRate ?? null,
+      moistureLevel: this.wasteLot.moistureLevel ?? 'MEDIUM',
+      sortingNotes: this.wasteLot.sortingNotes ?? ''
+    });
   }
 
-  this.errorMessage = '';
-  this.sortSuccess = '';
-  this.loadingSort = true;
+  // =========================
+  // STATE LOGIC
+  // =========================
+  get shouldShowCollectionForm(): boolean {
+    return (
+      this.wasteLot.status === 'COLLECTION_PLANNED' &&
+      (this.wasteLot.collectedQuantity == null || this.wasteLot.collectedQuantity <= 0)
+    );
+  }
 
-  const payload = {
-    contaminationRate: this.sortForm.value.contaminationRate,
-    moistureLevel: this.sortForm.value.moistureLevel,
-    sortingNotes: this.sortForm.value.sortingNotes || ''
-  };
+  get shouldShowCollectedSummary(): boolean {
+    return (
+      this.wasteLot.status !== 'COLLECTION_PLANNED'
+    );
+  }
 
-  console.log('SORT payload =>', payload);
+  get shouldShowSortForm(): boolean {
+    return (
+      this.wasteLot.status === 'COLLECTED' ||
+      this.wasteLot.status === 'SORTED'
+    );
+  }
 
-  this.recyclageService.sortWasteLot(this.wasteLotId, payload).subscribe({
-    next: (res) => {
-      console.log('SORT success =>', res);
-      this.sortSuccess = 'Waste lot sorted successfully.';
-      this.loadingSort = false;
-    },
-    error: (err) => {
-      console.error('SORT error =>', err);
-      this.errorMessage = err?.error?.message || 'Failed to sort waste lot.';
-      this.loadingSort = false;
+  get shouldShowEstimateButton(): boolean {
+    return this.wasteLot.status === 'SORTED';
+  }
+
+  get shouldShowContinueToTreatment(): boolean {
+    return this.wasteLot.status === 'ESTIMATED';
+  }
+
+  // =========================
+  // ACTIONS
+  // =========================
+  confirmCollection(): void {
+    if (this.collectForm.invalid) {
+      this.collectForm.markAllAsTouched();
+      return;
     }
-  });
-}
 
-estimateTreatment(): void {
-  console.log('estimateTreatment called');
+    this.resetMessages();
+    this.loadingCollect = true;
 
-  if (!this.wasteLotId) return;
+    const payload: CollectionConfirmationRequest = {
+      collectedQuantity: this.collectForm.value.collectedQuantity,
+      collectionNotes: this.collectForm.value.collectionNotes ?? ''
+    };
 
-  this.errorMessage = '';
-  this.loadingEstimate = true;
+    this.recyclageService.confirmCollection(this.wasteLotId, payload).subscribe({
+      next: () => {
+        this.collectSuccess = 'Collection confirmed successfully.';
+        this.loadingCollect = false;
+        this.loadWasteLot();
+      },
+      error: (err) => {
+        this.errorMessage = err?.error?.message || 'Failed to confirm collection.';
+        this.loadingCollect = false;
+      }
+    });
+  }
 
-  this.recyclageService.estimateTreatment(this.wasteLotId).subscribe({
-    next: (res) => {
-      console.log('ESTIMATE success =>', res);
-      this.estimateResult = res;
-      this.loadingEstimate = false;
-    },
-    error: (err) => {
-      console.error('ESTIMATE error =>', err);
-      this.errorMessage = err?.error?.message || 'Failed to estimate treatment.';
-      this.loadingEstimate = false;
+  sortWasteLot(): void {
+    if (this.sortForm.invalid) {
+      this.sortForm.markAllAsTouched();
+      return;
     }
-  });
-}
 
+    this.resetMessages();
+    this.loadingSort = true;
+
+    const payload: WasteSortingRequest = {
+      contaminationRate: this.sortForm.value.contaminationRate,
+      moistureLevel: this.sortForm.value.moistureLevel,
+      sortingNotes: this.sortForm.value.sortingNotes ?? ''
+    };
+
+    this.recyclageService.sortWasteLot(this.wasteLotId, payload).subscribe({
+      next: () => {
+        this.sortSuccess = 'Waste lot sorted successfully.';
+        this.loadingSort = false;
+        this.loadWasteLot();
+      },
+      error: (err) => {
+        this.errorMessage = err?.error?.message || 'Failed to sort waste lot.';
+        this.loadingSort = false;
+      }
+    });
+  }
+
+  estimateTreatment(): void {
+    this.resetMessages();
+    this.loadingEstimate = true;
+
+    this.recyclageService.estimateTreatment(this.wasteLotId).subscribe({
+      next: (res) => {
+        this.estimateResult = res;
+        this.loadingEstimate = false;
+        this.loadWasteLot();
+      },
+      error: (err) => {
+        this.errorMessage = err?.error?.message || 'Failed to estimate treatment.';
+        this.loadingEstimate = false;
+      }
+    });
+  }
+
+  // =========================
+  // HELPERS
+  // =========================
   isInvalid(form: FormGroup, controlName: string): boolean {
     const control = form.get(controlName);
     return !!control && control.invalid && (control.dirty || control.touched);
+  }
+
+  private resetMessages(): void {
+    this.errorMessage = '';
+    this.collectSuccess = '';
+    this.sortSuccess = '';
   }
 }

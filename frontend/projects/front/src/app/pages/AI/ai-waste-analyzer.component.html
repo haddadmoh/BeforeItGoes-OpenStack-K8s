@@ -1,0 +1,77 @@
+<div class="ai-page">
+  <div class="ai-shell">
+    <div class="ai-header-card">
+      <span class="ai-badge">BEFOREITGOES AI</span>
+      <h1>Analyse intelligente des déchets par image</h1>
+      <p>
+        Importez une image pour obtenir une prédiction du type de déchet,
+        savoir s’il est recyclable, et recevoir une recommandation de traitement.
+      </p>
+      <p class="ai-mini-info">
+  Analyse en temps réel avec intelligence artificielle
+</p>
+    </div>
+
+    <div class="ai-content-grid">
+      <div class="ai-upload-card">
+        <h3>Importer une image</h3>
+        <p class="muted">
+          Cette page est accessible au vendor et au recycle partner.
+        </p>
+
+        <input type="file" accept="image/*" (change)="onFileSelected($event)" />
+
+        <div class="preview-box" *ngIf="previewUrl">
+          <img [src]="previewUrl" alt="Preview" />
+        </div>
+
+        <button class="analyze-btn" (click)="analyzeImage()" [disabled]="loading || !selectedFile">
+          {{ loading ? 'Analyse en cours...' : 'Analyser l’image' }}
+        </button>
+
+        <p class="error-text" *ngIf="errorMessage">{{ errorMessage }}</p>
+      </div>
+
+      <div class="ai-result-card">
+        <h3>Résultat de l’analyse</h3>
+
+        <ng-container *ngIf="analysisResult; else emptyState">
+          <div class="result-grid">
+            <div class="result-item">
+              <span>Type détecté</span>
+              <strong>{{ analysisResult.predictedType }}</strong>
+            </div>
+
+            <div class="result-item">
+              <span>Recyclable</span>
+              <strong>{{ analysisResult.recyclable ? 'Oui' : 'Non' }}</strong>
+            </div>
+
+            <div class="result-item">
+              <span>Confiance</span>
+              <strong>{{ confidencePercent }}</strong>
+            </div>
+
+            <div class="result-item">
+              <span>Traitement recommandé</span>
+              <strong>{{ analysisResult.recommendedTreatment }}</strong>
+            </div>
+          </div>
+
+          <div class="reason-box">
+            <h4>Raison</h4>
+            <p>{{ analysisResult.recommendationReason }}</p>
+          </div>
+        </ng-container>
+
+        <ng-template #emptyState>
+          <div class="empty-state">
+            <p>
+              Aucun résultat pour le moment. Importez une image puis lancez l’analyse.
+            </p>
+          </div>
+        </ng-template>
+      </div>
+    </div>
+  </div>
+</div>

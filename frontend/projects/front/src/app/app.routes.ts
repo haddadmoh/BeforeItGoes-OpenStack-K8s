@@ -140,6 +140,12 @@ export const routes: Routes = [
           import('./pages/sign-up/sign-up.component').then((module) => module.SignUpComponent),
       },
       {
+  path: 'recyclage/ai-analyzer',
+  loadComponent: () =>
+    import('./pages/AI/ai-waste-analyzer.component')
+      .then(m => m.AiWasteAnalyzerComponent)
+},
+      {
         path: 'profile',
         canActivate: [authGuard],
         loadComponent: () =>

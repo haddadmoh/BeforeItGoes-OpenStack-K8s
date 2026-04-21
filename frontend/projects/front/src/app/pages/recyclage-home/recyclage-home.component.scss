@@ -298,7 +298,15 @@
   padding: 20px;
   min-height: 170px;
 }
+.action-grid-single {
+  grid-template-columns: 1fr;
+}
 
+.action-box-featured {
+  min-height: 220px;
+  background: linear-gradient(135deg, #f7fbf9, #eef8f3);
+  border: 1px solid #d7ebe1;
+}
 @media (max-width: 1200px) {
   .hero-shell {
     grid-template-columns: 1fr;

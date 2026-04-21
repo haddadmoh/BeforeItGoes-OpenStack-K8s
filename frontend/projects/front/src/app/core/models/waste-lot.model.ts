@@ -12,16 +12,54 @@ export interface WasteLot {
     | 'RECYCLED'
     | 'DELIVERED'
     | 'CANCELLED';
+
   description?: string;
   rejectionReason?: string;
   createdAt?: string;
+
+  // existing treatment/output fields
   processedQuantity?: number;
   compostProduced?: number;
+
+  // ✅ collection fields
+  collectedQuantity?: number;
+  collectionNotes?: string;
+  collectionDate?: string;
+
+  // ✅ sorting fields
+  contaminationRate?: number;
+  moistureLevel?: 'LOW' | 'MEDIUM' | 'HIGH';
+  sortingNotes?: string;
+
+  // ✅ estimation fields
+  estimatedProcessableQuantity?: number;
+  estimatedRejectedQuantity?: number;
+  estimatedOutputQuantity?: number;
+  estimatedDurationDays?: number;
+  estimatedCo2SavedKg?: number;
+
+  recommendedTreatment?: TreatmentType;
+  recommendationReason?: string;
+
+  weatherAdjustedFactor?: number;
+  averageTemperature?: number;
+  averageHumidity?: number;
+  precipitationMm?: number;
+
+  // optional runtime fields
+  treatmentType?: string;
+  processingNotes?: string;
+  treatmentStartedAt?: string;
+  treatmentCompletedAt?: string;
+  deliveredAt?: string;
+  deliveryDestination?: string;
+
   vendor?: {
     id?: number;
     fullName?: string;
     email?: string;
   };
+
   recyclePartner?: {
     id?: number;
     fullName?: string;
@@ -62,8 +100,8 @@ export interface TreatmentEstimateResponse {
 }
 
 export interface StartTreatmentRequest {
-  treatmentType?: TreatmentType;
-  processingNotes?: string;
+  treatmentType: string;
+  processingNotes: string;
 }
 
 export interface CompleteTreatmentRequest {

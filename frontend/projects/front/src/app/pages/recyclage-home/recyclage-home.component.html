@@ -46,7 +46,24 @@
         <p>
           Accédez aux actions principales selon votre rôle et avancez dans le cycle de recyclage.
         </p>
+<div class="content-card" *ngIf="showVendorSection() || showPartnerSection()">
+  <div class="section-bar"></div>
+  <div class="section-head">
+    <span class="section-pill">AI ANALYZER</span>
+    <h3>Analyser une image de déchet</h3>
+  </div>
 
+  <div class="action-grid action-grid-single">
+    <div class="action-box action-box-featured">
+      <h4>Analyse intelligente par image</h4>
+      <p>
+        Importez une image pour identifier le type de déchet, savoir s’il est
+        recyclable ou non, et obtenir une recommandation de traitement.
+      </p>
+      <a routerLink="/recyclage/ai-analyzer" class="text-link">Ouvrir l’analyse IA</a>
+    </div>
+  </div>
+</div>
        <div class="hero-actions" *ngIf="showVendorSection()">
   <a routerLink="/recyclage/declarer" class="primary-btn">Déclarer un déchet</a>
   <a routerLink="/recyclage/mes-dechets" class="secondary-btn">Mes déchets</a>
