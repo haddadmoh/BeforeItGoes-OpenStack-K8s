@@ -804,6 +804,69 @@ export class OfferDetailsComponent implements OnInit, OnDestroy {
   }
 
   // ── Helpers UI ────────────────────────────────────────
+  getOfferVendorBadges(): string[] {
+    if (!this.offer) {
+      return [];
+    }
+
+    const rawBadges = this.offer.vendorBadges;
+    if (Array.isArray(rawBadges) && rawBadges.length > 0) {
+      return rawBadges.filter((badge) => typeof badge === 'string' && badge.trim().length > 0);
+    }
+
+    const singleBadge = this.offer.vendorBadge;
+    return typeof singleBadge === 'string' && singleBadge.trim().length > 0
+      ? [singleBadge.trim()]
+      : [];
+  }
+
+  formatVendorBadge(badge: string): string {
+    const key = badge.trim().toUpperCase().replace(/[\s-]+/g, '_');
+
+    switch (key) {
+      case 'TOP_VENDOR':
+        return 'Top Vendor';
+      case 'NORMAL':
+        return 'Trusted Vendor';
+      case 'LOW_PERFORMER':
+        return 'Needs Attention';
+      default:
+        return badge
+          .toLowerCase()
+          .replace(/_/g, ' ')
+          .replace(/\b\w/g, (char) => char.toUpperCase());
+    }
+  }
+
+  getVendorBadgeTone(badge: string): string {
+    const key = badge.trim().toUpperCase().replace(/[\s-]+/g, '_');
+
+    switch (key) {
+      case 'TOP_VENDOR':
+        return 'top';
+      case 'NORMAL':
+        return 'normal';
+      case 'LOW_PERFORMER':
+        return 'low';
+      default:
+        return 'default';
+    }
+  }
+
+  getVendorBadgeIcon(badge: string): string {
+    const key = badge.trim().toUpperCase().replace(/[\s-]+/g, '_');
+
+    switch (key) {
+      case 'TOP_VENDOR':
+        return 'workspace_premium';
+      case 'NORMAL':
+        return 'verified';
+      case 'LOW_PERFORMER':
+        return 'priority_high';
+      default:
+        return 'military_tech';
+    }
+  }
   getDiscount(): number {
     if (!this.offer) return 0;
     return Math.round(
@@ -947,3 +1010,6 @@ export class OfferDetailsComponent implements OnInit, OnDestroy {
     });
   }
 }
+
+
+

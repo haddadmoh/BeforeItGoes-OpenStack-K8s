@@ -574,6 +574,57 @@
   letter-spacing: -0.02em;
 }
 
+.vendor-badges-row {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vendor-badge-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+
+  mat-icon {
+    width: 15px;
+    height: 15px;
+    font-size: 15px;
+  }
+
+  &--top {
+    color: #7a4b00;
+    background: linear-gradient(135deg, #fff7d6 0%, #fbe48b 52%, #f2ca52 100%);
+    border-color: rgba(162, 108, 11, 0.28);
+    box-shadow: 0 7px 16px rgba(226, 177, 66, 0.28);
+  }
+
+  &--normal {
+    color: #0f5f4d;
+    background: linear-gradient(135deg, #e8fff6 0%, #b8f5dd 100%);
+    border-color: rgba(14, 137, 106, 0.3);
+  }
+
+  &--low {
+    color: #7f1d1d;
+    background: linear-gradient(135deg, #ffe7e7 0%, #fecaca 100%);
+    border-color: rgba(185, 28, 28, 0.28);
+  }
+
+  &--default {
+    color: #1e3a8a;
+    background: linear-gradient(135deg, #ecf5ff 0%, #dbeafe 100%);
+    border-color: rgba(59, 130, 246, 0.28);
+  }
+}
+
 .possible-contents-wrap {
   display: flex;
   flex-wrap: wrap;
@@ -1786,3 +1837,6 @@
     flex-wrap: wrap;
   }
 }
+
+
+

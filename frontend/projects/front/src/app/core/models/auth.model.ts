@@ -68,6 +68,8 @@ export interface UserProfileResponseDto {
   updatedAt: string | null;
   blockedAt: string | null;
   lastLoginAt: string | null;
+  vendorBadge?: string | null;
+  vendorBadges?: string[];
 }
 
 export interface LinkedAuthProviderDto {
@@ -113,3 +115,5 @@ export interface ApiErrorResponse {
   fields?: Record<string, string>;
   details?: Record<string, unknown>;
 }
+
+

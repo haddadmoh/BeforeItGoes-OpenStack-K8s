@@ -234,6 +234,20 @@
                 <span>{{ offer.category | titlecase }}</span>
               </div>
 
+              @if (getOfferVendorBadges(offer).length > 0) {
+                <div class="offer-card__vendor-badges">
+                  @for (badge of getOfferVendorBadges(offer); track badge) {
+                    <span
+                      class="offer-card__vendor-badge"
+                      [class]="'offer-card__vendor-badge offer-card__vendor-badge--' + getVendorBadgeTone(badge)"
+                    >
+                      <mat-icon>{{ getVendorBadgeIcon(badge) }}</mat-icon>
+                      <span>{{ formatVendorBadge(badge) }}</span>
+                    </span>
+                  }
+                </div>
+              }
+
               <h3 class="offer-card__title">{{ offer.title }}</h3>
               <p class="offer-card__desc">{{ offer.description }}</p>
 
@@ -336,3 +350,5 @@
     }
   </div>
 </div>
+
+

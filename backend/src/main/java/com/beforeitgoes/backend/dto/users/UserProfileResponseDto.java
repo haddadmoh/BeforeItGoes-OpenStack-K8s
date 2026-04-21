@@ -2,6 +2,7 @@ package com.beforeitgoes.backend.dto.users;
 
 import com.beforeitgoes.backend.Entities.Role;
 import com.beforeitgoes.backend.Entities.Status;
+import com.beforeitgoes.backend.Entities.VendorBadge;
 
 import java.time.LocalDateTime;
 

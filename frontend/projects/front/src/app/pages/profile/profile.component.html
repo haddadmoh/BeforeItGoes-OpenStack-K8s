@@ -26,6 +26,13 @@
             <h3>{{ profile.fullName }}</h3>
             <p>{{ roleDescription }}</p>
 
+            <div *ngIf="profileBadges.length > 0" class="profile-badges">
+              <span *ngFor="let badge of profileBadges" class="profile-badge-chip">
+                <i class="bx bx-badge-check"></i>
+                {{ badge }}
+              </span>
+            </div>
+
             <div class="profile-hero__facts">
               <div class="profile-fact">
                 <span>Email</span>
@@ -252,3 +259,5 @@
     </ng-container>
   </div>
 </section>
+
+

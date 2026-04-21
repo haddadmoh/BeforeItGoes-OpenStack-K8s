@@ -14,6 +14,38 @@ export class OfferService {
 
   constructor(private http: HttpClient) {}
 
+  private normalizeBadges(raw: unknown): string[] {
+    const toLabel = (badge: unknown): string => {
+      if (typeof badge === 'string') {
+        return badge.trim();
+      }
+
+      if (!badge || typeof badge !== 'object') {
+        return '';
+      }
+
+      const source = badge as Record<string, unknown>;
+      const label =
+        source['label'] ??
+        source['name'] ??
+        source['title'] ??
+        source['badgeName'] ??
+        source['badgeType'] ??
+        source['type'] ??
+        source['code'] ??
+        source['value'];
+
+      return typeof label === 'string' ? label.trim() : '';
+    };
+
+    if (Array.isArray(raw)) {
+      return raw.map((badge) => toLabel(badge)).filter((badge) => badge.length > 0);
+    }
+
+    const single = toLabel(raw);
+    return single ? [single] : [];
+  }
+
   private normalizeOfferItem(rawItem: unknown): OfferItemResponseDTO {
     const source = (rawItem ?? {}) as Record<string, unknown>;
     return {
@@ -25,6 +57,11 @@ export class OfferService {
 
   private normalizeOffer(rawOffer: unknown): OfferResponseDTO {
     const source = (rawOffer ?? {}) as Record<string, unknown>;
+    const vendorSource =
+      source['vendor'] && typeof source['vendor'] === 'object'
+        ? (source['vendor'] as Record<string, unknown>)
+        : null;
+
     const rawItems =
       source['items'] ??
       source['offerItems'] ??
@@ -36,13 +73,37 @@ export class OfferService {
       ? rawItems.map((item) => this.normalizeOfferItem(item))
       : [];
 
+    const vendorBadges = this.normalizeBadges(
+      source['vendorBadges'] ??
+        source['badges'] ??
+        source['vendorBadgeList'] ??
+        source['vendorBadge'] ??
+        source['badge'] ??
+        vendorSource?.['vendorBadges'] ??
+        vendorSource?.['badges'] ??
+        vendorSource?.['vendorBadge'] ??
+        vendorSource?.['badge'],
+    );
+
     return {
       ...(source as unknown as OfferResponseDTO),
+      vendorName:
+        typeof source['vendorName'] === 'string'
+          ? source['vendorName']
+          : typeof source['storeName'] === 'string'
+            ? source['storeName']
+            : typeof vendorSource?.['fullName'] === 'string'
+              ? vendorSource['fullName']
+              : typeof vendorSource?.['name'] === 'string'
+                ? vendorSource['name']
+                : undefined,
+      vendorBadge: vendorBadges[0] ?? null,
+      vendorBadges,
       items,
     };
   }
 
-  // ✅ Paginé + search + filter — CLIENT (toutes les offres)
+  // ? Pagine + search + filter - CLIENT (toutes les offres)
   getOffers(
     page: number = 0,
     size: number = 9,
@@ -62,7 +123,7 @@ export class OfferService {
     );
   }
 
-  // ✅ Paginé + search + filter — VENDOR (ses propres offres)
+  // ? Pagine + search + filter - VENDOR (ses propres offres)
   getMyOffers(
     page: number = 0,
     size: number = 9,
@@ -82,7 +143,7 @@ export class OfferService {
     );
   }
 
-  // ── Autres méthodes existantes ───────────────────────────
+  // -- Autres methodes existantes --
 
   getOfferById(id: number): Observable<OfferResponseDTO> {
     return this.http

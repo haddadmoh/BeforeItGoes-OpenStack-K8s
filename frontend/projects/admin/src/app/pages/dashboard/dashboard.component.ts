@@ -32,6 +32,7 @@ import { PriceChartComponent } from './components/price-chart.component';
 import { SoldoutRadialComponent } from './components/soldout-radial.component';
 import { StatusDonutChartComponent } from './components/status-donut-chart.component';
 import { TimelineLineChartComponent } from './components/timeline-line-chart.component';
+import { VendorAnalyticsComponent } from './components/vendor-analytics.component';
 
 interface UserDashboardStats {
   totalUsers: number;
@@ -52,6 +53,7 @@ interface UserDashboardStats {
     TimelineLineChartComponent,
     PriceChartComponent,
     SoldoutRadialComponent,
+    VendorAnalyticsComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',

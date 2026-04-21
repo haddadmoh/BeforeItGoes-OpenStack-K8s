@@ -29,6 +29,9 @@ export interface OfferResponseDTO {
   status: string;
   vendorId: number;
   createdAt: string;
+  vendorName?: string;
+  vendorBadge?: string | null;
+  vendorBadges?: string[];
   items?: OfferItemResponseDTO[];
 }
 
@@ -49,3 +52,4 @@ export const OFFER_CATEGORIES = [
   { value: 'SUPERMARKET', label: '🛒 Supermarket' },
   { value: 'FRUITS_VEGETABLES', label: '🥦 Fruits & Vegetables' },
 ];
+

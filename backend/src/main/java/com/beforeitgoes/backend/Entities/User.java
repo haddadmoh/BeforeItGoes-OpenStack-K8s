@@ -86,6 +86,14 @@ public class User {
     @Column
     private LocalDateTime lastLogoutAt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "badge")
+    private VendorBadge badge;
+
+    @Column(name = "success_rate")
+    @Builder.Default
+    private Double successRate = 0.0;
+
     @PrePersist
     protected void onCreate() {
         LocalDateTime now = LocalDateTime.now();
@@ -242,6 +250,7 @@ public class User {
     public void setLastLogoutAt(LocalDateTime lastLogoutAt) {
         this.lastLogoutAt = lastLogoutAt;
     }
+
 
     public boolean hasUsableLocalPassword() {
         return password != null && !password.isBlank() && !Boolean.FALSE.equals(localAuthEnabled);

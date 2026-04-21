@@ -196,6 +196,19 @@
               <div class="details-card__body">
                 <div class="detail-row detail-row--title">
                   <h2 class="offer-title">{{ offer.title }}</h2>
+                  @if (getOfferVendorBadges().length > 0) {
+                    <div class="vendor-badges-row">
+                      @for (badge of getOfferVendorBadges(); track badge) {
+                        <span
+                          class="vendor-badge-chip"
+                          [class]="'vendor-badge-chip vendor-badge-chip--' + getVendorBadgeTone(badge)"
+                        >
+                          <mat-icon>{{ getVendorBadgeIcon(badge) }}</mat-icon>
+                          <span>{{ formatVendorBadge(badge) }}</span>
+                        </span>
+                      }
+                    </div>
+                  }
                 </div>
 
                 <mat-divider></mat-divider>
@@ -697,3 +710,6 @@
     }
   </div>
 </div>
+
+
+

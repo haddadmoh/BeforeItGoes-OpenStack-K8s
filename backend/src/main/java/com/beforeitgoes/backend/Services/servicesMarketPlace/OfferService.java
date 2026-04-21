@@ -10,6 +10,8 @@ import com.beforeitgoes.backend.Repositories.UserRepository;
 import com.beforeitgoes.backend.Repositories.repositoriesMarketPlace.OfferItemRepository;
 import com.beforeitgoes.backend.Repositories.repositoriesMarketPlace.OfferRepository;
 import com.beforeitgoes.backend.dto.dtoMarketPlace.*;
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -20,6 +22,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.*;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.LinkedMultiValueMap;
@@ -44,6 +48,10 @@ public class OfferService {
     private final CloudinaryService   cloudinaryService;
     private final OfferItemRepository offerItemRepository;
     private final RestTemplate        restTemplate;
+    private final JavaMailSender      mailSender;
+
+    @Value("${beforeitgoes.mail.from}")
+    private String mailFrom;
 
     @Value("${ai.validation.url:http://localhost:8000/validate-food-advanced}")
     private String aiValidationUrl;
@@ -57,6 +65,9 @@ public class OfferService {
     @Value("${ai.read.timeout:20000}")
     private int readTimeout;
 
+    // ── Seuil offre faible ────────────────────────────────
+    private static final double WEAK_DISCOUNT_THRESHOLD = 20.0;
+
     // ──────────────────────────────────────────────
     // CREATE — VENDOR ou ADMIN
     // ──────────────────────────────────────────────
@@ -65,7 +76,6 @@ public class OfferService {
 
         User user = getUserOrThrow(userEmail);
 
-        // ✅ Option A : VENDOR ou ADMIN peuvent créer une offre
         if (user.getRole() != Role.VENDOR && user.getRole() != Role.ADMIN)
             throw new UnauthorizedRoleException(
                     "Only VENDOR or ADMIN users can create an offer. " +
@@ -101,9 +111,6 @@ public class OfferService {
 
     // ──────────────────────────────────────────────
     // READ ALL
-    // CLIENT → voit uniquement ACTIVE
-    // VENDOR → voit tout (paginated)
-    // ✅ ADMIN → voit tout (paginated)
     // ──────────────────────────────────────────────
 
     @Transactional(readOnly = true)
@@ -115,7 +122,6 @@ public class OfferService {
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
         Page<Offer> offerPage;
 
-        // ✅ CLIENT forcé sur ACTIVE — VENDOR et ADMIN voient tout
         boolean isClient = user.getRole() == Role.CLIENT;
         OfferStatus effectiveStatus = isClient ? OfferStatus.ACTIVE : status;
 
@@ -137,8 +143,7 @@ public class OfferService {
     }
 
     // ──────────────────────────────────────────────
-    // READ MY OFFERS — VENDOR seulement
-    // ✅ ADMIN utilise getAllOffers() pour voir tout
+    // READ MY OFFERS — VENDOR
     // ──────────────────────────────────────────────
 
     @Transactional(readOnly = true)
@@ -172,7 +177,7 @@ public class OfferService {
     }
 
     // ──────────────────────────────────────────────
-    // READ BY ID — tout le monde
+    // READ BY ID
     // ──────────────────────────────────────────────
 
     @Transactional(readOnly = true)
@@ -183,7 +188,7 @@ public class OfferService {
     }
 
     // ──────────────────────────────────────────────
-    // UPDATE — VENDOR propriétaire ou ✅ ADMIN
+    // UPDATE — VENDOR propriétaire ou ADMIN
     // ──────────────────────────────────────────────
 
     public OfferResponseDTO updateOffer(Long id, String userEmail,
@@ -195,10 +200,9 @@ public class OfferService {
 
         User user = getUserOrThrow(userEmail);
 
-        // ✅ Option A : VENDOR propriétaire OU ADMIN
         boolean isVendorOwner = user.getRole() == Role.VENDOR
                 && offer.getVendor().getId().equals(user.getId());
-        boolean isAdmin       = user.getRole() == Role.ADMIN;
+        boolean isAdmin = user.getRole() == Role.ADMIN;
 
         if (!isVendorOwner && !isAdmin)
             throw new UnauthorizedRoleException(
@@ -207,8 +211,8 @@ public class OfferService {
 
         LocalDateTime newStart = dto.getPickupStartTime() != null
                 ? dto.getPickupStartTime() : offer.getPickupStartTime();
-        LocalDateTime newEnd   = dto.getPickupEndTime()   != null
-                ? dto.getPickupEndTime()   : offer.getPickupEndTime();
+        LocalDateTime newEnd = dto.getPickupEndTime() != null
+                ? dto.getPickupEndTime() : offer.getPickupEndTime();
 
         boolean datesChanged = dto.getPickupStartTime() != null || dto.getPickupEndTime() != null;
 
@@ -241,7 +245,7 @@ public class OfferService {
 
         if (datesChanged && offer.getStatus() == OfferStatus.EXPIRED) {
             boolean startValid = newStart != null && newStart.isAfter(LocalDateTime.now());
-            boolean endValid   = newEnd   != null && newEnd.isAfter(LocalDateTime.now());
+            boolean endValid = newEnd != null && newEnd.isAfter(LocalDateTime.now());
             if (startValid && endValid) {
                 int currentQty = dto.getQuantityAvailable() != null
                         ? dto.getQuantityAvailable() : offer.getQuantityAvailable();
@@ -257,7 +261,7 @@ public class OfferService {
         }
 
         if (image != null && !image.isEmpty()) {
-            String finalTitle       = dto.getTitle()       != null ? dto.getTitle()       : offer.getTitle();
+            String finalTitle = dto.getTitle() != null ? dto.getTitle() : offer.getTitle();
             String finalDescription = dto.getDescription() != null ? dto.getDescription() : offer.getDescription();
 
             AIValidationResult validationResult = validateImageWithNewAI(image, finalTitle, finalDescription);
@@ -275,7 +279,7 @@ public class OfferService {
     }
 
     // ──────────────────────────────────────────────
-    // DELETE — VENDOR propriétaire ou ✅ ADMIN
+    // DELETE — VENDOR propriétaire ou ADMIN
     // ──────────────────────────────────────────────
 
     public void deleteOffer(Long id, String userEmail) {
@@ -286,10 +290,9 @@ public class OfferService {
 
         User user = getUserOrThrow(userEmail);
 
-        // ✅ Option A : VENDOR propriétaire OU ADMIN
         boolean isVendorOwner = user.getRole() == Role.VENDOR
                 && offer.getVendor().getId().equals(user.getId());
-        boolean isAdmin       = user.getRole() == Role.ADMIN;
+        boolean isAdmin = user.getRole() == Role.ADMIN;
 
         if (!isVendorOwner && !isAdmin)
             throw new UnauthorizedRoleException(
@@ -304,7 +307,9 @@ public class OfferService {
     }
 
     // ──────────────────────────────────────────────
-    // EXPIRE OVERDUE OFFERS — OfferScheduler
+    // ✅ EXPIRE OVERDUE OFFERS — OfferScheduler
+    //    ACTIVE → EXPIRED
+    //    + email si discount < 20%
     // ──────────────────────────────────────────────
 
     @Transactional
@@ -319,17 +324,30 @@ public class OfferService {
         }
 
         log.info("⏰ Expiring {} overdue offer(s)…", toExpire.size());
-        toExpire.forEach(offer -> {
+
+        for (Offer offer : toExpire) {
+
+            // ✅ Passer en EXPIRED
             offer.setStatus(OfferStatus.EXPIRED);
             log.info("✅ Offer #{} '{}' → EXPIRED (pickupEndTime: {})",
                     offer.getId(), offer.getTitle(), offer.getPickupEndTime());
-        });
+
+            // ✅ Vérifier si c'est une offre faible (discount < 20%)
+            //    Si oui → envoyer email au vendor immédiatement
+            double discount = computeDiscount(offer);
+            if (discount < WEAK_DISCOUNT_THRESHOLD) {
+                log.info("⚠️ Offer #{} is weak (discount: {}%) → notifying vendor...",
+                        offer.getId(), discount);
+                sendWeakOfferEmail(offer, discount);
+            }
+        }
+
         offerRepository.saveAll(toExpire);
         log.info("✅ {} offer(s) successfully marked as EXPIRED.", toExpire.size());
     }
 
     // ──────────────────────────────────────────────
-    // ARCHIVE EXPIRED OFFERS — n8n (EXPIRED → ARCHIVED)
+    // ARCHIVE EXPIRED — n8n
     // ──────────────────────────────────────────────
 
     @Transactional
@@ -360,7 +378,7 @@ public class OfferService {
     }
 
     // ──────────────────────────────────────────────
-    // DELETE OLD ARCHIVED OFFERS — n8n (> 7 jours)
+    // DELETE OLD ARCHIVED — n8n
     // ──────────────────────────────────────────────
 
     @Transactional
@@ -398,6 +416,182 @@ public class OfferService {
     }
 
     // ──────────────────────────────────────────────
+    // ✅ EMAIL — Offre faible notifiée au vendor
+    // ──────────────────────────────────────────────
+
+    private void sendWeakOfferEmail(Offer offer, double discount) {
+        try {
+            String vendorEmail = offer.getVendor().getEmail();
+            String vendorName  = offer.getVendor().getFullName();
+
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+
+            helper.setFrom(mailFrom);
+            helper.setTo(vendorEmail);
+            helper.setSubject("⚠️ Your offer has expired — tips to improve next time");
+            helper.setText(buildWeakOfferEmailBody(vendorName, offer, discount), true);
+
+            mailSender.send(message);
+
+            log.info("📧 Weak offer email sent to '{}' for offer #{} '{}' (discount: {}%)",
+                    vendorEmail, offer.getId(), offer.getTitle(), discount);
+
+        } catch (MessagingException e) {
+            // L'échec d'email ne bloque pas l'expiration des offres
+            log.error("❌ Failed to send weak offer email for offer #{}: {}", offer.getId(), e.getMessage());
+        }
+    }
+
+    // ──────────────────────────────────────────────
+    // EMAIL BODY — HTML
+    // ──────────────────────────────────────────────
+
+    private String buildWeakOfferEmailBody(String vendorName, Offer offer, double discount) {
+
+        String discountStr = String.format(java.util.Locale.US, "%.1f", discount);
+        String title       = offer.getTitle() != null ? offer.getTitle() : "";
+
+        return "<!DOCTYPE html>"
+                + "<html lang=\"en\"><head>"
+                + "<meta charset=\"UTF-8\"/>"
+                + "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1.0\"/>"
+                + "<title>BeforeItGoes — Offer Performance</title>"
+                + "</head>"
+                + "<body style=\"margin:0;padding:0;background:#f0f2f5;font-family:'Segoe UI',Arial,sans-serif;\">"
+
+                + "<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#f0f2f5;padding:40px 0;\">"
+                + "<tr><td align=\"center\">"
+                + "<table width=\"600\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:600px;width:100%;\">"
+
+                // ── HEADER ───────────────────────────────────────────
+                + "<tr>"
+                + "<td style=\"background:linear-gradient(135deg,#1a1d27 0%,#2d3250 100%);border-radius:12px 12px 0 0;padding:36px 40px;text-align:center;\">"
+                + "<div style=\"display:inline-block;background:rgba(245,158,11,0.15);border:1px solid rgba(245,158,11,0.3);border-radius:50px;padding:8px 20px;margin-bottom:20px;\">"
+                + "<span style=\"color:#f59e0b;font-size:13px;font-weight:600;letter-spacing:1px;text-transform:uppercase;\">&#9888;&#65039; Performance Alert</span>"
+                + "</div>"
+                + "<div style=\"font-size:32px;font-weight:800;color:#ffffff;line-height:1.2;margin-bottom:8px;\">Your offer has expired</div>"
+                + "<div style=\"font-size:15px;color:#94a3b8;margin-top:8px;\">Here's what happened and how to do better next time</div>"
+                + "</td>"
+                + "</tr>"
+
+                // ── BODY ─────────────────────────────────────────────
+                + "<tr>"
+                + "<td style=\"background:#ffffff;padding:40px;\">"
+
+                // Greeting
+                + "<p style=\"font-size:16px;color:#1e293b;margin:0 0 24px 0;\">Hello <strong>" + vendorName + "</strong>,</p>"
+                + "<p style=\"font-size:15px;color:#475569;margin:0 0 32px 0;line-height:1.7;\">"
+                + "Your offer <strong style=\"color:#1e293b;\">&quot;" + title + "&quot;</strong> has just expired without reaching its full potential. "
+                + "We noticed some areas where small improvements could make a big difference."
+                + "</p>"
+
+                // Discount card
+                + "<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#fffbeb;border:1px solid #fde68a;border-radius:10px;margin-bottom:32px;\">"
+                + "<tr><td style=\"padding:20px 24px;\">"
+                + "<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr>"
+                + "<td width=\"48\" valign=\"top\">"
+                + "<div style=\"width:44px;height:44px;background:#fef3c7;border-radius:10px;text-align:center;line-height:44px;font-size:22px;\">&#128201;</div>"
+                + "</td>"
+                + "<td style=\"padding-left:16px;\">"
+                + "<div style=\"font-size:13px;color:#92400e;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;\">Discount Applied</div>"
+                + "<div style=\"font-size:24px;font-weight:800;color:#b45309;\">" + discountStr + "%</div>"
+                + "<div style=\"font-size:13px;color:#92400e;margin-top:2px;\">Below our recommended minimum of <strong>20%</strong></div>"
+                + "</td>"
+                + "<td align=\"right\" valign=\"middle\">"
+                + "<div style=\"background:#f59e0b;color:#fff;font-size:12px;font-weight:700;padding:6px 14px;border-radius:20px;\">NEEDS IMPROVEMENT</div>"
+                + "</td>"
+                + "</tr></table>"
+                + "</td></tr></table>"
+
+                // Tips title
+                + "<div style=\"font-size:17px;font-weight:700;color:#1e293b;margin-bottom:20px;\">&#128161; Tips to improve your next offer</div>"
+
+                // Tip 1 — Discount (green)
+                + "<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#f8fafc;border-radius:10px;border-left:4px solid #22c55e;margin-bottom:12px;\">"
+                + "<tr><td style=\"padding:16px 20px;\"><table cellpadding=\"0\" cellspacing=\"0\"><tr>"
+                + "<td style=\"font-size:20px;padding-right:14px;\">&#127991;&#65039;</td>"
+                + "<td><div style=\"font-size:14px;font-weight:700;color:#1e293b;\">Increase your discount</div>"
+                + "<div style=\"font-size:13px;color:#64748b;margin-top:2px;\">Aim for at least <strong>30%</strong> — customers are 3x more likely to purchase</div>"
+                + "</td></tr></table></td></tr></table>"
+
+                // Tip 2 — Description (blue)
+                + "<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#f8fafc;border-radius:10px;border-left:4px solid #3b82f6;margin-bottom:12px;\">"
+                + "<tr><td style=\"padding:16px 20px;\"><table cellpadding=\"0\" cellspacing=\"0\"><tr>"
+                + "<td style=\"font-size:20px;padding-right:14px;\">&#128221;</td>"
+                + "<td><div style=\"font-size:14px;font-weight:700;color:#1e293b;\">Improve your description</div>"
+                + "<div style=\"font-size:13px;color:#64748b;margin-top:2px;\">Be specific about what's included — ingredients, portions, freshness</div>"
+                + "</td></tr></table></td></tr></table>"
+
+                // Tip 3 — Images (amber)
+                + "<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#f8fafc;border-radius:10px;border-left:4px solid #f59e0b;margin-bottom:12px;\">"
+                + "<tr><td style=\"padding:16px 20px;\"><table cellpadding=\"0\" cellspacing=\"0\"><tr>"
+                + "<td style=\"font-size:20px;padding-right:14px;\">&#128247;</td>"
+                + "<td><div style=\"font-size:14px;font-weight:700;color:#1e293b;\">Use better images</div>"
+                + "<div style=\"font-size:13px;color:#64748b;margin-top:2px;\">Clear, bright and appetizing photos increase clicks significantly</div>"
+                + "</td></tr></table></td></tr></table>"
+
+                // Tip 4 — Quantity (purple)
+                + "<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#f8fafc;border-radius:10px;border-left:4px solid #8b5cf6;margin-bottom:12px;\">"
+                + "<tr><td style=\"padding:16px 20px;\"><table cellpadding=\"0\" cellspacing=\"0\"><tr>"
+                + "<td style=\"font-size:20px;padding-right:14px;\">&#128230;</td>"
+                + "<td><div style=\"font-size:14px;font-weight:700;color:#1e293b;\">Increase quantity</div>"
+                + "<div style=\"font-size:13px;color:#64748b;margin-top:2px;\">More items available means more visibility in our marketplace</div>"
+                + "</td></tr></table></td></tr></table>"
+
+                // Tip 5 — Pickup window (pink)
+                + "<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#f8fafc;border-radius:10px;border-left:4px solid #ec4899;margin-bottom:32px;\">"
+                + "<tr><td style=\"padding:16px 20px;\"><table cellpadding=\"0\" cellspacing=\"0\"><tr>"
+                + "<td style=\"font-size:20px;padding-right:14px;\">&#9200;</td>"
+                + "<td><div style=\"font-size:14px;font-weight:700;color:#1e293b;\">Extend your pickup window</div>"
+                + "<div style=\"font-size:13px;color:#64748b;margin-top:2px;\">Give customers more flexibility with a wider time range</div>"
+                + "</td></tr></table></td></tr></table>"
+
+                // Stats banner
+                + "<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:linear-gradient(135deg,#ecfdf5,#d1fae5);border-radius:10px;margin-bottom:32px;\">"
+                + "<tr><td style=\"padding:20px 24px;text-align:center;\">"
+                + "<div style=\"font-size:28px;font-weight:800;color:#059669;\">3x faster</div>"
+                + "<div style=\"font-size:13px;color:#065f46;margin-top:4px;\">Offers with discount &ge; 30% sell significantly faster on BeforeItGoes</div>"
+                + "</td></tr></table>"
+
+                // CTA
+                + "<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\">"
+                + "<a href=\"#\" style=\"display:inline-block;background:linear-gradient(135deg,#80b500,#5d8700);color:#ffffff;font-size:15px;font-weight:700;padding:16px 40px;border-radius:50px;text-decoration:none;letter-spacing:0.3px;\">"
+                + "&#128640; &nbsp; Create a better offer now"
+                + "</a>"
+                + "</td></tr></table>"
+
+                + "</td></tr>"
+
+                // ── FOOTER ───────────────────────────────────────────
+                + "<tr>"
+                + "<td style=\"background:#f8fafc;border-radius:0 0 12px 12px;padding:28px 40px;text-align:center;border-top:1px solid #e2e8f0;\">"
+                + "<div style=\"font-size:20px;font-weight:800;color:#80b500;margin-bottom:6px;\">BeforeItGoes</div>"
+                + "<div style=\"font-size:13px;color:#94a3b8;line-height:1.6;\">"
+                + "Reducing food waste together &#127807;<br/>"
+                + "You received this email because one of your offers needs attention.<br/>"
+                + "<span style=\"color:#cbd5e1;\">&copy; 2026 BeforeItGoes. All rights reserved.</span>"
+                + "</div>"
+                + "</td>"
+                + "</tr>"
+
+                + "</table>"
+                + "</td></tr></table>"
+                + "</body></html>";
+    }
+
+    // ──────────────────────────────────────────────
+    // HELPER — calcul discount %
+    // ──────────────────────────────────────────────
+
+    private double computeDiscount(Offer offer) {
+        if (offer.getOriginalPrice() == null || offer.getOriginalPrice() == 0) return 0.0;
+        double raw = (offer.getOriginalPrice() - offer.getDiscountedPrice())
+                / offer.getOriginalPrice() * 100.0;
+        return Math.round(raw * 10.0) / 10.0;
+    }
+
+    // ──────────────────────────────────────────────
     // AI VALIDATION — ResNet50 + CLIP
     // ──────────────────────────────────────────────
 
@@ -418,7 +612,6 @@ public class OfferService {
             body.add("description", title + " " + description);
 
             HttpEntity<MultiValueMap<String, Object>> request = new HttpEntity<>(body, headers);
-
             RestTemplate customRestTemplate = createRestTemplateWithTimeouts();
 
             ResponseEntity<Map> response = customRestTemplate.postForEntity(
@@ -440,35 +633,29 @@ public class OfferService {
 
                 if (isResNetValid && isCLIPValid) {
                     return AIValidationResult.valid(
-                            String.format("✅ Image validée par les deux modèles AI (ResNet50: %.2f, CLIP: %.2f)",
+                            String.format("✅ Image validée (ResNet50: %.2f, CLIP: %.2f)",
                                     resNetProb != null ? resNetProb : 0,
                                     clipScore  != null ? clipScore  : 0));
                 } else {
                     String reason;
                     if (!isResNetValid && !isCLIPValid) {
-                        reason = "❌ L'image n'est pas reconnue comme alimentaire par les deux modèles AI. " +
-                                "Veuillez uploader une image de nourriture qui correspond à la description.";
+                        reason = "❌ L'image n'est pas reconnue comme alimentaire par les deux modèles AI.";
                     } else if (!isResNetValid) {
-                        reason = String.format("❌ L'image n'est pas reconnue comme alimentaire (probabilité: %.2f). " +
-                                        "Veuillez uploader une image de nourriture.",
+                        reason = String.format("❌ L'image n'est pas reconnue comme alimentaire (probabilité: %.2f).",
                                 resNetProb != null ? resNetProb : 0);
                     } else {
-                        reason = String.format("❌ L'image ne correspond pas à la description (score: %.2f). " +
-                                        "Veuillez uploader une image qui correspond à votre offre.",
+                        reason = String.format("❌ L'image ne correspond pas à la description (score: %.2f).",
                                 clipScore != null ? clipScore : 0);
                     }
                     return AIValidationResult.invalid(reason);
                 }
             }
 
-            log.warn("⚠️ AI validation returned unexpected response → blocking.");
             return AIValidationResult.invalid("Service AI indisponible ou réponse invalide");
 
         } catch (IOException e) {
-            log.error("❌ AI validation failed: {}", e.getMessage(), e);
             return AIValidationResult.invalid("Erreur lors de la validation AI: " + e.getMessage());
         } catch (Exception e) {
-            log.error("❌ Unexpected error during AI validation: {}", e.getMessage(), e);
             return AIValidationResult.invalid("Erreur inattendue lors de la validation AI");
         }
     }
@@ -476,39 +663,25 @@ public class OfferService {
     private DetailedClassificationResult classifyImageInDetail(MultipartFile image) {
         try {
             byte[] imageBytes = image.getBytes();
-
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.MULTIPART_FORM_DATA);
-
             ByteArrayResource imageResource = new ByteArrayResource(imageBytes) {
                 @Override
                 public String getFilename() { return image.getOriginalFilename(); }
             };
-
             MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
             body.add("image", imageResource);
-
             HttpEntity<MultiValueMap<String, Object>> request = new HttpEntity<>(body, headers);
-
             RestTemplate customRestTemplate = createRestTemplateWithTimeouts();
-
-            ResponseEntity<Map> response = customRestTemplate.postForEntity(
-                    aiClassifierUrl, request, Map.class);
-
+            ResponseEntity<Map> response = customRestTemplate.postForEntity(aiClassifierUrl, request, Map.class);
             if (response.getStatusCode() == HttpStatus.OK && response.getBody() != null) {
                 Map<String, Object> result = response.getBody();
                 Boolean isFood = (Boolean) result.get("is_food");
-                List<Map<String, Object>> topPredictions =
-                        (List<Map<String, Object>>) result.get("top_predictions");
-
-                log.info("🔍 Detailed classification - is_food: {}, top: {}", isFood, topPredictions);
+                List<Map<String, Object>> topPredictions = (List<Map<String, Object>>) result.get("top_predictions");
                 return new DetailedClassificationResult(isFood, topPredictions);
             }
-
             return new DetailedClassificationResult(false, null);
-
         } catch (Exception e) {
-            log.error("❌ Detailed classification failed: {}", e.getMessage(), e);
             return new DetailedClassificationResult(false, null);
         }
     }
@@ -544,10 +717,6 @@ public class OfferService {
                 .build();
     }
 
-    // ──────────────────────────────────────────────
-    // MAPPERS
-    // ──────────────────────────────────────────────
-
     private Offer mapToEntity(OfferRequestDTO dto) {
         return Offer.builder()
                 .title(dto.getTitle())
@@ -573,6 +742,8 @@ public class OfferService {
                         .build())
                 .collect(Collectors.toList());
 
+        User vendor = offer.getVendor();
+
         return OfferResponseDTO.builder()
                 .id(offer.getId())
                 .title(offer.getTitle())
@@ -586,7 +757,10 @@ public class OfferService {
                 .category(offer.getCategory())
                 .status(offer.getStatus())
                 .items(items)
-                .vendorId(offer.getVendor().getId())
+                .vendorId(vendor != null ? vendor.getId() : null)
+                .vendorName(vendor != null ? vendor.getFullName() : null)
+                .vendorBadge(vendor != null ? vendor.getBadge() : null)
+                .vendorSuccessRate(vendor != null ? vendor.getSuccessRate() : null)
                 .createdAt(offer.getCreatedAt())
                 .build();
     }
@@ -598,45 +772,26 @@ public class OfferService {
     private static class AIValidationResult {
         private final boolean valid;
         private final String  message;
-
         private AIValidationResult(boolean valid, String message) {
-            this.valid   = valid;
-            this.message = message;
+            this.valid = valid; this.message = message;
         }
-
-        public static AIValidationResult valid(String message) {
-            return new AIValidationResult(true, message);
-        }
-
-        public static AIValidationResult invalid(String message) {
-            return new AIValidationResult(false, message);
-        }
-
-        public boolean isValid()    { return valid; }
+        public static AIValidationResult valid(String message)   { return new AIValidationResult(true, message);  }
+        public static AIValidationResult invalid(String message) { return new AIValidationResult(false, message); }
+        public boolean isValid()    { return valid;   }
         public String  getMessage() { return message; }
-
         @Override
-        public String toString() {
-            return "AIValidationResult{valid=" + valid + ", message='" + message + "'}";
-        }
+        public String toString() { return "AIValidationResult{valid=" + valid + ", message='" + message + "'}"; }
     }
 
     private static class DetailedClassificationResult {
-        private final boolean                   isFood;
+        private final boolean isFood;
         private final List<Map<String, Object>> topPredictions;
-
         public DetailedClassificationResult(boolean isFood, List<Map<String, Object>> topPredictions) {
-            this.isFood         = isFood;
-            this.topPredictions = topPredictions;
+            this.isFood = isFood; this.topPredictions = topPredictions;
         }
-
-        public boolean                   isFood()             { return isFood; }
-        public List<Map<String, Object>> getTopPredictions()  { return topPredictions; }
+        public boolean isFood() { return isFood; }
+        public List<Map<String, Object>> getTopPredictions() { return topPredictions; }
     }
-
-    // ──────────────────────────────────────────────
-    // DTOs réponses n8n
-    // ──────────────────────────────────────────────
 
     public record ArchiveResultDTO(int count, String message) {}
     public record DeleteResultDTO(int count, String message)  {}

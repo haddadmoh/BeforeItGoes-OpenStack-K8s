@@ -282,6 +282,76 @@ export class OffersListComponent implements OnInit, OnDestroy {
   }
 
   // ── Helpers ─────────────────────────────────────────────
+  getOfferVendorBadges(offer: OfferResponseDTO): string[] {
+    const rawBadges = offer.vendorBadges;
+
+    if (Array.isArray(rawBadges) && rawBadges.length > 0) {
+      return rawBadges.filter((badge) => typeof badge === 'string' && badge.trim().length > 0);
+    }
+
+    const singleBadge = offer.vendorBadge;
+    return typeof singleBadge === 'string' && singleBadge.trim().length > 0 ? [singleBadge.trim()] : [];
+  }
+
+  formatVendorBadge(badge: string): string {
+    const normalized = (badge ?? '').trim().toUpperCase();
+
+    if (normalized === 'TOP_VENDOR') {
+      return 'Top Vendor';
+    }
+
+    if (normalized === 'NORMAL') {
+      return 'Trusted Vendor';
+    }
+
+    if (normalized === 'LOW_PERFORMER') {
+      return 'Needs Attention';
+    }
+
+    return normalized
+      .toLowerCase()
+      .split('_')
+      .filter((part) => part.length > 0)
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(' ');
+  }
+
+  getVendorBadgeTone(badge: string): 'top' | 'normal' | 'low' | 'default' {
+    const normalized = (badge ?? '').trim().toUpperCase();
+
+    if (normalized === 'TOP_VENDOR') {
+      return 'top';
+    }
+
+    if (normalized === 'NORMAL') {
+      return 'normal';
+    }
+
+    if (normalized === 'LOW_PERFORMER') {
+      return 'low';
+    }
+
+    return 'default';
+  }
+
+  getVendorBadgeIcon(badge: string): string {
+    const tone = this.getVendorBadgeTone(badge);
+
+    if (tone === 'top') {
+      return 'workspace_premium';
+    }
+
+    if (tone === 'normal') {
+      return 'verified';
+    }
+
+    if (tone === 'low') {
+      return 'priority_high';
+    }
+
+    return 'military_tech';
+  }
+
   getDiscount(offer: OfferResponseDTO): number {
     return Math.round(((offer.originalPrice - offer.discountedPrice) / offer.originalPrice) * 100);
   }
@@ -327,3 +397,7 @@ export class OffersListComponent implements OnInit, OnDestroy {
     return offer.id;
   }
 }
+
+
+
+

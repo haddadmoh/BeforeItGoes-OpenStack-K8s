@@ -10,15 +10,17 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 
 import { OfferItem, OfferItemFormValue } from '../../../../models/offer-item.model';
 import { NotificationService } from '../../../../../../core/services/notification.service';
 import { OfferItemService } from '../../../../services/offer-item.service';
 import { ItemFormComponent } from '../item-form/item-form.component';
+import { ConfirmDialogComponent } from '../../../../../../shared/components/confirm-dialog/confirm-dialog.component';
 
 @Component({
   selector: 'app-item-list',
-  imports: [CommonModule, ItemFormComponent],
+  imports: [CommonModule, ItemFormComponent, MatDialogModule],
   templateUrl: './item-list.component.html',
   styleUrl: './item-list.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,6 +29,7 @@ export class ItemListComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly offerItemService = inject(OfferItemService);
   private readonly notificationService = inject(NotificationService);
+  private readonly dialog = inject(MatDialog);
 
   readonly offerId = input.required<number>();
   readonly canManage = input<boolean>(false);
@@ -109,7 +112,34 @@ export class ItemListComponent {
   }
 
   deleteItem(item: OfferItem): void {
-    if (!window.confirm(`Delete item "${item.name}"?`)) {
+    const ref = this.dialog.open(ConfirmDialogComponent, {
+      width: '560px',
+      maxWidth: '95vw',
+      autoFocus: false,
+      restoreFocus: true,
+      data: {
+        title: 'Delete Item',
+        message: `You are about to delete "${item.name}". This action cannot be undone.`,
+        confirmLabel: 'Delete item',
+        cancelLabel: 'Cancel',
+        icon: 'delete_forever',
+        confirmIcon: 'delete_forever',
+        tone: 'danger',
+      },
+    });
+
+    ref
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((confirmed) => {
+        if (confirmed) {
+          this.performDeleteItem(item);
+        }
+      });
+  }
+
+  private performDeleteItem(item: OfferItem): void {
+    if (!this.canManage()) {
       return;
     }
 

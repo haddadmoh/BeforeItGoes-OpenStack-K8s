@@ -82,6 +82,29 @@
   margin: 0;
 }
 
+.profile-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.profile-badge-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #e9f3ff;
+  border: 1px solid #bfdcff;
+  color: #1e4f8f;
+  font-size: 0.78rem;
+  font-weight: 700;
+
+  i {
+    font-size: 15px;
+  }
+}
+
 .profile-pill {
   align-items: center;
   background: #eef8f3;
@@ -313,3 +336,5 @@
     flex-direction: column;
   }
 }
+
+

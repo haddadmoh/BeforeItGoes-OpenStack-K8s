@@ -122,6 +122,50 @@ export class ProfileComponent implements OnInit {
     return 'Client Account';
   }
 
+  get profileBadges(): string[] {
+    if (!this.profile || !this.isVendor) {
+      return [];
+    }
+
+    const source = this.profile as unknown as Record<string, unknown>;
+
+    const toLabel = (badge: unknown): string => {
+      if (typeof badge === 'string') {
+        return badge.trim();
+      }
+
+      if (!badge || typeof badge !== 'object') {
+        return '';
+      }
+
+      const badgeSource = badge as Record<string, unknown>;
+      const label =
+        badgeSource['label'] ??
+        badgeSource['name'] ??
+        badgeSource['title'] ??
+        badgeSource['badgeName'] ??
+        badgeSource['badgeType'] ??
+        badgeSource['type'] ??
+        badgeSource['code'] ??
+        badgeSource['value'];
+
+      return typeof label === 'string' ? label.trim() : '';
+    };
+
+    const rawBadges =
+      source['vendorBadges'] ??
+      source['badges'] ??
+      source['vendorBadgeList'] ??
+      source['vendorBadge'] ??
+      source['badge'];
+
+    if (Array.isArray(rawBadges)) {
+      return rawBadges.map((badge) => toLabel(badge)).filter((badge) => badge.length > 0);
+    }
+
+    const single = toLabel(rawBadges);
+    return single ? [single] : [];
+  }
   get roleDescription(): string {
     if (this.isVendor) {
       return 'Your vendor profile is presented like a storefront, with a large image, store identity and operating details.';
@@ -555,3 +599,5 @@ export class ProfileComponent implements OnInit {
     this.selectedPhotoPreview = url;
   }
 }
+
+

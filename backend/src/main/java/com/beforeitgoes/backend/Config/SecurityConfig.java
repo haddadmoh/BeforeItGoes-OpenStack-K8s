@@ -147,7 +147,7 @@ public class SecurityConfig {
                 "http://127.0.0.1:4200",
                 "http://localhost:4201",
                 "http://127.0.0.1:4201",
-                "http://localhost:59333",
+                "http://localhost:53472",
                 "http://localhost:*"
         ));
         configuration.setAllowedMethods(List.of(

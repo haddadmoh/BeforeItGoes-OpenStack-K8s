@@ -39,3 +39,11 @@ export interface PriceByCategoryStat {
 export interface SoldOutRateStat {
   soldOutRate: number;
 }
+
+export interface VendorStatsDto {
+  vendorId: number;
+  vendorName: string;
+  totalOffers: number;
+  soldOutOffers: number;
+  successRate: number;
+}

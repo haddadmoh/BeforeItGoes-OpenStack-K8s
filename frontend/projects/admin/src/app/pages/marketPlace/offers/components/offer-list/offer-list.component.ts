@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
 import { debounceTime } from 'rxjs';
 
@@ -10,10 +11,11 @@ import { Offer, OfferStatus } from '../../../models/offer.model';
 import { AuthService } from '../../../../../core/services/auth.service';
 import { NotificationService } from '../../../../../core/services/notification.service';
 import { OfferService } from '../../../services/offer.service';
+import { ConfirmDialogComponent } from '../../../../../shared/components/confirm-dialog/confirm-dialog.component';
 
 @Component({
   selector: 'app-offer-list',
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, MatDialogModule],
   templateUrl: './offer-list.component.html',
   styleUrl: './offer-list.component.scss',
 })
@@ -23,6 +25,7 @@ export class OfferListComponent implements OnInit {
   private readonly offerService = inject(OfferService);
   private readonly notificationService = inject(NotificationService);
   private readonly authService = inject(AuthService);
+  private readonly dialog = inject(MatDialog);
 
   readonly statuses: OfferStatus[] = ['ACTIVE', 'SOLD_OUT', 'EXPIRED', 'ARCHIVED'];
   readonly page = signal(0);
@@ -101,7 +104,34 @@ export class OfferListComponent implements OnInit {
       return;
     }
 
-    if (!window.confirm(`Delete offer "${offer.title}"?`)) {
+    const ref = this.dialog.open(ConfirmDialogComponent, {
+      width: '560px',
+      maxWidth: '95vw',
+      autoFocus: false,
+      restoreFocus: true,
+      data: {
+        title: 'Delete Offer',
+        message: `You are about to delete "${offer.title}". This action cannot be undone.`,
+        confirmLabel: 'Delete offer',
+        cancelLabel: 'Cancel',
+        icon: 'delete_forever',
+        confirmIcon: 'delete_forever',
+        tone: 'danger',
+      },
+    });
+
+    ref
+      .afterClosed()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((confirmed) => {
+        if (confirmed) {
+          this.performDeleteOffer(offer);
+        }
+      });
+  }
+
+  private performDeleteOffer(offer: Offer): void {
+    if (!this.canManage()) {
       return;
     }
 

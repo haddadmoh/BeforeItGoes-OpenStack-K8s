@@ -11,12 +11,14 @@ import {
   OffersTimelineStat,
   PriceByCategoryStat,
   SoldOutRateStat,
+  VendorStatsDto,
 } from '../models/offer-stats.model';
 
 @Injectable({ providedIn: 'root' })
 export class StatsService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiBaseUrl}/api/admin/offers/stats`;
+  private readonly vendorsUrl = `${environment.apiBaseUrl}/api/admin/vendors`;
 
   getOverview(): Observable<OffersOverviewStats> {
     return this.http.get<OffersOverviewStats>(`${this.baseUrl}/overview`);
@@ -55,5 +57,9 @@ export class StatsService {
           soldOutRate: 'soldOutRate' in response ? response.soldOutRate : response.soldoutRate,
         })),
       );
+  }
+
+  getTopVendors(): Observable<VendorStatsDto[]> {
+    return this.http.get<VendorStatsDto[]>(`${this.vendorsUrl}/top`);
   }
 }
