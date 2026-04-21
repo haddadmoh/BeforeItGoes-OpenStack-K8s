@@ -212,4 +212,8 @@ export class MyRegistrationsComponent implements OnInit {
     if (err instanceof HttpErrorResponse && err.error?.message) return err.error.message;
     return fallback;
   }
+
+  exportIcal(participationId: number): void {
+  this.eventSvc.exportIcal(participationId);
+  }
 }

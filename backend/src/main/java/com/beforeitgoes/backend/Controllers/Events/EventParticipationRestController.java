@@ -5,6 +5,7 @@ import com.beforeitgoes.backend.Services.Events.Implement.EventParticipationServ
 import com.beforeitgoes.backend.dto.Events.ParticipationResponseDto;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
@@ -97,5 +98,39 @@ public class EventParticipationRestController {
         return eventParticipationService
                 .afficherParticipationsPaged(page, size, search, status, category)
                 .map(ParticipationResponseDto::new);
+    }
+
+    @GetMapping("/exportIcal/{idP}")
+    public ResponseEntity<String> exportIcal(@PathVariable("idP") long id) {
+        EventParticipation p = eventParticipationService.afficherParticipationSelonId(id);
+
+        String ics = "BEGIN:VCALENDAR\r\n" +
+                "VERSION:2.0\r\n" +
+                "PRODID:-//BeforeItGoes//EN\r\n" +
+                "BEGIN:VEVENT\r\n" +
+                "UID:" + p.getId() + "@beforeitgoes\r\n" +
+                "SUMMARY:" + p.getEvent().getTitle() + "\r\n" +
+                "DESCRIPTION:" + (p.getEvent().getDescription() != null ? p.getEvent().getDescription().replace("\n", "\\n") : "") + "\r\n" +
+                "LOCATION:" + (p.getEvent().getLocationLabel() != null ? p.getEvent().getLocationLabel() : p.getEvent().getLocation()) + "\r\n" +
+                "DTSTART:" + formatDate(p.getEvent().getStartDate()) + "\r\n" +
+                "DTEND:" + formatDate(p.getEvent().getEndDate()) + "\r\n" +
+                "STATUS:CONFIRMED\r\n" +
+                "BEGIN:VALARM\r\n" +
+                "TRIGGER:-PT1H\r\n" +
+                "ACTION:DISPLAY\r\n" +
+                "DESCRIPTION:Reminder: " + p.getEvent().getTitle() + " starts in 1 hour\r\n" +
+                "END:VALARM\r\n" +
+                "END:VEVENT\r\n" +
+                "END:VCALENDAR";
+
+        return ResponseEntity.ok()
+                .header("Content-Type", "text/calendar; charset=utf-8")
+                .header("Content-Disposition", "attachment; filename=\"" +
+                        p.getEvent().getTitle().replaceAll("[^a-zA-Z0-9]", "-") + ".ics\"")
+                .body(ics);
+    }
+
+    private String formatDate(java.time.LocalDateTime dt) {
+        return dt.format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss"));
     }
 }

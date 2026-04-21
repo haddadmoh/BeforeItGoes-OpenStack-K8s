@@ -88,11 +88,18 @@
               </div>
             </div>
 
-            <button *ngIf="canCancel(p)" class="reg-cancel-btn" type="button"
-                    [disabled]="isCancelling(p.id)" (click)="openCancelConfirm(p)">
-              <span *ngIf="isCancelling(p.id)">Cancelling…</span>
-              <span *ngIf="!isCancelling(p.id)"><i class="fas fa-times-circle"></i> Cancel</span>
-            </button>
+            <div class="d-flex gap-2 align-items-start flex-wrap">
+              <button *ngIf="p.status === 'REGISTERED' || p.status === 'ATTENDED'"
+                      class="reg-ical-btn" type="button"
+                      (click)="exportIcal(p.id)" title="Add to Calendar">
+                <i class="fas fa-calendar-plus"></i> Add to Calendar
+              </button>
+              <button *ngIf="canCancel(p)" class="reg-cancel-btn" type="button"
+                      [disabled]="isCancelling(p.id)" (click)="openCancelConfirm(p)">
+                <span *ngIf="isCancelling(p.id)">Cancelling…</span>
+                <span *ngIf="!isCancelling(p.id)"><i class="fas fa-times-circle"></i> Cancel</span>
+              </button>
+            </div>
           </div>
 
           <div class="reg-card__content">

@@ -88,6 +88,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/weather/forecast").permitAll()
                         // ── Check in public ──
                         .requestMatchers(HttpMethod.GET, "/checkin").permitAll()
+                        // CALENDAR
+                        .requestMatchers(HttpMethod.GET, "/EventParticipation/exportIcal/**").permitAll()
 
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/users/me/**").authenticated()

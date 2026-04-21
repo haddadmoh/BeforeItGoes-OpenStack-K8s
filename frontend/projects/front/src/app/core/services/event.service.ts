@@ -66,4 +66,12 @@ export class EventService {
   cancelParticipation(participationId: number): Observable<FrontParticipation> {
     return this.http.put<FrontParticipation>(`${this.partUrl}/cancelParticipation/${participationId}`, {});
   }
+
+exportIcal(participationId: number): void {
+  const url = `${environment.apiBaseUrl}/EventParticipation/exportIcal/${participationId}`;
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'event.ics';
+  a.click();
+}
 }
