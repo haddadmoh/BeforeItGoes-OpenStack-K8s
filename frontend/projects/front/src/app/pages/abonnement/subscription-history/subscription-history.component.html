@@ -1,0 +1,79 @@
+<div class="history-page">
+  <div class="history-wrapper">
+    <div class="history-header">
+      <h2>Historique des abonnements</h2>
+      <p>Consultez tous vos anciens abonnements, leur période et leur statut.</p>
+    </div>
+
+    <!-- Barre de recherche & filtre -->
+    <div class="filters-bar">
+      <div class="filter-box search-box">
+        <span class="filter-icon">🔎</span>
+        <input
+          type="text"
+          class="form-control custom-input"
+          placeholder="Rechercher par nom de plan"
+          [(ngModel)]="searchTerm"
+          (ngModelChange)="applyFilters()"
+        >
+      </div>
+
+      <div class="filter-box select-box">
+        <span class="filter-icon">⚙️</span>
+        <select
+          class="form-select custom-select"
+          [(ngModel)]="statusFilter"
+          (ngModelChange)="applyFilters()"
+        >
+          <option value="">Tous les statuts</option>
+          <option value="ACTIVE">ACTIVE</option>
+          <option value="EXPIRED">EXPIRED</option>
+          <option value="CANCELLED">CANCELLED</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Loader -->
+    <div *ngIf="isLoading" class="state-box">
+      <div class="loader-spinner"></div>
+      <p>Chargement de l’historique...</p>
+    </div>
+
+    <!-- Aucun abonnement -->
+    <div *ngIf="!isLoading && filteredSubscriptions.length === 0" class="empty-box">
+      <div class="empty-icon">📭</div>
+      <h3>Aucun abonnement trouvé</h3>
+      <p>Essayez de modifier votre recherche ou votre filtre.</p>
+    </div>
+
+    <!-- Liste -->
+    <div class="subscriptions-grid" *ngIf="!isLoading && filteredSubscriptions.length > 0">
+      <div class="subscription-card" *ngFor="let sub of filteredSubscriptions">
+        <div class="card-top">
+          <div class="plan-title-group">
+            <h4>{{ sub.subscriptionPlan.name }}</h4>
+            <span class="plan-subtitle">Abonnement enregistré</span>
+          </div>
+        </div>
+
+        <div class="card-info-list">
+          <div class="info-item">
+            <span class="info-label">Début</span>
+            <span class="info-value">{{ sub.startDate | date:'mediumDate' }}</span>
+          </div>
+
+          <div class="info-item">
+            <span class="info-label">Fin</span>
+            <span class="info-value">{{ sub.endDate | date:'mediumDate' }}</span>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <span class="status-pill" [ngClass]="getStatusClass(sub.status)">
+            {{ sub.status }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

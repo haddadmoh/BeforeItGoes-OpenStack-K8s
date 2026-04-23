@@ -1,0 +1,601 @@
+/* 🌍 Global */
+body {
+  background: #f4f6fa;
+  font-family: 'Inter', sans-serif;
+  color: #333;
+  margin: 0;
+  padding: 0;
+}
+
+/* Container */
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px 3rem 20px;
+}
+
+/* Breadcrumb / Header */
+.ltn__breadcrumb-area {
+  padding: 80px 0 50px;
+  position: relative;
+  background-size: cover;
+  background-position: center;
+  margin-bottom: 1.5rem;
+  color: #fff;
+  text-align: center;
+}
+
+.ltn__breadcrumb-area::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.page-title {
+  position: relative;
+  z-index: 2;
+  font-size: 2.5rem;
+  font-weight: 800;
+  color: #fff;
+  margin: 0;
+}
+
+/* 🔹 Ligne abonnement actif + timer */
+.subscription-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0 auto 1.2rem auto;
+  flex-wrap: nowrap;
+  max-width: 980px;
+}
+
+/* Alert abonnement actif */
+.active-subscription-alert {
+  max-width: 760px;
+  margin: 0;
+  font-weight: 500;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+  border: none;
+  padding: 0.95rem 1.4rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  flex: 1;
+}
+
+/* 🔹 Timer circulaire progressif */
+.subscription-timer-circle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 110px;
+}
+
+.progress-circle {
+  --progress: 100;
+  --timer-color: #22c55e;
+  width: 86px;
+  height: 86px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(var(--timer-color) calc(var(--progress) * 1%), #e5e7eb 0);
+  position: relative;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+  transition: background 0.4s ease, transform 0.25s ease;
+}
+
+.progress-circle:hover {
+  transform: scale(1.04);
+}
+
+.circle-inner {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: #f9fffb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.05);
+}
+
+.days {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--timer-color);
+  line-height: 1;
+}
+
+.circle-label {
+  font-size: 0.8rem;
+  color: #64748b;
+  margin-top: 8px;
+  text-align: center;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.circle-status {
+  font-size: 0.72rem;
+  font-weight: 700;
+  margin-top: 4px;
+  color: #16a34a;
+}
+
+.circle-status.warning {
+  color: #f59e0b;
+}
+
+.circle-status.danger {
+  color: #dc2626;
+}
+
+/* couleurs dynamiques */
+.timer-normal .progress-circle {
+  --timer-color: #22c55e;
+}
+
+.timer-warning .progress-circle {
+  --timer-color: #f59e0b;
+  animation: pulseWarning 1.5s infinite;
+}
+
+.timer-danger .progress-circle {
+  --timer-color: #dc2626;
+  animation: pulseDanger 1s infinite;
+}
+
+.timer-warning .days {
+  color: #f59e0b;
+}
+
+.timer-danger .days {
+  color: #dc2626;
+}
+
+/* Wrapper boutons */
+.top-actions-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 0 1.5rem 0;
+  padding: 0 16px;
+}
+
+/* Boutons centrés */
+.top-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.top-actions .btn {
+  min-width: 240px;
+  padding: 0.6rem 1.2rem;
+  font-weight: 500;
+  font-size: 0.9rem;
+  border-radius: 50px;
+  transition: all 0.3s ease;
+  background: white;
+  border: 1px solid #dee2e6;
+  color: #495057;
+  height: fit-content;
+}
+
+.top-actions .btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  background: #f8f9fa;
+  border-color: #00c851;
+  color: #00c851;
+}
+
+/* Notification fixe en haut à droite */
+.notif-slot {
+  position: fixed;
+  top: 80px;
+  right: 24px;
+  z-index: 1050;
+  display: flex;
+  align-items: flex-start;
+}
+
+.notif-slot app-notifications {
+  position: relative;
+  display: block;
+}
+
+/* Section header */
+.section-header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.section-title {
+  font-weight: 700;
+  font-size: 2rem;
+  color: #222;
+  margin-bottom: 0.5rem;
+}
+
+.section-subtitle {
+  color: #6c757d;
+  font-size: 1rem;
+  margin-top: -0.25rem;
+}
+
+/* Wrapper pleine largeur */
+.plans-wrapper {
+  width: 100%;
+  padding: 0 16px 3rem;
+}
+
+/* Grille CSS */
+.plans-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* Cartes abonnement */
+.ltn__product-item {
+  border-radius: 18px;
+  overflow: hidden;
+  background: #fff;
+  border: 1.5px solid #e9ecef;
+  transition: all 0.3s ease;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  animation: fadeUp 0.5s ease forwards;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+  max-width: 360px;
+  margin: 0 auto;
+  min-height: 540px;
+}
+
+.ltn__product-item:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.12);
+}
+
+/* Badge plan actif */
+.border-success {
+  border: 2px solid #28a745 !important;
+  box-shadow: 0 0 20px rgba(40, 167, 69, 0.15);
+}
+
+/* Contenu carte */
+.ltn__product-item .product-info {
+  padding: 1.5rem 1.4rem;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  text-align: center;
+}
+
+/* Plan name */
+.plan-name {
+  font-size: 1.9rem;
+  font-weight: 700;
+  margin-bottom: 0.75rem;
+  color: #111;
+  line-height: 1.2;
+}
+
+.plan-description {
+  color: #6c757d;
+  font-size: 0.95rem;
+  margin-bottom: 1rem;
+  line-height: 1.6;
+  min-height: 72px;
+  max-height: 72px;
+  overflow: hidden;
+}
+
+/* Prix */
+.price-section {
+  margin: 0.8rem 0 0.5rem;
+  position: relative;
+}
+
+.current-price {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: #1d8931;
+  line-height: 1.1;
+}
+
+.price-period {
+  font-size: 0.9rem;
+  color: #6c757d;
+  margin-top: 0.25rem;
+}
+
+.old-price {
+  font-size: 1rem;
+  color: #dc3545;
+  text-decoration: line-through;
+  margin-bottom: 0.25rem;
+}
+
+.annual-price {
+  font-size: 1.15rem;
+  margin: 0.8rem 0 1rem;
+  font-weight: 500;
+  color: #6c757d;
+}
+
+.promo-badge {
+  display: inline-block;
+  background: linear-gradient(135deg, #ff5252, #ff1744);
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 999px;
+  animation: pulse 1.5s infinite;
+  margin-bottom: 8px;
+}
+
+/* Plan meta */
+.plan-meta {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  margin: 1rem 0;
+  padding: 0.85rem 0;
+  border-top: 1px solid #e9ecef;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.meta-item {
+  font-size: 0.88rem;
+  color: #6c757d;
+  white-space: nowrap;
+}
+
+/* Badges */
+.best-seller-badge {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  background: linear-gradient(135deg, #ffd700, #ffed4e);
+  color: #856404;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 999px;
+  z-index: 2;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.active-plan-badge {
+  background: #d4edda;
+  color: #155724;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 999px;
+  margin: 0.5rem auto 1rem;
+  display: inline-block;
+}
+
+.recommended-badge {
+  background: #fff3cd;
+  color: #856404;
+  border: 1px solid #ffe69c;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+  display: inline-block;
+}
+
+/* Bouton */
+.subscribe-btn {
+  background: linear-gradient(135deg, #00c851, #007e33);
+  border: none;
+  border-radius: 14px;
+  padding: 0.85rem 1rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  transition: all 0.3s ease;
+  margin-top: auto;
+}
+
+.subscribe-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(0, 200, 81, 0.28);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Animations */
+@keyframes fadeUp {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes pulse {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes pulseWarning {
+  0% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.25);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(245, 158, 11, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
+  }
+}
+
+@keyframes pulseDanger {
+  0% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.28);
+  }
+  70% {
+    box-shadow: 0 0 0 12px rgba(220, 38, 38, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0);
+  }
+}
+
+/* Responsive */
+@media (max-width: 991px) {
+  .ltn__product-item {
+    max-width: 100%;
+    min-height: 500px;
+  }
+}
+
+@media (max-width: 768px) {
+  .subscription-header-row {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .active-subscription-alert {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+
+  .progress-circle {
+    width: 74px;
+    height: 74px;
+  }
+
+  .circle-inner {
+    width: 60px;
+    height: 60px;
+  }
+
+  .days {
+    font-size: 1.25rem;
+  }
+
+  .circle-label {
+    font-size: 0.72rem;
+  }
+
+  .circle-status {
+    font-size: 0.68rem;
+  }
+
+  .top-actions .btn {
+    width: 100%;
+    min-width: auto;
+  }
+
+  .top-actions-wrapper {
+    flex-wrap: wrap;
+  }
+
+  .notif-slot {
+    top: 16px;
+    right: 16px;
+  }
+
+  .page-title {
+    font-size: 1.8rem;
+  }
+
+  .ltn__breadcrumb-area {
+    padding: 60px 0 40px;
+  }
+
+  .plan-name {
+    font-size: 1.5rem;
+  }
+
+  .current-price {
+    font-size: 1.8rem;
+  }
+
+  .plan-meta {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .plan-description {
+    min-height: auto;
+    max-height: none;
+  }
+
+  .ltn__product-item {
+    min-height: auto;
+  }
+}
+
+@media (max-width: 580px) {
+  .plans-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .top-actions .btn {
+    width: 100%;
+    min-width: auto;
+  }
+
+  .top-actions-wrapper {
+    flex-wrap: wrap;
+  }
+
+  .notif-slot {
+    top: 16px;
+    right: 16px;
+  }
+
+  .page-title {
+    font-size: 1.8rem;
+  }
+
+  .ltn__breadcrumb-area {
+    padding: 60px 0 40px;
+  }
+
+  .plan-name {
+    font-size: 1.35rem;
+  }
+
+  .current-price {
+    font-size: 1.7rem;
+  }
+
+  .plan-meta {
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+}

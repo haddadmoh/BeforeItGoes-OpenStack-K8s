@@ -1,0 +1,15 @@
+<div class="autocomplete-dropdown" role="listbox" aria-label="Chat suggestions">
+  <button
+    *ngFor="let suggestion of suggestions; let index = index; trackBy: trackSuggestion"
+    type="button"
+    class="autocomplete-dropdown__item"
+    [class.is-active]="activeIndex === index"
+    (mouseenter)="setActiveIndex(index)"
+    (mousedown)="selectSuggestion(suggestion, $event)"
+  >
+    <span class="autocomplete-dropdown__type">{{ suggestion.type }}</span>
+    <span class="autocomplete-dropdown__text">
+      <span *ngFor="let segment of highlightSegments(suggestion.text)" [class.is-match]="segment.match">{{ segment.text }}</span>
+    </span>
+  </button>
+</div>

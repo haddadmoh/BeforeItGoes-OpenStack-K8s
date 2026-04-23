@@ -1,0 +1,27 @@
+<nav
+  class="layout-navbar container-xxl navbar navbar-expand-xl navbar-detached align-items-center bg-navbar-theme"
+  id="layout-navbar"
+>
+  <div class="layout-menu-toggle navbar-nav align-items-xl-center me-3 me-xl-0 d-xl-none">
+    <button class="nav-item nav-link px-0 me-xl-4 btn btn-link" type="button" (click)="toggleSidebar()">
+      <i class="bx bx-menu bx-sm"></i>
+    </button>
+  </div>
+
+  <div class="navbar-nav-right d-flex align-items-center" id="navbar-collapse">
+    <ul class="navbar-nav flex-row align-items-center ms-auto">
+      <li class="nav-item lh-1 me-3 d-none d-md-block">
+        <span class="badge bg-label-success">Admin Session</span>
+      </li>
+      <li class="nav-item me-3 d-none d-md-flex align-items-center text-muted">
+        {{ currentUserName() || 'Admin' }}
+      </li>
+      <li class="nav-item me-2">
+        <button class="btn btn-sm btn-outline-primary" type="button" (click)="openFrontPortal()">Open Storefront</button>
+      </li>
+      <li class="nav-item">
+        <button class="btn btn-sm btn-outline-danger" type="button" (click)="logout()">Logout</button>
+      </li>
+    </ul>
+  </div>
+</nav>

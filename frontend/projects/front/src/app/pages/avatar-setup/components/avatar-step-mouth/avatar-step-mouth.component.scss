@@ -1,0 +1,44 @@
+:host {
+  display: block;
+}
+
+.avatar-choice-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.avatar-choice-card {
+  background: linear-gradient(180deg, #ffffff 0%, #fbfdfb 100%);
+  border: 1px solid #d9e5dc;
+  border-radius: 18px;
+  display: grid;
+  gap: 6px;
+  min-height: 98px;
+  padding: 16px;
+  text-align: left;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.avatar-choice-card strong {
+  color: #163432;
+}
+
+.avatar-choice-card span {
+  color: #607673;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.avatar-choice-card.is-selected,
+.avatar-choice-card:hover {
+  border-color: #17936c;
+  box-shadow: 0 16px 28px rgb(23 147 108 / 10%);
+  transform: translateY(-1px);
+}
+
+@media (max-width: 991.98px) {
+  .avatar-choice-grid {
+    grid-template-columns: 1fr;
+  }
+}

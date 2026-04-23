@@ -1,0 +1,45 @@
+<div class="chat-widget" [class.is-open]="isOpen">
+  <button
+    type="button"
+    class="chat-widget__toggle"
+    [attr.aria-expanded]="isOpen"
+    [attr.aria-label]="isOpen ? 'Close BeforeItGoes assistant' : 'Open BeforeItGoes assistant'"
+    (click)="toggle()"
+  >
+    {{ isOpen ? 'Close' : 'Ask BeforeItGoes' }}
+  </button>
+
+  <section *ngIf="isOpen" class="chat-widget__panel" aria-label="BeforeItGoes assistant">
+    <header class="chat-widget__header">
+      <div class="chat-widget__header-copy">
+        <span class="chat-widget__eyebrow">BeforeItGoes Assistant</span>
+        <h3>AI Help</h3>
+        <p>Natural suggestions for actions, settings, profile edits, and guided support.</p>
+      </div>
+      <button type="button" class="chat-widget__clear" [disabled]="isSending" (click)="clearConversation()">Clear</button>
+    </header>
+
+    <div #messagesContainer class="chat-widget__messages" data-no-translate>
+      <app-chat-message *ngFor="let message of messages" [message]="message" (actionTriggered)="handleActionTriggered()" />
+
+      <app-chat-message
+        *ngIf="isSending"
+        [loading]="true"
+        [message]="{ role: 'assistant', content: 'Thinking about BeforeItGoes and shaping a useful answer...' }"
+        (actionTriggered)="handleActionTriggered()"
+      />
+    </div>
+
+    <div *ngIf="errorMessage" class="chat-widget__error" data-no-translate>{{ errorMessage }}</div>
+
+    <div class="chat-widget__composer">
+      <app-chat-input
+        [value]="draftMessage"
+        [disabled]="isSending"
+        [starterSuggestions]="starterSuggestions"
+        (valueChange)="draftMessage = $event"
+        (submitted)="send()"
+      />
+    </div>
+  </section>
+</div>

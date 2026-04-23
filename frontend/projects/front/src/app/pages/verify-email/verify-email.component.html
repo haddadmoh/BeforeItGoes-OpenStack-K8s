@@ -1,0 +1,129 @@
+<section class="premium-form-shell premium-form-shell--page auth-page">
+  <div class="premium-form-shell__grid auth-container">
+    <aside class="premium-form-shell__brand auth-left">
+      <div class="premium-form-brand">
+        <div class="premium-form-brand__mark">
+          <span class="premium-form-brand__logo">B</span>
+          <div>
+            <strong>BeforeItGoes</strong>
+            <span data-i18n>Email security step</span>
+          </div>
+        </div>
+
+        <div class="premium-form-brand__copy">
+          <span class="premium-form-brand__eyebrow" data-i18n>Verification</span>
+          <h1 data-i18n>One quick code and your account is ready to go live.</h1>
+          <p data-i18n>
+            Finish activation with the 6-digit code we sent by email and move into the platform with a secure, low-friction verification step.
+          </p>
+        </div>
+
+        <div class="premium-form-brand__highlights">
+          <article class="premium-form-highlight">
+            <span class="premium-form-highlight__dot"></span>
+            <div>
+              <strong data-i18n>Fast confirmation</strong>
+              <p data-i18n>Verify your email without leaving the flow or dealing with extra setup screens.</p>
+            </div>
+          </article>
+
+          <article class="premium-form-highlight">
+            <span class="premium-form-highlight__dot"></span>
+            <div>
+              <strong data-i18n>Friendly recovery path</strong>
+              <p data-i18n>Expired or incorrect code? Retry immediately or request a fresh code when needed.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </aside>
+
+    <div class="premium-form-shell__content auth-right">
+      <div class="premium-form-shell__content-inner">
+        <div class="premium-form-header">
+          <div>
+            <span class="premium-form-header__eyebrow" data-i18n>BeforeItGoes verification</span>
+            <h2>{{ state === 'SUCCESS' ? 'Email verified' : 'Verify your email' }}</h2>
+            <p>{{ infoMessage }}</p>
+          </div>
+        </div>
+
+        <div class="premium-form-card auth-card" [class.is-error]="state !== 'FORM' && state !== 'SUCCESS'">
+          <div *ngIf="errorMessage" class="alert alert-danger premium-form-alert">{{ errorMessage }}</div>
+
+          <form *ngIf="showForm" [formGroup]="verifyForm" (ngSubmit)="submit()" class="premium-form premium-form--compact" autocomplete="nope">
+            <input type="text" name="fake_user" style="display:none" tabindex="-1" aria-hidden="true" />
+            <input type="password" name="fake_pass" style="display:none" tabindex="-1" aria-hidden="true" />
+            <div class="premium-form-field">
+              <label for="fld_ve_01" data-i18n>Email</label>
+              <div class="premium-form-input-wrap">
+                <span class="premium-form-input-wrap__icon">@</span>
+                <input
+                  id="fld_ve_01"
+                  name="fld_ve_01_n"
+                  type="email"
+                  class="premium-form-input premium-form-input--with-icon"
+                  formControlName="email"
+                  autocomplete="random123"
+                  autocorrect="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                />
+              </div>
+              <small *ngIf="verifyForm.controls.email.touched && verifyForm.controls.email.hasError('required')" data-i18n>Email is required.</small>
+              <small *ngIf="verifyForm.controls.email.touched && verifyForm.controls.email.hasError('email')" data-i18n>Please enter a valid email.</small>
+            </div>
+
+            <div class="premium-form-field">
+              <label for="fld_ve_02" data-i18n>6-digit code</label>
+              <div class="premium-form-input-wrap">
+                <span class="premium-form-input-wrap__icon">#</span>
+                <input
+                  #codeInput
+                  id="fld_ve_02"
+                  type="text"
+                  name="fld_ve_02_n"
+                  class="premium-form-input premium-form-input--with-icon"
+                  inputmode="numeric"
+                  maxlength="6"
+                  placeholder="Enter 6-digit code"
+                  formControlName="code"
+                  (input)="handleCodeInput()"
+                  autocomplete="random123"
+                  autocorrect="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                />
+              </div>
+              <small *ngIf="verifyForm.controls.code.touched && verifyForm.controls.code.hasError('required')" data-i18n>Verification code is required.</small>
+              <small *ngIf="verifyForm.controls.code.touched && verifyForm.controls.code.hasError('pattern')" data-i18n>
+                Please enter the 6-digit code from your email.
+              </small>
+            </div>
+
+            <button class="theme-btn-1 btn btn-effect-1 premium-form-submit" type="submit" [disabled]="isSubmitting || verifyForm.invalid">
+              {{ isSubmitting ? 'Verifying...' : 'Verify Email' }}
+            </button>
+
+            <button class="premium-form-button premium-form-button--secondary" type="button" (click)="resendCode()" [disabled]="isResending || resendCountdown > 0">
+              {{ resendLabel }}
+            </button>
+          </form>
+
+          <div *ngIf="state === 'SUCCESS'" class="premium-form-actions">
+            <a class="theme-btn-1 btn btn-effect-1 premium-form-submit" routerLink="/sign-in" [queryParams]="{ reason: 'verified', message: infoMessage }">
+              <span data-i18n>Go to Sign In</span>
+            </a>
+          </div>
+
+          <div *ngIf="!showForm && state !== 'SUCCESS'" class="premium-form-actions">
+            <button class="theme-btn-1 btn btn-effect-1 premium-form-submit" type="button" (click)="resendCode()" [disabled]="isResending || resendCountdown > 0">
+              {{ resendLabel }}
+            </button>
+            <a class="premium-form-link" routerLink="/sign-in" data-i18n>Go to Sign In</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

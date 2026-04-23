@@ -1,0 +1,598 @@
+<section class="profile-shell section-bg-1">
+  <div class="container">
+    <div class="section-title-area text-center mb-40">
+      <h2 class="section-title">{{ 'My Profile' | uiTranslate }}</h2>
+      <p>{{ 'Switch between reading, editing and password management without mixing multiple actions at once.' | uiTranslate }}</p>
+    </div>
+
+    <div *ngIf="successMessage" class="alert alert-success mb-20">{{ successMessage }}</div>
+    <div *ngIf="errorMessage" class="alert alert-danger mb-20">{{ errorMessage }}</div>
+    <div *ngIf="isLoading" class="alert alert-info">{{ 'Loading your profile...' | uiTranslate }}</div>
+
+    <ng-container *ngIf="!isLoading && profile">
+      <div *ngIf="showReadOnlyView" class="profile-layout">
+        <article class="profile-hero" [ngClass]="heroThemeClass">
+          <div class="profile-hero__media">
+            <ng-container *ngIf="isVendor && profile.photoUrl; else profileFallbackVisual">
+              <img [src]="profile.photoUrl" [alt]="profile.fullName" class="profile-hero__image" />
+            </ng-container>
+            <ng-template #profileFallbackVisual>
+              <div class="profile-hero__avatar">
+                <app-avatar-display [avatar]="avatarConfig" size="lg" title="Profile avatar"></app-avatar-display>
+              </div>
+            </ng-template>
+          </div>
+
+          <div class="profile-hero__content">
+            <span class="profile-pill">{{ profileTypeLabel | uiTranslate }}</span>
+            <h3 data-no-translate>{{ profile.fullName }}</h3>
+            <p>{{ roleDescription | uiTranslate }}</p>
+
+            <div class="profile-hero__facts">
+              <div class="profile-fact">
+                <span>{{ 'Email' | uiTranslate }}</span>
+                <strong data-no-translate>{{ profile.email }}</strong>
+              </div>
+              <div class="profile-fact">
+                <span>{{ (isClient ? 'Location' : 'Address') | uiTranslate }}</span>
+                <strong data-no-translate>{{ displayValue(locationSummary, 'No address added yet') }}</strong>
+              </div>
+              <div *ngIf="showBusinessProfileFields" class="profile-fact">
+                <span>{{ (isVendor ? 'Store Hours' : 'Opening Hours') | uiTranslate }}</span>
+                <strong data-no-translate>{{ displayValue(formattedSchedule, 'Not shared yet') }}</strong>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="profile-actions-card">
+          <div>
+            <h3>{{ 'Profile Actions' | uiTranslate }}</h3>
+            <p>{{ 'Choose one action. The page will focus only on that workflow until you save or cancel.' | uiTranslate }}</p>
+          </div>
+
+          <div class="profile-actions">
+            <button class="theme-btn-1 btn btn-effect-1 profile-action" type="button" (click)="enterEditMode()">{{ 'Edit Profile' | uiTranslate }}</button>
+            <button class="profile-action profile-action--avatar" type="button" (click)="goToAvatarSetup()">{{ 'Setup Avatar' | uiTranslate }}</button>
+            <button class="profile-action profile-action--secondary" type="button" (click)="enterPasswordMode()">{{ 'Change Password' | uiTranslate }}</button>
+          </div>
+        </article>
+
+        <div class="profile-grid">
+          <article class="profile-card">
+            <h3>{{ (isVendor ? 'Store Overview' : isRecyclePartner ? 'Partner Overview' : 'Profile Overview') | uiTranslate }}</h3>
+            <div class="profile-info-grid">
+              <div *ngFor="let field of overviewFields" class="profile-info-item">
+                <span>{{ field.label | uiTranslate }}</span>
+                <strong data-no-translate>{{ displayValue(field.value) }}</strong>
+              </div>
+            </div>
+          </article>
+
+          <article *ngIf="roleSpecificFields.length > 0" class="profile-card">
+            <h3>{{ (isVendor ? 'Store Details' : 'Partner Details') | uiTranslate }}</h3>
+            <div class="profile-info-grid">
+              <div *ngFor="let field of roleSpecificFields" class="profile-info-item">
+                <span>{{ field.label | uiTranslate }}</span>
+                <strong data-no-translate>{{ displayValue(field.value) }}</strong>
+              </div>
+            </div>
+          </article>
+
+          <article *ngIf="showBusinessProfileFields" class="profile-card">
+            <h3>{{ (isVendor ? 'Store Description' : 'Partner Description') | uiTranslate }}</h3>
+            <p class="profile-copy" data-no-translate>{{ displayValue(profile.description, 'Add a short introduction to make this profile easier to understand.') }}</p>
+          </article>
+
+          <article class="profile-card">
+            <h3>{{ 'Account Snapshot' | uiTranslate }}</h3>
+            <div class="profile-info-grid">
+              <div *ngFor="let field of accountFields" class="profile-info-item">
+                <span>{{ field.label | uiTranslate }}</span>
+                <strong data-no-translate>{{ displayValue(field.value) }}</strong>
+              </div>
+            </div>
+          </article>
+
+          <article class="profile-card profile-card--avatar">
+            <div class="profile-avatar-card">
+              <div>
+                <h3>{{ 'Mascot Avatar' | uiTranslate }}</h3>
+                <p class="profile-copy">{{ 'Your fruit mascot appears in the navbar and across your personal account experience.' | uiTranslate }}</p>
+              </div>
+
+              <div class="profile-avatar-card__preview">
+                <app-avatar-display [avatar]="avatarConfig" size="lg" title="Current avatar"></app-avatar-display>
+              </div>
+            </div>
+
+              <div class="profile-info-grid">
+                <div *ngFor="let field of avatarFields" class="profile-info-item">
+                  <span>{{ field.label | uiTranslate }}</span>
+                  <strong data-no-translate>{{ displayValue(field.value) }}</strong>
+                </div>
+              </div>
+            </article>
+
+          <article class="profile-card">
+            <h3>{{ 'Face ID Security' | uiTranslate }}</h3>
+            <p class="profile-copy">{{ faceStatusDescription | uiTranslate }}</p>
+
+            <div class="profile-security-box">
+              <div>
+                <span class="profile-security-label">{{ 'Status' | uiTranslate }}</span>
+                <strong>{{ faceStatusLabel | uiTranslate }}</strong>
+              </div>
+              <div>
+                <span class="profile-security-label">{{ 'Enrolled' | uiTranslate }}</span>
+                <strong data-no-translate>{{ displayValue(formatDate(profile.faceEnrolledAt), 'Not set up') }}</strong>
+              </div>
+              <div>
+                <span class="profile-security-label">{{ 'Last Face Sign-In' | uiTranslate }}</span>
+                <strong data-no-translate>{{ displayValue(formatDate(profile.faceLastVerifiedAt), 'No Face ID sign-ins yet') }}</strong>
+              </div>
+            </div>
+
+            <div class="profile-actions">
+              <button class="theme-btn-1 btn btn-effect-1 profile-action" type="button" (click)="enterFaceMode()">
+                {{ (hasFaceIdEnabled ? 'Update Face ID' : 'Set Up Face ID') | uiTranslate }}
+              </button>
+              <button
+                *ngIf="hasFaceIdEnabled"
+                class="profile-action profile-action--secondary"
+                type="button"
+                [disabled]="isSavingFace"
+                (click)="removeFaceId()"
+              >
+                {{ (isSavingFace ? 'Removing...' : 'Remove Face ID') | uiTranslate }}
+              </button>
+            </div>
+          </article>
+
+          <article *ngIf="linkedProviders.length > 0 || !hasLocalPassword" class="profile-card">
+            <h3>{{ 'Sign-In Methods' | uiTranslate }}</h3>
+            <p class="profile-copy" *ngIf="!hasLocalPassword">{{ 'This account currently uses external sign-in only.' | uiTranslate }}</p>
+            <div *ngIf="linkedProviders.length > 0" class="profile-provider-list">
+              <div *ngFor="let provider of linkedProviders" class="profile-provider-pill" data-no-translate>
+                {{ provider.provider | titlecase }}<span *ngIf="provider.providerEmail"> | {{ provider.providerEmail }}</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="profile-card profile-card--danger">
+            <h3>{{ 'Danger Zone' | uiTranslate }}</h3>
+            <p class="profile-copy">{{ 'Account removal is handled as a logical block. Your session will end immediately.' | uiTranslate }}</p>
+            <button class="btn btn-danger" type="button" [disabled]="isDeactivating" (click)="deactivateAccount()">
+              {{ (isDeactivating ? 'Blocking Account...' : 'Block My Account') | uiTranslate }}
+            </button>
+          </article>
+        </div>
+      </div>
+
+      <section *ngIf="showEditForm" class="premium-form-shell premium-form-shell--section profile-mode-shell">
+        <div class="premium-form-shell__grid">
+          <aside class="premium-form-shell__brand">
+            <div class="premium-form-brand">
+              <div class="premium-form-brand__mark">
+                <span class="premium-form-brand__logo">B</span>
+                <div>
+                  <strong>BeforeItGoes</strong>
+                  <span>{{ profileTypeLabel }}</span>
+                </div>
+              </div>
+
+              <div class="premium-form-brand__copy">
+                <span class="premium-form-brand__eyebrow">{{ isVendor ? 'Store Settings' : isRecyclePartner ? 'Partner Settings' : 'Account Settings' }}</span>
+                <h1>
+                  {{
+                    isVendor
+                      ? 'Keep your storefront polished and ready for daily activity.'
+                      : isRecyclePartner
+                        ? 'Present your recycling point with clearer operational details.'
+                        : 'Update your account details without clutter or mixed workflows.'
+                  }}
+                </h1>
+                <p>
+                  {{
+                    isVendor
+                      ? 'Adjust your public store identity, opening hours, and contact details in one focused editing workspace.'
+                      : isRecyclePartner
+                        ? 'Refine your partner presence, operational schedule, and public information with a cleaner configuration flow.'
+                        : 'Review and update your personal account information in a dedicated editor, then return to the read-only profile view.'
+                  }}
+                </p>
+              </div>
+
+              <div class="premium-form-brand__highlights">
+                <article class="premium-form-highlight">
+                  <span class="premium-form-highlight__dot"></span>
+                  <div>
+                    <strong>Single-purpose editing</strong>
+                    <p>The page stays focused on updating your profile so account management never feels noisy or fragmented.</p>
+                  </div>
+                </article>
+
+                <article class="premium-form-highlight">
+                  <span class="premium-form-highlight__dot"></span>
+                  <div>
+                    <strong>Operational clarity</strong>
+                    <p *ngIf="showBusinessProfileFields; else clientProfileHighlight">
+                      Opening hours, location details, and public descriptions stay aligned with how your profile appears to others.
+                    </p>
+                    <ng-template #clientProfileHighlight>
+                      Core personal information stays easy to review and update without mixing in unrelated security actions.
+                    </ng-template>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </aside>
+
+          <div class="premium-form-shell__content">
+            <div class="premium-form-shell__content-inner premium-form-shell__content-inner--wide">
+              <div class="premium-form-header">
+                <div>
+                  <span class="premium-form-header__eyebrow">{{ profileTypeLabel }}</span>
+                  <h2>Edit Profile</h2>
+                  <p>Update your details, then save to return to the read-only profile view.</p>
+                </div>
+              </div>
+
+              <div class="premium-form-card">
+                <form [formGroup]="profileForm" (ngSubmit)="submitProfile()" class="premium-form" autocomplete="nope">
+                  <input type="text" name="fake_user" style="display:none" tabindex="-1" aria-hidden="true" />
+                  <input type="password" name="fake_pass" style="display:none" tabindex="-1" aria-hidden="true" />
+                  <div class="premium-form-grid premium-form-grid--two-columns">
+                    <div class="premium-form-field">
+                      <label for="fld_pf_01">Full Name</label>
+                      <app-autocomplete-input
+                        inputId="fld_pf_01"
+                        inputClass="premium-form-input"
+                        context="profile"
+                        formControlName="fullName"
+                        placeholder="Your full name"
+                      />
+                    </div>
+
+                    <div class="premium-form-field">
+                      <label for="fld_pf_02">Email</label>
+                      <input
+                        id="fld_pf_02"
+                        name="fld_pf_02_n"
+                        type="email"
+                        class="premium-form-input"
+                        formControlName="email"
+                        autocomplete="random123"
+                        autocorrect="off"
+                        autocapitalize="off"
+                        spellcheck="false"
+                      />
+                    </div>
+
+                    <div class="premium-form-field">
+                      <label for="fld_pf_03">Phone</label>
+                      <input
+                        id="fld_pf_03"
+                        name="fld_pf_03_n"
+                        type="text"
+                        class="premium-form-input"
+                        formControlName="phone"
+                        autocomplete="random123"
+                        autocorrect="off"
+                        autocapitalize="off"
+                        spellcheck="false"
+                      />
+                    </div>
+
+                    <div class="premium-form-field premium-form-field--full">
+                      <label for="fld_pf_04">Address</label>
+                      <app-autocomplete-input
+                        inputId="fld_pf_04"
+                        inputClass="premium-form-input"
+                        context="profile"
+                        formControlName="address"
+                        placeholder="Street address"
+                      />
+                    </div>
+
+                    <div class="premium-form-field">
+                      <label for="fld_pf_05">City</label>
+                      <app-autocomplete-input
+                        inputId="fld_pf_05"
+                        inputClass="premium-form-input"
+                        context="profile"
+                        formControlName="city"
+                        placeholder="City"
+                      />
+                    </div>
+
+                    <div class="premium-form-field">
+                      <label for="fld_pf_06">Postal Code</label>
+                      <input
+                        id="fld_pf_06"
+                        name="fld_pf_06_n"
+                        type="text"
+                        class="premium-form-input"
+                        formControlName="postalCode"
+                        autocomplete="random123"
+                        autocorrect="off"
+                        autocapitalize="off"
+                        spellcheck="false"
+                      />
+                    </div>
+
+                    <ng-container *ngIf="showBusinessProfileFields">
+                      <div class="premium-form-field">
+                        <label for="fld_pf_07">Opening Time</label>
+                        <input id="fld_pf_07" name="fld_pf_07_n" type="time" class="premium-form-input" formControlName="openingTime" autocomplete="random123" />
+                        <small *ngIf="profileForm.controls.openingTime.touched && profileForm.controls.openingTime.hasError('pattern')">Use the HH:mm format.</small>
+                        <small *ngIf="profileForm.controls.openingTime.touched && profileForm.hasError('businessHoursRequired')">Opening time is required.</small>
+                      </div>
+
+                      <div class="premium-form-field">
+                        <label for="fld_pf_08">Closing Time</label>
+                        <input id="fld_pf_08" name="fld_pf_08_n" type="time" class="premium-form-input" formControlName="closingTime" autocomplete="random123" />
+                        <small *ngIf="profileForm.controls.closingTime.touched && profileForm.controls.closingTime.hasError('pattern')">Use the HH:mm format.</small>
+                        <small *ngIf="profileForm.controls.closingTime.touched && profileForm.hasError('businessHoursRequired')">Closing time is required.</small>
+                        <small *ngIf="(profileForm.controls.openingTime.touched || profileForm.controls.closingTime.touched) && profileForm.hasError('invalidBusinessHours')">
+                          Closing time must be later than opening time.
+                        </small>
+                      </div>
+
+                      <div class="premium-form-field premium-form-field--full">
+                        <label for="fld_pf_09">Description</label>
+                        <app-autocomplete-input
+                          inputId="fld_pf_09"
+                          inputClass="premium-form-textarea"
+                          context="profile"
+                          [multiline]="true"
+                          [rows]="5"
+                          [spellcheck]="false"
+                          formControlName="description"
+                          placeholder="Describe your activity, products, or recycling services"
+                        />
+                      </div>
+                    </ng-container>
+
+                    <div *ngIf="isVendor" class="premium-form-field premium-form-field--full">
+                      <app-image-upload-field
+                        label="Store Photo"
+                        hint="Upload a local image to replace the storefront visual shown on your vendor profile."
+                        [previewUrl]="editPhotoPreview"
+                        [isBusy]="isSavingProfile"
+                        previewAlt="Vendor store image preview"
+                        emptyTitle="Drop a store image here"
+                        emptyDescription="or click to select a new local file"
+                        buttonLabel="Choose store image"
+                        (fileSelected)="handlePhotoSelection($event)"
+                      />
+                      <small *ngIf="photoMessage">{{ photoMessage }}</small>
+                    </div>
+                  </div>
+
+                  <div class="premium-form-actions premium-form-actions--inline">
+                    <button class="theme-btn-1 btn btn-effect-1 premium-form-submit" type="submit" [disabled]="isSavingProfile || profileForm.invalid">
+                      {{ isSavingProfile ? 'Saving...' : 'Save Changes' }}
+                    </button>
+                    <button class="premium-form-button premium-form-button--secondary" type="button" (click)="cancelCurrentMode()">Cancel</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section *ngIf="showPasswordForm" class="premium-form-shell premium-form-shell--section profile-mode-shell">
+        <div class="premium-form-shell__grid">
+          <aside class="premium-form-shell__brand">
+            <div class="premium-form-brand">
+              <div class="premium-form-brand__mark">
+                <span class="premium-form-brand__logo">B</span>
+                <div>
+                  <strong>BeforeItGoes</strong>
+                  <span>Security workspace</span>
+                </div>
+              </div>
+
+              <div class="premium-form-brand__copy">
+                <span class="premium-form-brand__eyebrow">Password Security</span>
+                <h1>Keep credential updates separate, clear, and secure.</h1>
+                <p>
+                  Change your password in an isolated security flow so profile edits, public settings, and account protection never compete for
+                  attention.
+                </p>
+              </div>
+
+              <div class="premium-form-brand__highlights">
+                <article class="premium-form-highlight">
+                  <span class="premium-form-highlight__dot"></span>
+                  <div>
+                    <strong>Security-first workflow</strong>
+                    <p>Password changes stay in their own dedicated space, which reduces mistakes and keeps the task focused.</p>
+                  </div>
+                </article>
+
+                <article class="premium-form-highlight">
+                  <span class="premium-form-highlight__dot"></span>
+                  <div>
+                    <strong>Clear sign-in method context</strong>
+                    <p>We surface whether this account uses local credentials or external providers before any action is taken.</p>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </aside>
+
+          <div class="premium-form-shell__content">
+            <div class="premium-form-shell__content-inner">
+              <div class="premium-form-header">
+                <div>
+                  <span class="premium-form-header__eyebrow">Security</span>
+                  <h2>Change Password</h2>
+                  <p>Keep password changes isolated from the rest of your account details.</p>
+                </div>
+              </div>
+
+              <div class="premium-form-card">
+                <ng-container *ngIf="hasLocalPassword; else externalOnlyPassword">
+                  <form [formGroup]="passwordForm" (ngSubmit)="submitPasswordChange()" class="premium-form premium-form--compact" autocomplete="nope">
+                    <input type="text" name="fake_user" style="display:none" tabindex="-1" aria-hidden="true" />
+                    <input type="password" name="fake_pass" style="display:none" tabindex="-1" aria-hidden="true" />
+                    <div class="premium-form-field">
+                      <label for="fld_pw_01">Current Password</label>
+                      <div class="premium-form-input-wrap">
+                        <span class="premium-form-input-wrap__icon">*</span>
+                        <input
+                          id="fld_pw_01"
+                          name="fld_pw_01_n"
+                          type="password"
+                          class="premium-form-input premium-form-input--with-icon"
+                          formControlName="oldPassword"
+                          autocomplete="new-password"
+                          autocorrect="off"
+                          autocapitalize="off"
+                          spellcheck="false"
+                        />
+                      </div>
+                    </div>
+
+                    <div class="premium-form-field">
+                      <label for="fld_pw_02">New Password</label>
+                      <div class="premium-form-input-wrap">
+                        <span class="premium-form-input-wrap__icon">*</span>
+                        <input
+                          id="fld_pw_02"
+                          name="fld_pw_02_n"
+                          type="password"
+                          class="premium-form-input premium-form-input--with-icon"
+                          formControlName="newPassword"
+                          autocomplete="new-password"
+                          autocorrect="off"
+                          autocapitalize="off"
+                          spellcheck="false"
+                        />
+                      </div>
+                    </div>
+
+                    <div class="premium-form-field">
+                      <label for="fld_pw_03">Confirm Password</label>
+                      <div class="premium-form-input-wrap">
+                        <span class="premium-form-input-wrap__icon">*</span>
+                        <input
+                          id="fld_pw_03"
+                          name="fld_pw_03_n"
+                          type="password"
+                          class="premium-form-input premium-form-input--with-icon"
+                          formControlName="confirmPassword"
+                          autocomplete="new-password"
+                          autocorrect="off"
+                          autocapitalize="off"
+                          spellcheck="false"
+                        />
+                      </div>
+                    </div>
+
+                    <small *ngIf="passwordForm.hasError('passwordMismatch') && passwordForm.touched">Password confirmation does not match.</small>
+                    <small *ngIf="passwordForm.hasError('samePassword') && passwordForm.touched">New password must be different from the current one.</small>
+
+                    <div class="premium-form-actions premium-form-actions--inline">
+                      <button class="theme-btn-1 btn btn-effect-1 premium-form-submit" type="submit" [disabled]="isChangingPassword || passwordForm.invalid">
+                        {{ isChangingPassword ? 'Updating...' : 'Update Password' }}
+                      </button>
+                      <button class="premium-form-button premium-form-button--secondary" type="button" (click)="cancelCurrentMode()">Cancel</button>
+                    </div>
+                  </form>
+                </ng-container>
+
+                <ng-template #externalOnlyPassword>
+                  <p class="profile-copy">This account currently uses external sign-in only, so a local password cannot be changed here.</p>
+                    <div *ngIf="linkedProviders.length > 0" class="profile-provider-list">
+                      <div *ngFor="let provider of linkedProviders" class="profile-provider-pill" data-no-translate>
+                        {{ provider.provider | titlecase }}<span *ngIf="provider.providerEmail"> | {{ provider.providerEmail }}</span>
+                      </div>
+                    </div>
+                  <div class="premium-form-actions premium-form-actions--inline">
+                    <button class="premium-form-button premium-form-button--secondary" type="button" (click)="cancelCurrentMode()">Cancel</button>
+                  </div>
+                </ng-template>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section *ngIf="showFaceForm" class="premium-form-shell premium-form-shell--section profile-mode-shell">
+        <div class="premium-form-shell__grid">
+          <aside class="premium-form-shell__brand">
+            <div class="premium-form-brand">
+              <div class="premium-form-brand__mark">
+                <span class="premium-form-brand__logo">B</span>
+                <div>
+                  <strong>BeforeItGoes</strong>
+                  <span>Security workspace</span>
+                </div>
+              </div>
+
+              <div class="premium-form-brand__copy">
+                <span class="premium-form-brand__eyebrow">Face ID Security</span>
+                <h1>{{ hasFaceIdEnabled ? 'Refresh Face ID for faster trusted access.' : 'Set up Face ID for calmer, faster sign-in.' }}</h1>
+                <p>
+                  {{
+                    hasFaceIdEnabled
+                      ? 'Capture a new face image to keep biometric sign-in current without changing your password flow or linked providers.'
+                      : 'Add Face ID as an optional sign-in method. Your password, reset flow, and email verification path all remain available.'
+                  }}
+                </p>
+              </div>
+
+              <div class="premium-form-brand__highlights">
+                <article class="premium-form-highlight">
+                  <span class="premium-form-highlight__dot"></span>
+                  <div>
+                    <strong>Optional by design</strong>
+                    <p>Face ID speeds up future sign-ins, but password access stays available whenever you need it.</p>
+                  </div>
+                </article>
+
+                <article class="premium-form-highlight">
+                  <span class="premium-form-highlight__dot"></span>
+                  <div>
+                    <strong>Protected server-side flow</strong>
+                    <p>Your browser only captures the image. Verification and trust decisions stay on the backend.</p>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </aside>
+
+          <div class="premium-form-shell__content">
+            <div class="premium-form-shell__content-inner">
+              <div class="premium-form-header">
+                <div>
+                  <span class="premium-form-header__eyebrow">Security</span>
+                  <h2>{{ hasFaceIdEnabled ? 'Update Face ID' : 'Set Up Face ID' }}</h2>
+                  <p>Use a clear live capture to {{ hasFaceIdEnabled ? 'refresh' : 'enable' }} Face ID for this account.</p>
+                </div>
+              </div>
+
+              <div class="premium-form-card">
+                <app-face-capture
+                  eyebrow="Biometric Setup"
+                  [title]="hasFaceIdEnabled ? 'Capture a new Face ID image' : 'Capture your Face ID image'"
+                  description="Use a well-lit selfie-style capture with only one face in frame for the best verification result."
+                  helperText="You can leave this flow at any time and keep signing in with your password."
+                  [submitLabel]="hasFaceIdEnabled ? 'Update Face ID' : 'Enable Face ID'"
+                  alternateActionLabel="Back to profile"
+                  [busy]="isSavingFace"
+                  (submitted)="submitFaceEnrollment($event)"
+                  (cancelled)="cancelCurrentMode()"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </ng-container>
+  </div>
+</section>

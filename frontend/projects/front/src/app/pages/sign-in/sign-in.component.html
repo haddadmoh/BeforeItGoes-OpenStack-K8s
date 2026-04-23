@@ -1,0 +1,190 @@
+<section class="premium-form-shell premium-form-shell--page auth-page">
+  <div class="premium-form-shell__grid auth-container">
+    <aside class="premium-form-shell__brand auth-left">
+      <div class="premium-form-brand">
+        <div class="premium-form-brand__mark">
+          <span class="premium-form-brand__logo" aria-hidden="true">B</span>
+          <div>
+            <strong>BeforeItGoes</strong>
+            <span data-i18n>Secure workspace access</span>
+          </div>
+        </div>
+
+        <div class="premium-form-brand__copy">
+          <span class="premium-form-brand__eyebrow" data-i18n>Welcome Back</span>
+          <h1 data-i18n>Sign in and continue your platform workflow with confidence.</h1>
+          <p data-i18n>
+            Access your account, business profile, recycling operations, and customer activity through one secure sign-in experience built for
+            everyday use.
+          </p>
+        </div>
+
+        <div class="premium-form-brand__highlights">
+          <article class="premium-form-highlight">
+            <span class="premium-form-highlight__dot"></span>
+            <div>
+              <strong data-i18n>Trusted daily access</strong>
+              <p data-i18n>Enter your workspace quickly without losing the calm, structured feel of the rest of the product.</p>
+            </div>
+          </article>
+
+          <article class="premium-form-highlight">
+            <span class="premium-form-highlight__dot"></span>
+            <div>
+              <strong data-i18n>One account, full control</strong>
+              <p data-i18n>Pick up where you left off across profile management, partner activity, and operational tasks.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </aside>
+
+    <div class="premium-form-shell__content auth-right">
+      <div class="premium-form-shell__content-inner">
+        <div class="premium-form-header">
+          <div>
+            <span class="premium-form-header__eyebrow" data-i18n>BeforeItGoes Access</span>
+            <h2 data-i18n>Sign In</h2>
+            <p data-i18n>Use your account credentials or a trusted provider to continue.</p>
+          </div>
+        </div>
+
+        <div class="premium-form-card auth-card" [class.sign-in-card--face]="isFaceIdMode">
+          <div *ngIf="infoMessage" class="alert alert-info premium-form-alert">{{ infoMessage }}</div>
+          <div *ngIf="errorMessage" class="alert alert-danger premium-form-alert">{{ errorMessage }}</div>
+
+          <ng-container *ngIf="!isFaceIdMode; else faceIdMode">
+            <div class="sign-in-external">
+              <app-external-auth-options
+                heading="Continue with a trusted provider"
+                actionPrefix="Continue with"
+                dividerText="or sign in with your email"
+              />
+            </div>
+
+            <form [formGroup]="signInForm" (ngSubmit)="submit()" class="premium-form premium-form--compact" autocomplete="nope">
+              <input type="text" name="fake_user" style="display:none" tabindex="-1" aria-hidden="true" />
+              <input type="password" name="fake_pass" style="display:none" tabindex="-1" aria-hidden="true" />
+              <div class="premium-form-field">
+                <label for="fld_si_01" data-i18n>Email address</label>
+                <div class="premium-form-input-wrap">
+                  <span class="premium-form-input-wrap__icon" aria-hidden="true">@</span>
+                  <input
+                    id="fld_si_01"
+                    type="email"
+                    name="fld_si_01_n"
+                    class="premium-form-input premium-form-input--with-icon"
+                    formControlName="email"
+                    placeholder="you@example.com"
+                    autocomplete="random123"
+                    autocorrect="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                  />
+                </div>
+                <div *ngIf="signInForm.controls.email.touched && signInForm.controls.email.invalid" class="premium-form-error" data-i18n>
+                  Please enter a valid email address.
+                </div>
+              </div>
+
+              <div class="premium-form-field">
+                <div class="premium-form-field__row">
+                  <label for="fld_si_02" data-i18n>Password</label>
+                  <a class="premium-form-link premium-form-link--inline" routerLink="/forgot-password" data-i18n>Forgot password?</a>
+                </div>
+                <div class="premium-form-input-wrap">
+                  <span class="premium-form-input-wrap__icon" aria-hidden="true">*</span>
+                  <input
+                    id="fld_si_02"
+                    type="password"
+                    name="fld_si_02_n"
+                    class="premium-form-input premium-form-input--with-icon"
+                    formControlName="password"
+                    placeholder="Enter your password"
+                    autocomplete="new-password"
+                    autocorrect="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                  />
+                </div>
+                <div *ngIf="signInForm.controls.password.touched && signInForm.controls.password.hasError('required')" class="premium-form-error" data-i18n>
+                  Password is required.
+                </div>
+              </div>
+
+              <button type="submit" class="btn premium-form-submit" [disabled]="isSubmitting || signInForm.invalid">
+                {{ isSubmitting ? 'Signing In...' : 'Sign In' }}
+              </button>
+            </form>
+
+            <div class="sign-in-divider" aria-hidden="true">
+              <span></span>
+              <strong data-i18n>or</strong>
+              <span></span>
+            </div>
+
+            <button type="button" class="premium-form-button premium-form-button--secondary sign-in-face-trigger" (click)="openFaceIdMode()" data-i18n>
+              Continue with Face ID
+            </button>
+          </ng-container>
+
+          <ng-template #faceIdMode>
+            <div class="face-id-flow">
+              <div class="sign-in-face-head">
+                <span class="sign-in-face-badge" data-i18n>Face ID</span>
+                <h3 data-i18n>Verify your identity</h3>
+                <p data-i18n>Use a quick camera check to finish signing in. Your password is still available anytime.</p>
+              </div>
+
+              <form [formGroup]="faceIdForm" class="premium-form premium-form--compact face-id-form" autocomplete="nope">
+                <input type="text" name="fake_user" style="display:none" tabindex="-1" aria-hidden="true" />
+                <input type="password" name="fake_pass" style="display:none" tabindex="-1" aria-hidden="true" />
+                <div class="premium-form-field">
+                  <label for="fld_si_03" data-i18n>Email address</label>
+                  <div class="premium-form-input-wrap">
+                    <span class="premium-form-input-wrap__icon" aria-hidden="true">@</span>
+                    <input
+                      id="fld_si_03"
+                      type="email"
+                      name="fld_si_03_n"
+                      class="premium-form-input premium-form-input--with-icon"
+                      formControlName="email"
+                      placeholder="you@example.com"
+                      autocomplete="random123"
+                      autocorrect="off"
+                      autocapitalize="off"
+                      spellcheck="false"
+                    />
+                  </div>
+                  <div *ngIf="faceIdForm.controls.email.touched && faceIdForm.controls.email.invalid" class="premium-form-error" data-i18n>
+                    Please enter a valid email address.
+                  </div>
+                </div>
+              </form>
+
+              <div class="face-id-camera">
+                <app-face-capture
+                  eyebrow="Face ID"
+                  title="Camera verification"
+                  description="Center your face in the frame and capture a clear image."
+                  helperText="You can use your password instead at any time."
+                  submitLabel="Verify and Sign In"
+                  alternateActionLabel="Use password instead"
+                  [busy]="isFaceIdSubmitting"
+                  [errorMessage]="faceIdErrorMessage"
+                  (submitted)="submitFaceId($event)"
+                  (cancelled)="closeFaceIdMode()"
+                />
+              </div>
+            </div>
+          </ng-template>
+
+          <p *ngIf="!isFaceIdMode" class="premium-form-switch">
+            <span data-i18n>No account yet?</span>
+            <a class="premium-form-link" routerLink="/sign-up" data-i18n>Create one here</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

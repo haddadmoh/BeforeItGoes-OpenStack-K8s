@@ -1,0 +1,207 @@
+:host {
+  display: block;
+}
+
+.avatar-editor {
+  display: grid;
+  gap: 18px;
+}
+
+.avatar-editor__summary {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+}
+
+.avatar-editor__preview-panel,
+.avatar-editor__json-panel {
+  min-height: 100%;
+}
+
+.avatar-editor__preview-stage {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.avatar-editor__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.avatar-editor__badges span {
+  background: #eff7f2;
+  border: 1px solid #d7e7dc;
+  border-radius: 999px;
+  color: #1f4f3c;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 8px 12px;
+}
+
+.avatar-editor__json-panel pre {
+  background: #163432;
+  border-radius: 16px;
+  color: #d3f4e3;
+  font-size: 0.84rem;
+  margin: 0;
+  min-height: 100%;
+  overflow: auto;
+  padding: 16px;
+}
+
+.avatar-editor__form {
+  gap: 14px;
+}
+
+.avatar-choice-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.avatar-choice-grid--compact {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.avatar-choice {
+  background: linear-gradient(180deg, #ffffff 0%, #fbfdfb 100%);
+  border: 1px solid #d9e5dc;
+  border-radius: 16px;
+  color: #163432;
+  display: grid;
+  gap: 4px;
+  min-height: 88px;
+  padding: 14px;
+  text-align: left;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.avatar-choice strong {
+  color: inherit;
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+.avatar-choice span {
+  color: #617774;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.avatar-choice.is-selected,
+.avatar-choice:hover {
+  border-color: #17936c;
+  box-shadow: 0 14px 26px rgb(23 147 108 / 10%);
+  transform: translateY(-1px);
+}
+
+.avatar-color-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 14px;
+}
+
+.avatar-color-option {
+  align-items: center;
+  background: #fff;
+  border: 1px solid #d9e5dc;
+  border-radius: 16px;
+  display: flex;
+  gap: 10px;
+  justify-content: flex-start;
+  min-height: 62px;
+  padding: 12px 14px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.avatar-color-option strong {
+  color: #163432;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.avatar-color-option__swatch {
+  border: 3px solid rgb(255 255 255 / 85%);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(22 52 50 / 12%);
+  display: inline-flex;
+  flex: 0 0 20px;
+  height: 20px;
+  width: 20px;
+}
+
+.avatar-color-option.is-selected,
+.avatar-color-option:hover {
+  border-color: #17936c;
+  box-shadow: 0 14px 26px rgb(23 147 108 / 10%);
+  transform: translateY(-1px);
+}
+
+.avatar-color-option--fresh-green .avatar-color-option__swatch {
+  background: #4caf50;
+}
+
+.avatar-color-option--mint .avatar-color-option__swatch {
+  background: #2fbf9b;
+}
+
+.avatar-color-option--lemon .avatar-color-option__swatch {
+  background: #f2c94c;
+}
+
+.avatar-color-option--coral .avatar-color-option__swatch {
+  background: #ff7a59;
+}
+
+.avatar-color-option--berry .avatar-color-option__swatch {
+  background: #e9487a;
+}
+
+.avatar-color-option--sky .avatar-color-option__swatch {
+  background: #5ba7ff;
+}
+
+.avatar-editor__color-inputs,
+.avatar-editor__option-layout {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.avatar-editor__native-color {
+  appearance: none;
+  background: transparent;
+  border: 1px solid #d7e2db;
+  border-radius: 12px;
+  cursor: pointer;
+  height: 44px;
+  padding: 6px;
+  width: 100%;
+}
+
+.avatar-editor__native-color::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.avatar-editor__native-color::-webkit-color-swatch {
+  border: none;
+  border-radius: 8px;
+}
+
+.avatar-editor__actions {
+  margin-top: 2px;
+}
+
+@media (max-width: 991.98px) {
+  .avatar-editor__summary,
+  .avatar-choice-grid,
+  .avatar-choice-grid--compact,
+  .avatar-color-grid,
+  .avatar-editor__color-inputs,
+  .avatar-editor__option-layout {
+    grid-template-columns: 1fr;
+  }
+}

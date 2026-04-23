@@ -1,0 +1,127 @@
+:host {
+  display: inline-flex;
+}
+
+.avatar-display {
+  display: inline-flex;
+  width: 100%;
+}
+
+.avatar-display svg {
+  display: block;
+  filter: drop-shadow(0 18px 28px rgb(16 71 55 / 14%));
+  height: auto;
+  overflow: visible;
+  transition: transform 0.24s ease, filter 0.24s ease;
+  width: 100%;
+}
+
+.avatar-display--sm {
+  max-width: 52px;
+  width: 52px;
+}
+
+.avatar-display--md {
+  max-width: 96px;
+  width: 96px;
+}
+
+.avatar-display--lg {
+  max-width: 180px;
+  width: 180px;
+}
+
+.avatar-display--hoverable:hover svg {
+  filter: drop-shadow(0 22px 36px rgb(16 71 55 / 18%));
+  transform: translateY(-3px) scale(1.02);
+}
+
+.avatar-display__bg {
+  fill: #eef8f1;
+}
+
+.avatar-display__shadow {
+  fill: rgb(12 71 54 / 12%);
+}
+
+.avatar-display__body {
+  filter: drop-shadow(0 10px 18px rgb(12 71 54 / 10%));
+}
+
+.avatar-display__shine {
+  fill: none;
+  opacity: 0.32;
+  stroke: #ffffff;
+  stroke-linecap: round;
+  stroke-width: 4;
+}
+
+.avatar-display__eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.avatar-display__eyes--blink {
+  animation: avatar-blink 3.8s ease-in-out infinite;
+}
+
+.avatar-display--animate-bounce svg {
+  animation: avatar-bounce 2.8s ease-in-out infinite;
+}
+
+.avatar-display--animate-dance svg {
+  animation: avatar-dance 2.7s ease-in-out infinite;
+  transform-origin: 50% 78%;
+}
+
+@keyframes avatar-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  35% {
+    transform: translateY(-7px);
+  }
+
+  55% {
+    transform: translateY(0);
+  }
+
+  70% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes avatar-dance {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  25% {
+    transform: rotate(-4deg) translateY(-1px);
+  }
+
+  50% {
+    transform: rotate(0deg) translateY(-3px);
+  }
+
+  75% {
+    transform: rotate(4deg) translateY(-1px);
+  }
+}
+
+@keyframes avatar-blink {
+  0%,
+  44%,
+  52%,
+  100% {
+    transform: scaleY(1);
+  }
+
+  48%,
+  50% {
+    transform: scaleY(0.15);
+  }
+}

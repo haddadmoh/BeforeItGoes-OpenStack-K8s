@@ -1,0 +1,187 @@
+:host {
+  display: block;
+}
+
+.sign-in-external {
+  margin-bottom: 10px;
+}
+
+.sign-in-divider {
+  align-items: center;
+  color: #6b7f7c;
+  display: flex;
+  gap: 12px;
+  margin: 16px 0 12px;
+}
+
+.sign-in-divider span {
+  background: #d8e6dd;
+  flex: 1 1 auto;
+  height: 1px;
+}
+
+.sign-in-divider strong {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.sign-in-face-trigger {
+  width: 100%;
+}
+
+.sign-in-face-panel {
+  border-top: 1px solid #e3ede6;
+  margin-top: 14px;
+  padding-top: 14px;
+}
+
+.face-id-flow {
+  display: grid;
+  gap: 8px;
+}
+
+.premium-form-header {
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.premium-form-header__eyebrow {
+  font-size: 10px;
+  margin-bottom: 8px;
+  padding: 6px 12px;
+}
+
+.premium-form-header h2 {
+  font-size: clamp(1.6rem, 2vw, 2rem);
+  margin-bottom: 4px;
+}
+
+.premium-form-header p {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.sign-in-card--face {
+  padding: 18px;
+}
+
+.sign-in-face-head {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 0;
+}
+
+.sign-in-face-head h3 {
+  margin: 0;
+}
+
+.sign-in-face-head p {
+  color: #5f7472;
+  margin: 0;
+}
+
+.sign-in-face-badge {
+  align-items: center;
+  background: #eef8f3;
+  border-radius: 999px;
+  color: #0b5d4b;
+  display: inline-flex;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 6px 12px;
+  text-transform: uppercase;
+  width: fit-content;
+}
+
+.face-id-form {
+  display: grid;
+  gap: 6px;
+}
+
+.face-id-camera {
+  border-radius: 16px;
+  overflow: visible;
+}
+
+:host .auth-right,
+:host .auth-card {
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+:host .auth-card {
+  padding: 20px 18px 16px;
+}
+
+:host .premium-form {
+  gap: 10px;
+}
+
+:host .premium-form-field {
+  gap: 4px;
+}
+
+:host .premium-form-input {
+  min-height: 42px;
+}
+
+:host .premium-form-input-wrap__icon {
+  height: 42px;
+}
+
+:host .premium-form-submit,
+:host .premium-form-button {
+  min-height: 44px;
+}
+
+:host ::ng-deep .sign-in-card--face app-face-capture .face-capture__header {
+  display: none;
+}
+
+:host ::ng-deep .sign-in-card--face app-face-capture .face-capture__status p {
+  margin: 0;
+}
+
+:host ::ng-deep .sign-in-card--face app-face-capture .face-capture__status small {
+  margin: 0;
+}
+
+:host ::ng-deep .sign-in-card--face app-face-capture .face-capture__frame {
+  aspect-ratio: 16 / 10;
+  max-height: 180px;
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+:host ::ng-deep .sign-in-card--face app-face-capture .face-capture__viewport {
+  gap: 6px;
+}
+
+:host ::ng-deep .sign-in-card--face app-face-capture .face-capture__status {
+  gap: 2px;
+  font-size: 11px;
+}
+
+:host ::ng-deep .sign-in-card--face app-face-capture .face-capture__actions {
+  gap: 6px;
+  margin-top: 4px;
+}
+
+:host ::ng-deep .sign-in-card--face app-face-capture video {
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}
+
+@media (max-width: 991.98px) {
+  .sign-in-card--face {
+    padding: 16px;
+  }
+
+  :host ::ng-deep .sign-in-card--face app-face-capture .face-capture__frame {
+    max-height: 200px;
+  }
+}

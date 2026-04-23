@@ -1,0 +1,20 @@
+<article
+  class="chat-message"
+  [class.chat-message--assistant]="message.role === 'assistant'"
+  [class.chat-message--user]="message.role === 'user'"
+  [class.chat-message--loading]="loading"
+>
+  <span class="chat-message__role">{{ message.role === 'assistant' ? 'BeforeItGoes AI' : 'You' }}</span>
+  <p>{{ message.content }}</p>
+
+  <div *ngIf="message.actions?.length" class="chat-message__actions">
+    <button
+      *ngFor="let action of message.actions"
+      type="button"
+      class="chat-message__action"
+      (click)="navigate(action.route)"
+    >
+      {{ action.label }}
+    </button>
+  </div>
+</article>

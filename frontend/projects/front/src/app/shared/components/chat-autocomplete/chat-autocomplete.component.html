@@ -1,0 +1,32 @@
+<div class="chat-autocomplete">
+  <div class="chat-autocomplete__field">
+    <textarea
+      class="chat-autocomplete__textarea"
+      rows="3"
+      maxlength="2000"
+      autocomplete="on"
+      autocorrect="on"
+      autocapitalize="sentences"
+      spellcheck="true"
+      [disabled]="disabled"
+      [placeholder]="placeholder"
+      [value]="value"
+      (input)="handleInput($event)"
+      (keydown)="handleKeydown($event)"
+    ></textarea>
+    <button type="button" class="chat-autocomplete__send" [disabled]="disabled || !value.trim()" (click)="submit()">Send</button>
+  </div>
+
+  <div class="chat-autocomplete__meta">
+    <span>Suggested next phrases</span>
+    <span *ngIf="isLoading()">Finding natural actions, objects, and phrasing...</span>
+  </div>
+
+  <app-suggestion-pills
+    *ngIf="visibleSuggestions.length > 0"
+    [suggestions]="visibleSuggestions"
+    [disabled]="disabled"
+    [compact]="true"
+    (suggestionSelected)="applySuggestion($event)"
+  />
+</div>

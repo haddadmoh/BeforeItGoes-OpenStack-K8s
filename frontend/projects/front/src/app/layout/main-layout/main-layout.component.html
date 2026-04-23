@@ -1,0 +1,9 @@
+<div class="body-wrapper" [style.--front-header-offset.px]="layoutService.headerHeight()">
+  <app-header></app-header>
+  <div class="main-header-spacer" aria-hidden="true"></div>
+  <main class="main-page-content">
+    <router-outlet></router-outlet>
+  </main>
+  <app-footer></app-footer>
+  <app-chat-widget></app-chat-widget>
+</div>

@@ -1,0 +1,49 @@
+.external-auth-panel {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.external-auth-title {
+  color: #5f6b6d;
+  font-size: 0.95rem;
+  margin: 0;
+  text-align: center;
+}
+
+.external-auth-actions {
+  display: grid;
+  gap: 12px;
+}
+
+.external-auth-btn {
+  background: #f6fbf8;
+  border: 1px solid #cfe3d7;
+  border-radius: 14px;
+  color: #0b3b2e;
+  font-weight: 600;
+  min-height: 52px;
+  padding: 0 18px;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.external-auth-btn:hover {
+  border-color: #83b798;
+  transform: translateY(-1px);
+}
+
+.auth-divider {
+  align-items: center;
+  color: #7a8b8b;
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  background: #d8e2dc;
+  content: '';
+  flex: 1;
+  height: 1px;
+}

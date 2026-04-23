@@ -1,0 +1,126 @@
+<div
+  class="avatar-display"
+  [class.avatar-display--sm]="size === 'sm'"
+  [class.avatar-display--md]="size === 'md'"
+  [class.avatar-display--lg]="size === 'lg'"
+  [class.avatar-display--hoverable]="hoverable"
+  [ngClass]="animationClass"
+>
+  <svg viewBox="0 0 160 160" role="img" [attr.aria-label]="title">
+    <circle *ngIf="avatarConfig().background === 'circle'" class="avatar-display__bg" cx="80" cy="80" r="72" />
+    <ellipse class="avatar-display__shadow" cx="80" cy="129" rx="34" ry="8" />
+
+    <g [ngSwitch]="avatarConfig().type">
+      <g *ngSwitchCase="'apple'">
+        <path
+          class="avatar-display__body"
+          [attr.fill]="bodyColor"
+          d="M80 38C64 27 41 38 39 66C37 96 57 117 80 126C103 117 123 96 121 66C119 38 96 27 80 38Z"
+        />
+        <path class="avatar-display__shine" d="M59 54C52 62 49 73 50 84" />
+        <rect x="76" y="23" width="8" height="18" rx="4" fill="#5D3A2C" />
+        <path d="M90 30C101 17 116 22 119 38C106 41 95 39 90 30Z" fill="#5AB95D" />
+      </g>
+
+      <g *ngSwitchCase="'broccoli'">
+        <rect x="68" y="76" width="24" height="42" rx="12" fill="#88C16B" />
+        <circle cx="56" cy="68" r="18" [attr.fill]="bodyColor" />
+        <circle cx="74" cy="57" r="22" [attr.fill]="bodyColor" />
+        <circle cx="96" cy="60" r="21" [attr.fill]="bodyColor" />
+        <circle cx="108" cy="77" r="17" [attr.fill]="bodyColor" />
+        <circle cx="79" cy="79" r="26" [attr.fill]="bodyColor" />
+        <path class="avatar-display__shine" d="M57 57C52 60 48 67 49 73" />
+      </g>
+
+      <g *ngSwitchCase="'carrot'">
+        <path
+          class="avatar-display__body"
+          [attr.fill]="bodyColor"
+          d="M82 45C67 56 56 82 61 111C64 126 74 133 80 133C86 133 96 126 99 111C104 81 95 56 82 45Z"
+        />
+        <path d="M79 31C71 21 61 19 51 25C56 37 65 44 79 45Z" fill="#55B86A" />
+        <path d="M86 31C93 21 104 19 114 25C109 37 99 44 86 45Z" fill="#3FA157" />
+        <path class="avatar-display__shine" d="M71 63C67 74 66 88 69 104" />
+      </g>
+
+      <g *ngSwitchCase="'banana'">
+        <path
+          class="avatar-display__body"
+          [attr.fill]="bodyColor"
+          d="M44 82C47 106 66 125 92 126C112 127 126 117 135 102C120 107 102 108 86 103C66 97 53 83 49 64C44 69 42 75 44 82Z"
+        />
+        <path d="M49 61C52 53 57 49 63 46C64 55 61 60 54 64Z" fill="#7A4E2B" />
+        <path class="avatar-display__shine" d="M58 83C65 92 76 98 88 100" />
+      </g>
+
+      <g *ngSwitchCase="'bread'">
+        <path
+          class="avatar-display__body"
+          [attr.fill]="bodyColor"
+          d="M48 123V72C48 55 60 43 75 43H85C100 43 112 55 112 72V123H48Z"
+        />
+        <path d="M56 123V77C56 64 65 56 77 56H83C95 56 104 64 104 77V123H56Z" fill="#F7E7C4" opacity="0.45" />
+      </g>
+    </g>
+
+    <g [class]="eyeClass">
+      <ng-container [ngSwitch]="avatarConfig().eyes">
+        <g *ngSwitchCase="'happy'" stroke="#173532" stroke-linecap="round" stroke-width="4" fill="none">
+          <path d="M57 77Q63 70 69 77" />
+          <path d="M91 77Q97 70 103 77" />
+        </g>
+
+        <g *ngSwitchCase="'angry'" stroke="#173532" stroke-linecap="round" stroke-width="4" fill="none">
+          <path d="M55 72L68 69" />
+          <path d="M92 69L105 72" />
+          <circle cx="63" cy="80" r="3.6" fill="#173532" stroke="none" />
+          <circle cx="97" cy="80" r="3.6" fill="#173532" stroke="none" />
+        </g>
+
+        <g *ngSwitchCase="'sleepy'" stroke="#173532" stroke-linecap="round" stroke-width="4" fill="none">
+          <path d="M56 78H69" />
+          <path d="M91 78H104" />
+          <path d="M57 83Q63 86 69 83" stroke-width="2.5" opacity="0.55" />
+          <path d="M91 83Q97 86 103 83" stroke-width="2.5" opacity="0.55" />
+        </g>
+
+        <g *ngSwitchCase="'cool'" fill="#173532">
+          <rect x="51" y="70" width="22" height="14" rx="6" />
+          <rect x="87" y="70" width="22" height="14" rx="6" />
+          <rect x="73" y="75" width="14" height="4" rx="2" />
+        </g>
+      </ng-container>
+    </g>
+
+    <g [ngSwitch]="avatarConfig().mouth" stroke="#173532" stroke-linecap="round" stroke-width="4" fill="none">
+      <path *ngSwitchCase="'smile'" d="M60 97Q80 111 100 97" />
+      <path *ngSwitchCase="'neutral'" d="M65 99H95" />
+      <circle *ngSwitchCase="'surprise'" cx="80" cy="99" r="7" />
+    </g>
+
+    <g [ngSwitch]="avatarConfig().accessory">
+      <g *ngSwitchCase="'glasses'" fill="none" stroke="#173532" stroke-width="3.5">
+        <circle cx="63" cy="78" r="11" />
+        <circle cx="97" cy="78" r="11" />
+        <path d="M74 78H86" />
+      </g>
+
+      <g *ngSwitchCase="'hat'">
+        <rect x="50" y="34" width="60" height="10" rx="5" fill="#173532" />
+        <rect x="62" y="18" width="36" height="18" rx="6" fill="#245647" />
+      </g>
+
+      <g *ngSwitchCase="'leaf'">
+        <path d="M116 46C129 38 139 44 140 59C127 60 118 56 116 46Z" fill="#5AB95D" />
+        <path d="M124 48L120 57" stroke="#2F7145" stroke-linecap="round" stroke-width="2.5" />
+      </g>
+
+      <g *ngSwitchCase="'crown'">
+        <path d="M52 43L61 24L74 39L81 20L90 39L104 24L112 43Z" fill="#F4C542" stroke="#DAA520" stroke-width="2.5" />
+        <circle cx="62" cy="31" r="3" fill="#FFFFFF" />
+        <circle cx="81" cy="26" r="3" fill="#FFFFFF" />
+        <circle cx="102" cy="31" r="3" fill="#FFFFFF" />
+      </g>
+    </g>
+  </svg>
+</div>

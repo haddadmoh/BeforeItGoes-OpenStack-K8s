@@ -1,0 +1,107 @@
+<div class="container-xxl flex-grow-1 container-p-y">
+  <div class="card">
+    <div class="card-header d-flex flex-column flex-md-row justify-content-between gap-3 align-items-md-center">
+      <div>
+        <h4 class="mb-1">Users</h4>
+        <p class="text-muted mb-0">Review user accounts, inspect details and manage logical blocking only.</p>
+      </div>
+      <div class="d-flex gap-2 align-items-center users-header-actions">
+        <span class="badge bg-label-primary">{{ users.length }} loaded</span>
+        <button class="btn btn-primary" type="button" [disabled]="isLoading || isExportingPdf" (click)="exportUsersPdf()">
+          {{ isExportingPdf ? 'Generating PDF...' : 'Export PDF' }}
+        </button>
+      </div>
+    </div>
+
+    <div class="card-body">
+      <div *ngIf="successMessage" class="alert alert-success" role="alert">{{ successMessage }}</div>
+      <div *ngIf="errorMessage" class="alert alert-danger" role="alert">{{ errorMessage }}</div>
+
+      <form [formGroup]="filterForm" class="row g-3 mb-4">
+        <div class="col-md-5">
+          <label class="form-label" for="user-search">Search</label>
+          <input id="user-search" type="text" class="form-control" formControlName="query" placeholder="Search by full name or email" />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label" for="user-role">Role</label>
+          <select id="user-role" class="form-select" formControlName="role">
+            <option value="">All roles</option>
+            <option *ngFor="let role of roles" [value]="role">{{ role }}</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label" for="user-status">Status</label>
+          <select id="user-status" class="form-select" formControlName="status">
+            <option value="">All statuses</option>
+            <option *ngFor="let status of statuses" [value]="status">{{ status }}</option>
+          </select>
+        </div>
+        <div class="col-md-1 d-flex align-items-end">
+          <button class="btn btn-outline-secondary w-100" type="button" (click)="clearFilters()">Reset</button>
+        </div>
+      </form>
+
+      <div *ngIf="isLoading" class="text-muted">Loading users...</div>
+
+      <div *ngIf="!isLoading" class="table-responsive text-nowrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Full Name</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let user of users">
+              <td>{{ user.id }}</td>
+              <td>{{ user.fullName }}</td>
+              <td>{{ user.email }}</td>
+              <td>{{ user.role }}</td>
+              <td>
+                <span
+                  class="badge"
+                  [class.bg-label-success]="user.status === 'ACTIVE'"
+                  [class.bg-label-danger]="user.status === 'BLOCKED'"
+                  [class.bg-label-warning]="user.status === 'SUSPENDED'"
+                >
+                  {{ user.status }}
+                </span>
+              </td>
+              <td class="text-end">
+                <div class="d-inline-flex gap-2">
+                  <a class="btn btn-sm btn-outline-primary" [routerLink]="['/admin/users', user.id]">View Details</a>
+                  <button
+                    *ngIf="user.status === 'ACTIVE'"
+                    class="btn btn-sm btn-outline-danger"
+                    type="button"
+                    [disabled]="activeActionUserId === user.id"
+                    (click)="blockUser(user)"
+                  >
+                    Block
+                  </button>
+                  <button
+                    *ngIf="user.status !== 'ACTIVE'"
+                    class="btn btn-sm btn-outline-success"
+                    type="button"
+                    [disabled]="activeActionUserId === user.id"
+                    (click)="unblockUser(user)"
+                  >
+                    Unblock
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <tr *ngIf="users.length === 0">
+              <td colspan="6" class="text-center text-muted py-4">No users found for the selected filters.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
