@@ -92,6 +92,8 @@ public class SubscriptionScheduler {
             }
 
             // 📱 Envoi SMS
+
+            System.out.println("Téléphone user: " + sub.getUser().getPhone());
             String smsMessage = "⚠️ Abonnement expire le " + sub.getEndDate()
                     + ". Consultez notification dans l'application.";
             try {
@@ -99,6 +101,7 @@ public class SubscriptionScheduler {
                 System.out.println("SMS envoyé à l'utilisateur ID: " + sub.getUser().getId());
             } catch (Exception e) {
                 System.err.println("Erreur envoi SMS: " + e.getMessage());
+                e.printStackTrace();
             }
         }
 

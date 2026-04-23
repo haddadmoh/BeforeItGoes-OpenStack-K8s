@@ -27,19 +27,24 @@ public class NotificationService {
     }
 
     // 📱 SMS via Twilio
+
     public void sendSMS(User user, String message) {
+        System.out.println("Twilio SID: " + twilioConfig.getAccountSid());
+        System.out.println("Twilio token loaded: " + (twilioConfig.getAuthToken() != null && !twilioConfig.getAuthToken().isBlank()));
+        System.out.println("Twilio from: " + twilioConfig.getFromPhoneNumber());
         try {
             Message.creator(
-                    new PhoneNumber(user.getPhone()), // destinataire
-                    new PhoneNumber(twilioConfig.getFromPhoneNumber()), // ton numéro Twilio
+                    new PhoneNumber(user.getPhone()),
+                    new PhoneNumber(twilioConfig.getFromPhoneNumber()),
                     message
             ).create();
+
             System.out.println("SMS envoyé à : " + user.getPhone());
         } catch (Exception e) {
             System.err.println("Erreur Twilio SMS: " + e.getMessage());
+            throw e; // important
         }
     }
-
     // 🔹 Marquer toutes les notifications liées à un abonnement comme lues
     public void markNotificationsAsRead(User user, Long subscriptionId) {
         List<Notification> notifications = notificationRepository

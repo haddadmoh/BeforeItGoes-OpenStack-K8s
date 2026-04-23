@@ -14,6 +14,26 @@ public class TwilioConfig {
     @Value("${twilio.authToken}")
     private String authToken;
 
+    public String getAccountSid() {
+        return accountSid;
+    }
+
+    public void setAccountSid(String accountSid) {
+        this.accountSid = accountSid;
+    }
+
+    public String getAuthToken() {
+        return authToken;
+    }
+
+    public void setAuthToken(String authToken) {
+        this.authToken = authToken;
+    }
+
+    public void setFromPhoneNumber(String fromPhoneNumber) {
+        this.fromPhoneNumber = fromPhoneNumber;
+    }
+
     @Value("${twilio.phoneNumber}")
     private String fromPhoneNumber;
 
@@ -25,5 +45,8 @@ public class TwilioConfig {
     public void init() {
         Twilio.init(accountSid, authToken);
         System.out.println("✔ Twilio initialisé avec succès !");
+        System.out.println("Twilio from: " + getFromPhoneNumber());
+        System.out.println("Twilio SID loaded: " + (accountSid != null && !accountSid.isBlank()));
+        System.out.println("Twilio token loaded: " + (authToken != null && !authToken.isBlank()));
     }
 }
