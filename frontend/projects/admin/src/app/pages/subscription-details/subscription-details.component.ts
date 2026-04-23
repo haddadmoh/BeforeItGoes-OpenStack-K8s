@@ -45,44 +45,69 @@ export class SubscriptionDetailsComponent implements OnInit {
   }
 
   deletePlan(): void {
-    if (!this.plan || !window.confirm(`Supprimer le plan "${this.plan.name}" ?`)) return;
+  if (!this.plan || !window.confirm(`Supprimer le plan "${this.plan.name}" ?`)) return;
 
-    this.planService.delete(this.plan.idSubscriptionPlan!).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+  this.errorMessage = '';
+  this.successMessage = '';
+
+  this.planService.delete(this.plan.idSubscriptionPlan!)
+    .pipe(takeUntilDestroyed(this.destroyRef))
+    .subscribe({
       next: () => {
         this.successMessage = 'Plan supprimé avec succès.';
         this.router.navigate(['/admin/subscriptionsPlan']);
       },
       error: (error) => {
-        this.errorMessage = this.extractErrorMessage(error, 'Impossible de supprimer le plan.');
+        this.errorMessage = this.extractErrorMessage(
+          error,
+          'Impossible de supprimer le plan.'
+        );
       },
     });
-  }
+}
 
-  toggleStatus(): void {
-    if (!this.plan) return;
+ toggleStatus(): void {
+  if (!this.plan) return;
 
-    const newStatus = this.plan.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
-    this.planService.update(this.plan.idSubscriptionPlan!, { ...this.plan, status: newStatus })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (updatedPlan) => {
-          this.plan!.status = updatedPlan.status as 'ACTIVE' | 'INACTIVE';
-          this.successMessage = `Status mis à jour en "${updatedPlan.status}".`;
-        },
-        error: (error) => {
-          this.errorMessage = this.extractErrorMessage(error, 'Impossible de changer le status.');
-        },
-      });
-  }
+  this.errorMessage = '';
+  this.successMessage = '';
+
+  const newStatus = this.plan.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+  this.planService.update(this.plan.idSubscriptionPlan!, { ...this.plan, status: newStatus })
+    .pipe(takeUntilDestroyed(this.destroyRef))
+    .subscribe({
+      next: (updatedPlan) => {
+        this.plan!.status = updatedPlan.status as 'ACTIVE' | 'INACTIVE';
+        this.successMessage = `Status mis à jour en "${updatedPlan.status}".`;
+        this.errorMessage = '';
+      },
+      error: (error) => {
+        this.errorMessage = this.extractErrorMessage(error, 'Impossible de changer le status.');
+      },
+    });
+}
 
  editPlan(): void {
   if (!this.plan) return;
   this.router.navigate(['/admin/subscriptions/add'], { state: { plan: this.plan } });
 }
 
-  private extractErrorMessage(error: unknown, fallback: string): string {
+ private extractErrorMessage(error: unknown, fallback: string): string {
     if (!(error instanceof HttpErrorResponse) || !error.error) return fallback;
-    if (typeof error.error.message === 'string' && error.error.message.trim()) return error.error.message;
+
+    if (typeof error.error === 'string' && error.error.trim()) {
+      return error.error;
+    }
+
+    if (typeof error.error.message === 'string' && error.error.message.trim()) {
+      return error.error.message;
+    }
+
+    if (typeof error.error.detail === 'string' && error.error.detail.trim()) {
+      return error.error.detail;
+    }
+
     return fallback;
   }
+
 }

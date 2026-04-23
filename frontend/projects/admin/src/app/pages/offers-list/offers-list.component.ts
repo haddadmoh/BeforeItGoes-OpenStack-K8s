@@ -4,6 +4,7 @@ import { OfferPlan } from '../../core/models/offer-plan.model';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, DatePipe } from '@angular/common';  // <-- Ajouté
 import { RouterModule } from '@angular/router';             // <-- Pour routerLink
+import { Location } from '@angular/common';
 
 @Component({
   selector: 'app-offers-list',
@@ -15,6 +16,8 @@ import { RouterModule } from '@angular/router';             // <-- Pour routerLi
 export class OffersListComponent implements OnInit {
   private offerService = inject(OfferService);
   private destroyRef = inject(DestroyRef);
+  private location = inject(Location);
+
 
   offers: OfferPlan[] = [];
   isLoading = true;
@@ -60,4 +63,7 @@ export class OffersListComponent implements OnInit {
         }
       });
   }
+  goBack(): void {
+  this.location.back();
+}
 }

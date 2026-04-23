@@ -5,6 +5,7 @@ import { OfferService } from '../../core/services/offer.service';
 import { SubscriptionPlan, SubscriptionPlanService } from '../../core/services/subscription-plan.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ChangeDetectorRef } from '@angular/core';
+import { Location } from '@angular/common';
 // ✅ Validator date future
 export function futureDateValidator(): ValidatorFn {
   return (control: AbstractControl): ValidationErrors | null => {
@@ -51,6 +52,8 @@ export class OfferFormComponent implements OnInit {
   private offerService = inject(OfferService);
   private planService = inject(SubscriptionPlanService);
   private destroyRef = inject(DestroyRef);
+  private location = inject(Location);
+
 private cdr = inject(ChangeDetectorRef);
   offerForm!: FormGroup;
   subscriptionPlans: SubscriptionPlan[] = [];
@@ -162,4 +165,7 @@ private cdr = inject(ChangeDetectorRef);
         }
       });
   }
+  goBack(): void {
+  this.location.back();
+}
 }

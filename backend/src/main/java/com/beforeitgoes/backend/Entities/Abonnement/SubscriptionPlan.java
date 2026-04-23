@@ -39,8 +39,7 @@ public class SubscriptionPlan {
     @Column(name = "updated_at")
     LocalDateTime updatedAt;
 
-    @OneToMany(mappedBy = "subscriptionPlan",
-            cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "subscriptionPlan")
     @JsonIgnore
     Set<Subscription> subscriptions ;
 

@@ -1,45 +1,100 @@
-<div class="container mt-5 text-center">
+<div class="subscription-page">
 
   <!-- 🔄 Loading -->
-  <div *ngIf="loading">
-    <h3>⏳ Chargement de votre abonnement...</h3>
+  <div *ngIf="loading" class="state-box loading-box">
+    <div class="loader-spinner"></div>
+    <h3>Chargement de votre abonnement...</h3>
+    <p>Veuillez patienter quelques secondes</p>
   </div>
 
   <!-- ❌ Erreur -->
-  <div *ngIf="!loading && error">
-    <h3 class="text-danger">❌ Aucun abonnement actif trouvé</h3>
+  <div *ngIf="!loading && error" class="state-box error-box">
+    <div class="state-icon">❌</div>
+    <h3>Aucun abonnement actif trouvé</h3>
+    <p>Nous n’avons trouvé aucun abonnement actif pour votre compte.</p>
+    <button class="btn-return" (click)="goBack()">← Retour</button>
   </div>
 
   <!-- ✅ Abonnement actif -->
-  <div *ngIf="!loading && subscription">
-    <h2 class="text-success mb-4">📦 Votre abonnement actif</h2>
-
-    <div class="card shadow p-4 mx-auto" style="max-width: 500px;">
-      <h4>Détails d'abonnement</h4>
-      <hr>
-      <p><strong>Nom :</strong> {{ subscription.subscriptionPlan.name }}</p>
-      <p><strong>Description :</strong> {{ subscription.subscriptionPlan.description || 'Aucune description' }}</p>
-      <p><strong>Prix :</strong> {{ subscription.subscriptionPlan.price }} TND</p>
-      <p><strong>Durée :</strong> {{ subscription.subscriptionPlan.durationInDays }} jours</p>
-      <p>
-        <strong>Statut :</strong>
-        <span class="badge"
-              [ngClass]="{
-                'bg-success': subscription.status === 'ACTIVE',
-                'bg-warning': subscription.status === 'EXPIRED',
-                'bg-danger': subscription.status === 'CANCELLED'
-              }">
-          {{ subscription.status }}
-        </span>
-      </p>
-      <p><strong>Début :</strong> {{ subscription.startDate | date:'medium' }}</p>
-      <p><strong>Fin :</strong> {{ subscription.endDate | date:'medium' }}</p>
-      <p><strong>Créé le :</strong> {{ subscription.createdAt | date:'medium' }}</p>
-
-      <!-- 🔹 Bouton retour -->
-      <button class="btn-return mt-3" (click)="goBack()">← Retour</button>
-      
+  <div *ngIf="!loading && subscription" class="subscription-wrapper">
+    <div class="page-heading">
+      <span class="heading-badge"> Abonnement actif</span>
+      <h2>Votre abonnement actuel</h2>
+      <p>Consultez les informations détaillées de votre plan en cours</p>
     </div>
 
+    <div class="subscription-card">
+      <div class="card-header-custom">
+        <div>
+          <h3>{{ subscription.subscriptionPlan.name }}</h3>
+          <span class="plan-subtitle">Détails de votre abonnement</span>
+        </div>
+      </div>
+
+      <div class="card-body-custom two-columns-layout">
+        <!-- Colonne gauche -->
+        <div class="info-column">
+          <div class="info-box">
+            <span class="info-label">Nom</span>
+            <span class="info-value">{{ subscription.subscriptionPlan.name }}</span>
+          </div>
+
+          <div class="info-box">
+            <span class="info-label">Prix</span>
+            <span class="info-value price-value">
+              {{ subscription.subscriptionPlan.price }} TND
+            </span>
+          </div>
+
+          <div class="info-box">
+            <span class="info-label">Durée</span>
+            <span class="info-value">{{ subscription.subscriptionPlan.durationInDays }} jours</span>
+          </div>
+
+          <div class="info-box">
+            <span class="info-label">Statut</span>
+            <span
+              class="status-badge"
+              [ngClass]="{
+                'status-active': subscription.status === 'ACTIVE',
+                'status-expired': subscription.status === 'EXPIRED',
+                'status-cancelled': subscription.status === 'CANCELLED'
+              }"
+            >
+              {{ subscription.status }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Colonne droite -->
+        <div class="info-column">
+          <div class="info-box description-box">
+            <span class="info-label">Description</span>
+            <span class="info-value">
+              {{ subscription.subscriptionPlan.description || 'Aucune description' }}
+            </span>
+          </div>
+
+          <div class="info-box">
+            <span class="info-label">Début</span>
+            <span class="info-value">{{ subscription.startDate | date:'medium' }}</span>
+          </div>
+
+          <div class="info-box">
+            <span class="info-label">Fin</span>
+            <span class="info-value">{{ subscription.endDate | date:'medium' }}</span>
+          </div>
+
+          <div class="info-box">
+            <span class="info-label">Créé le</span>
+            <span class="info-value">{{ subscription.createdAt | date:'medium' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-footer-custom">
+        <button class="btn-return" (click)="goBack()">← Retour</button>
+      </div>
+    </div>
   </div>
 </div>

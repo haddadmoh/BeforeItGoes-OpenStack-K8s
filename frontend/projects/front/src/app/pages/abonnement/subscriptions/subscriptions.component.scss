@@ -24,12 +24,14 @@ body {
   color: #fff;
   text-align: center;
 }
+
 .ltn__breadcrumb-area::before {
   content: "";
   position: absolute;
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
 }
+
 .page-title {
   position: relative;
   z-index: 2;
@@ -48,7 +50,7 @@ body {
   background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
   border: none;
   padding: 0.85rem 1.5rem;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
 /* Wrapper boutons */
@@ -68,6 +70,7 @@ body {
   gap: 12px;
   flex-wrap: wrap;
 }
+
 .top-actions .btn {
   min-width: 240px;
   padding: 0.6rem 1.2rem;
@@ -80,9 +83,10 @@ body {
   color: #495057;
   height: fit-content;
 }
+
 .top-actions .btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   background: #f8f9fa;
   border-color: #00c851;
   color: #00c851;
@@ -97,6 +101,7 @@ body {
   display: flex;
   align-items: flex-start;
 }
+
 .notif-slot app-notifications {
   position: relative;
   display: block;
@@ -107,12 +112,14 @@ body {
   text-align: center;
   margin-bottom: 2rem;
 }
+
 .section-title {
   font-weight: 700;
   font-size: 2rem;
   color: #222;
   margin-bottom: 0.5rem;
 }
+
 .section-subtitle {
   color: #6c757d;
   font-size: 1rem;
@@ -137,7 +144,7 @@ body {
 
 /* Cartes abonnement */
 .ltn__product-item {
-  border-radius: 20px;
+  border-radius: 18px;
   overflow: hidden;
   background: #fff;
   border: 1.5px solid #e9ecef;
@@ -146,22 +153,26 @@ body {
   display: flex;
   flex-direction: column;
   animation: fadeUp 0.5s ease forwards;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.07);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+  max-width: 360px;
+  margin: 0 auto;
+  min-height: 540px;
 }
+
 .ltn__product-item:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 12px 28px rgba(0,0,0,0.12);
+  transform: translateY(-6px);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.12);
 }
 
 /* Badge plan actif */
 .border-success {
   border: 2px solid #28a745 !important;
-  box-shadow: 0 0 22px rgba(40, 167, 69, 0.18);
+  box-shadow: 0 0 20px rgba(40, 167, 69, 0.15);
 }
 
 /* Contenu carte */
 .ltn__product-item .product-info {
-  padding: 2rem 1.75rem;
+  padding: 1.5rem 1.4rem;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -170,49 +181,64 @@ body {
 
 /* Plan name */
 .plan-name {
-  font-size: 1.7rem;
+  font-size: 1.9rem;
   font-weight: 700;
   margin-bottom: 0.75rem;
   color: #111;
+  line-height: 1.2;
 }
+
 .plan-description {
   color: #6c757d;
-  font-size: 0.88rem;
+  font-size: 0.95rem;
   margin-bottom: 1rem;
-  line-height: 1.5;
-  min-height: 44px;
+  line-height: 1.6;
+  min-height: 72px;
+  max-height: 72px;
+  overflow: hidden;
 }
 
 /* Prix */
 .price-section {
-  margin: 1rem 0;
+  margin: 0.8rem 0 0.5rem;
   position: relative;
 }
+
 .current-price {
-  font-size: 2.1rem;
+  font-size: 2.2rem;
   font-weight: 800;
   color: #1d8931;
-  line-height: 1;
+  line-height: 1.1;
 }
+
 .price-period {
-  font-size: 0.82rem;
+  font-size: 0.9rem;
   color: #6c757d;
   margin-top: 0.25rem;
 }
+
 .old-price {
-  font-size: 0.9rem;
+  font-size: 1rem;
   color: #dc3545;
   text-decoration: line-through;
   margin-bottom: 0.25rem;
 }
+
+.annual-price {
+  font-size: 1.15rem;
+  margin: 0.8rem 0 1rem;
+  font-weight: 500;
+  color: #6c757d;
+}
+
 .promo-badge {
   display: inline-block;
   background: linear-gradient(135deg, #ff5252, #ff1744);
   color: white;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  padding: 4px 10px;
-  border-radius: 20px;
+  padding: 6px 12px;
+  border-radius: 999px;
   animation: pulse 1.5s infinite;
   margin-bottom: 8px;
 }
@@ -221,15 +247,18 @@ body {
 .plan-meta {
   display: flex;
   justify-content: center;
-  gap: 1rem;
+  align-items: center;
+  gap: 14px;
   margin: 1rem 0;
-  padding: 0.6rem 0;
+  padding: 0.85rem 0;
   border-top: 1px solid #e9ecef;
   border-bottom: 1px solid #e9ecef;
 }
+
 .meta-item {
-  font-size: 0.78rem;
+  font-size: 0.88rem;
   color: #6c757d;
+  white-space: nowrap;
 }
 
 /* Badges */
@@ -239,21 +268,34 @@ body {
   right: 14px;
   background: linear-gradient(135deg, #ffd700, #ffed4e);
   color: #856404;
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  padding: 4px 10px;
-  border-radius: 20px;
+  padding: 6px 12px;
+  border-radius: 999px;
   z-index: 2;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
+
 .active-plan-badge {
   background: #d4edda;
   color: #155724;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 600;
-  padding: 6px 14px;
-  border-radius: 20px;
-  margin: 0.5rem 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  margin: 0.5rem auto 1rem;
+  display: inline-block;
+}
+
+.recommended-badge {
+  background: #fff3cd;
+  color: #856404;
+  border: 1px solid #ffe69c;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
   display: inline-block;
 }
 
@@ -261,57 +303,139 @@ body {
 .subscribe-btn {
   background: linear-gradient(135deg, #00c851, #007e33);
   border: none;
-  border-radius: 50px;
-  padding: 0.75rem;
-  font-size: 0.9rem;
-  font-weight: 600;
+  border-radius: 14px;
+  padding: 0.85rem 1rem;
+  font-size: 0.95rem;
+  font-weight: 700;
   transition: all 0.3s ease;
   margin-top: auto;
 }
+
 .subscribe-btn:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 200, 81, 0.3);
+  box-shadow: 0 8px 18px rgba(0, 200, 81, 0.28);
 }
+
 button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
-.recommended-badge {
-  background: #fff3cd;
-  color: #856404;
-  border: 1px solid #ffeeba;
-  padding: 8px 12px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  margin-bottom: 10px;
-  display: inline-block;
-}
-
 /* Animations */
 @keyframes fadeUp {
-  from { transform: translateY(20px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }
+
 @keyframes pulse {
-  0% { transform: scale(1); }
-  50% { transform: scale(1.05); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 /* Responsive */
-@media (max-width: 900px) {
-  .plans-grid { grid-template-columns: repeat(2, 1fr); }
+@media (max-width: 991px) {
+  .ltn__product-item {
+    max-width: 100%;
+    min-height: 500px;
+  }
 }
+
+@media (max-width: 768px) {
+  .top-actions .btn {
+    width: 100%;
+    min-width: auto;
+  }
+
+  .top-actions-wrapper {
+    flex-wrap: wrap;
+  }
+
+  .notif-slot {
+    top: 16px;
+    right: 16px;
+  }
+
+  .page-title {
+    font-size: 1.8rem;
+  }
+
+  .ltn__breadcrumb-area {
+    padding: 60px 0 40px;
+  }
+
+  .plan-name {
+    font-size: 1.5rem;
+  }
+
+  .current-price {
+    font-size: 1.8rem;
+  }
+
+  .plan-meta {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .plan-description {
+    min-height: auto;
+    max-height: none;
+  }
+
+  .ltn__product-item {
+    min-height: auto;
+  }
+}
+
 @media (max-width: 580px) {
-  .plans-grid { grid-template-columns: 1fr; }
-  .top-actions .btn { width: 100%; min-width: auto; }
-  .top-actions-wrapper { flex-wrap: wrap; }
-  .notif-slot { top: 16px; right: 16px; }
-  .page-title { font-size: 1.8rem; }
-  .ltn__breadcrumb-area { padding: 60px 0 40px; }
-  .plan-name { font-size: 1.3rem; }
-  .current-price { font-size: 1.6rem; }
-  .plan-meta { flex-direction: column; gap: 0.25rem; }
+  .plans-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .top-actions .btn {
+    width: 100%;
+    min-width: auto;
+  }
+
+  .top-actions-wrapper {
+    flex-wrap: wrap;
+  }
+
+  .notif-slot {
+    top: 16px;
+    right: 16px;
+  }
+
+  .page-title {
+    font-size: 1.8rem;
+  }
+
+  .ltn__breadcrumb-area {
+    padding: 60px 0 40px;
+  }
+
+  .plan-name {
+    font-size: 1.35rem;
+  }
+
+  .current-price {
+    font-size: 1.7rem;
+  }
+
+  .plan-meta {
+    flex-direction: column;
+    gap: 0.35rem;
+  }
 }

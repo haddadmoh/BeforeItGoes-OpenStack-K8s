@@ -85,7 +85,7 @@ public class SubscriptionScheduler {
 
             // 📧 Envoi Email
             try {
-                notificationService.sendEmail(sub.getUser(), message);
+                //notificationService.sendEmail(sub.getUser(), message);
                 System.out.println("Email envoyé à l'utilisateur ID: " + sub.getUser().getId());
             } catch (Exception e) {
                 System.err.println("Erreur envoi Email: " + e.getMessage());
@@ -95,7 +95,7 @@ public class SubscriptionScheduler {
             String smsMessage = "⚠️ Abonnement expire le " + sub.getEndDate()
                     + ". Consultez notification dans l'application.";
             try {
-                //notificationService.sendSMS(sub.getUser(), smsMessage);
+                notificationService.sendSMS(sub.getUser(), smsMessage);
                 System.out.println("SMS envoyé à l'utilisateur ID: " + sub.getUser().getId());
             } catch (Exception e) {
                 System.err.println("Erreur envoi SMS: " + e.getMessage());

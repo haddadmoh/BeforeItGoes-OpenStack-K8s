@@ -1,151 +1,334 @@
-/* 🔹 Container général */
-.container {
+/* Page */
+.subscription-page {
+  min-height: 100vh;
+  padding: 32px 18px;
+  background: linear-gradient(135deg, #f7faf9, #edf3f8);
   font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  color: #333;
-  min-height: 80vh;
+}
+
+/* Wrapper */
+.subscription-wrapper {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+/* Heading */
+.page-heading {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.heading-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #eef8f1;
+  color: #169047;
+  border: 1px solid #d7eee0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  margin-bottom: 14px;
+}
+
+.page-heading h2 {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: #1f2937;
+  margin: 0 0 8px;
+  line-height: 1.2;
+}
+
+.page-heading p {
+  font-size: 1rem;
+  color: #6b7280;
+  margin: 0;
+}
+
+/* Card */
+.subscription-card {
+  background: #ffffff;
+  border-radius: 22px;
+  border: 1px solid #edf2f7;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.07);
+  overflow: hidden;
+}
+
+/* Header */
+.card-header-custom {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 24px 26px 20px;
+  background: #fcfdfd;
+  border-bottom: 1px solid #edf2f7;
+}
+
+.plan-icon {
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  background: linear-gradient(135deg, #35c46f, #17924a);
+  color: white;
+  box-shadow: 0 8px 18px rgba(23, 146, 74, 0.18);
+}
+
+.card-header-custom h3 {
+  margin: 0;
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: #1f2937;
+  line-height: 1.1;
+}
+
+.plan-subtitle {
+  display: inline-block;
+  margin-top: 4px;
+  color: #6b7280;
+  font-size: 0.96rem;
+}
+
+/* Body en 2 colonnes */
+.card-body-custom.two-columns-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+  padding: 24px 26px 20px;
+}
+
+.info-column {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-  padding: 2rem;
-  background: linear-gradient(135deg, #f5f7fa, #c3cfe2);
+  gap: 18px;
 }
 
-/* 🔹 Loading et erreurs */
-h3 {
-  font-weight: 600;
-  color: #555;
-  margin-bottom: 1rem;
-}
-
-/* 🔹 Carte d'abonnement */
-.card {
-  background: #ffffff;
+.info-box {
+  background: #fbfcfd;
+  border: 1px solid #eef2f7;
   border-radius: 16px;
-  padding: 2rem;
-  max-width: 500px;
-  width: 100%;
-  box-shadow: 0 15px 35px rgba(208, 71, 71, 0.15);
-  transition: all 0.4s ease-in-out;
-  margin-bottom: 2rem;
-  border-top: 5px solid #169047; /* accent color */
+  padding: 18px 18px;
+  min-height: 96px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
-.card:hover {
-  transform: translateY(-10px) scale(1.02);
-  box-shadow: 0 25px 45px rgba(0, 0, 0, 0.2);
+.description-box {
+  min-height: 130px;
 }
 
-/* 🔹 Titres */
-h2 {
-  font-size: 2rem;
+/* Texte */
+.info-label {
+  font-size: 0.92rem;
   font-weight: 700;
-  color: #38c47e; /* accent color */
-  margin-bottom: 1.5rem;
+  color: #2f855a;
+  margin-bottom: 8px;
 }
 
-h4 {
-  font-size: 1.3rem;
-  font-weight: 600;
-  color: #333;
-  margin-bottom: 1rem;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-/* 🔹 Paragraphes */
-.card p {
+.info-value {
   font-size: 1rem;
-  margin: 0.6rem 0;
-  line-height: 1.4;
+  color: #1f2937;
+  line-height: 1.5;
+  word-break: break-word;
 }
 
-/* 🔹 Badge de statut */
-.badge {
-  padding: 0.5rem 1rem;
-  border-radius: 12px;
-  font-weight: 600;
-  font-size: 0.9rem;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  transition: all 0.3s ease;
+.price-value {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #169047;
 }
 
-/* Statut actif */
-.bg-success {
-  background: linear-gradient(45deg, #28a745, #71dd8a);
-  color: #fff !important;
-  box-shadow: 0 4px 15px rgba(40, 167, 69, 0.4);
-}
-
-/* Statut expiré */
-.bg-warning {
-  background: linear-gradient(45deg, #ffc107, #ffec7f);
-  color: #212529 !important;
-  box-shadow: 0 4px 15px rgba(255, 193, 7, 0.4);
-}
-
-/* Statut annulé */
-.bg-danger {
-  background: linear-gradient(45deg, #dc3545, #ff6f70);
-  color: #fff !important;
-  box-shadow: 0 4px 15px rgba(220, 53, 69, 0.4);
-}
-
-/* 🔹 Titres des détails */
-.card hr {
-  border: none;
-  height: 1px;
-  background: #e0e0e0;
-  margin: 1rem 0;
-}
-
-/* 🔹 Dates */
-.card p strong {
-  color: #3d845b; /* accent color */
-}
-
-/* 🔹 Bouton retour */
-.btn-return {
+/* Status */
+.status-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(45deg, #38c47e, #169047);
+  width: fit-content;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  min-width: 100px;
+}
+
+.status-active {
+  background: linear-gradient(135deg, #2dcf66, #7be0a0);
   color: #fff;
-  font-weight: 600;
-  padding: 0.6rem 1.4rem;
-  border-radius: 8px;
+  box-shadow: 0 6px 16px rgba(45, 207, 102, 0.18);
+}
+
+.status-expired {
+  background: linear-gradient(135deg, #facc15, #fde68a);
+  color: #5b4b00;
+}
+
+.status-cancelled {
+  background: linear-gradient(135deg, #ef4444, #fca5a5);
+  color: #fff;
+}
+
+/* Footer */
+.card-footer-custom {
+  padding: 0 26px 26px;
+}
+
+/* Button */
+.btn-return {
+  width: 100%;
   border: none;
+  border-radius: 14px;
+  padding: 14px 16px;
+  background: linear-gradient(135deg, #38c47e, #17924a);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
   cursor: pointer;
-  transition: all 0.2s ease-in-out;
-  margin-top: 1.5rem;
-  text-decoration: none;
+  transition: all 0.25s ease;
+  box-shadow: 0 10px 20px rgba(23, 146, 74, 0.16);
 }
 
 .btn-return:hover {
-  background: linear-gradient(45deg, #169047, #0d6efd);
   transform: translateY(-2px);
-  box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+  box-shadow: 0 14px 24px rgba(23, 146, 74, 0.22);
 }
 
-.btn-return:active {
-  transform: translateY(0);
-  box-shadow: none;
+/* Loading / Error */
+.state-box {
+  width: 100%;
+  max-width: 500px;
+  margin: 60px auto;
+  background: #fff;
+  border-radius: 20px;
+  padding: 32px 24px;
+  text-align: center;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+  border: 1px solid #edf2f7;
 }
 
-/* 🔹 Responsiveness */
-@media (max-width: 768px) {
-  .card {
-    padding: 1.5rem;
-    margin: 1rem;
+.state-box h3 {
+  margin: 14px 0 8px;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #1f2937;
+}
+
+.state-box p {
+  margin: 0;
+  color: #6b7280;
+  font-size: 0.96rem;
+}
+
+.state-icon {
+  font-size: 1.8rem;
+}
+
+.loader-spinner {
+  width: 46px;
+  height: 46px;
+  border: 4px solid #dbeafe;
+  border-top-color: #169047;
+  border-radius: 50%;
+  margin: 0 auto 10px;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .subscription-wrapper {
+    max-width: 100%;
   }
 
-  h2 {
-    font-size: 1.5rem;
+  .card-body-custom.two-columns-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .subscription-page {
+    padding: 22px 12px;
+  }
+
+  .page-heading h2 {
+    font-size: 1.75rem;
+  }
+
+  .page-heading p {
+    font-size: 0.95rem;
+  }
+
+  .card-header-custom {
+    padding: 20px 18px 16px;
+    gap: 12px;
+  }
+
+  .card-header-custom h3 {
+    font-size: 1.45rem;
+  }
+
+  .plan-subtitle {
+    font-size: 0.9rem;
+  }
+
+  .plan-icon {
+    width: 50px;
+    height: 50px;
+    font-size: 1.3rem;
+    border-radius: 14px;
+  }
+
+  .card-body-custom.two-columns-layout {
+    padding: 18px;
+    gap: 16px;
+  }
+
+  .info-column {
+    gap: 14px;
+  }
+
+  .info-box {
+    min-height: auto;
+    padding: 16px;
+  }
+
+  .description-box {
+    min-height: auto;
+  }
+
+  .info-label {
+    font-size: 0.9rem;
+  }
+
+  .info-value {
+    font-size: 0.95rem;
+  }
+
+  .price-value {
+    font-size: 1.2rem;
+  }
+
+  .status-badge {
+    font-size: 0.8rem;
+    padding: 8px 14px;
+  }
+
+  .card-footer-custom {
+    padding: 0 18px 18px;
   }
 
   .btn-return {
-    width: 100%;
-    padding: 0.8rem;
+    font-size: 0.96rem;
+    padding: 13px 14px;
   }
 }

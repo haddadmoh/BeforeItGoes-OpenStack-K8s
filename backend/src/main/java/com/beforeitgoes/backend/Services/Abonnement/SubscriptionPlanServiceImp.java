@@ -9,6 +9,8 @@ import lombok.AllArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import com.beforeitgoes.backend.dto.SubscriptionPlan.SubscriptionPlanDto;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Collections;
 import java.util.Set;
@@ -76,7 +78,16 @@ public class SubscriptionPlanServiceImp implements ISubscriptionPlanServices{
 
     @Override
     public void supprimerSubscriptionPlan(Long idSubscriptionPlan) {
-        subscriptionPlanRepository.deleteById(idSubscriptionPlan);
+        SubscriptionPlan plan = subscriptionPlanRepository.findById(idSubscriptionPlan)
+                .orElseThrow(() -> new RuntimeException("Plan introuvable."));
+
+        int subscriptionCount = subscriptionRepository.countBySubscriptionPlanId(idSubscriptionPlan);
+
+        if (subscriptionCount > 0) {
+            throw new RuntimeException("Impossible de supprimer ce plan : des abonnements sont déjà associés à ce plan. Désactivez le plan à la place.");
+        }
+
+        subscriptionPlanRepository.delete(plan);
     }
 
     // MÉTHODE (Best Seller)

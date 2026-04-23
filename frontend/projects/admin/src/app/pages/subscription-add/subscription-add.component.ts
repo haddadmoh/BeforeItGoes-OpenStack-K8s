@@ -25,8 +25,7 @@ export class SubscriptionAddComponent implements OnInit {
        idSubscriptionPlan: [null],
         name: ['', [Validators.required, Validators.minLength(3)]],
 description: ['', [Validators.required, Validators.maxLength(100)]],        price: [0, [Validators.required, Validators.min(0)]],
-        durationInDays: [0, [Validators.required, Validators.min(1)]],
-        status: ['ACTIVE', Validators.required],
+durationInDays: [30, [Validators.required, Validators.min(1)]],        status: ['ACTIVE', Validators.required],
     });
 
     const statePlan = history.state.plan as SubscriptionPlan;

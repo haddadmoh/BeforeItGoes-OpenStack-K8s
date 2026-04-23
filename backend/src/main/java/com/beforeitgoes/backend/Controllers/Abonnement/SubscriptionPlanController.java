@@ -5,9 +5,13 @@ import com.beforeitgoes.backend.Services.Abonnement.ISubscriptionPlanServices;
 import com.beforeitgoes.backend.dto.SubscriptionPlan.SubscriptionPlanDto;
 import lombok.AllArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @AllArgsConstructor
@@ -44,8 +48,15 @@ public class SubscriptionPlanController {
 
     // Supprimer / Désactiver un plan
     @DeleteMapping("/{idP}")
-    void deleteSubscriptionPlan(@PathVariable("idP") long idSubscriptionPlan){
-        subscriptionPlanServices.supprimerSubscriptionPlan(idSubscriptionPlan);
+    public ResponseEntity<?> deleteSubscriptionPlan(@PathVariable("idP") long idSubscriptionPlan) {
+        try {
+            subscriptionPlanServices.supprimerSubscriptionPlan(idSubscriptionPlan);
+            return ResponseEntity.ok().build();
+        } catch (RuntimeException e) {
+            Map<String, String> response = new HashMap<>();
+            response.put("message", e.getMessage());
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+        }
     }
     @GetMapping("/withCount")
     public List<SubscriptionPlanDto> getSubscriptionPlansAvecCount() {

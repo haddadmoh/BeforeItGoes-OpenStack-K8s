@@ -32,5 +32,7 @@ public interface SubscriptionRepository extends JpaRepository<Subscription,Long>
 
     @Query("SELECT COUNT(s) FROM Subscription s WHERE s.subscriptionPlan.idSubscriptionPlan = :planId")
     int countBySubscriptionPlanId(@Param("planId") Long planId);
+
+    boolean existsBySubscriptionPlan_IdSubscriptionPlanAndStatus(Long idSubscriptionPlan, SubscriptionStatus status);
 }
 

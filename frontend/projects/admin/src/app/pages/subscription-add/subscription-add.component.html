@@ -1,85 +1,99 @@
-<div class="container">
-  <h2>{{ planForm.value.idSubscriptionPlan ? 'Modifier un Plan' : 'Ajouter un Plan' }}</h2>
-
-  <form [formGroup]="planForm" (ngSubmit)="createOrUpdatePlan()">
-    <div class="form-row">
-
-      <!-- NOM -->
-      <div class="form-group col-md-3">
-        <label>Nom</label>
-        <input type="text" class="form-control"
-               formControlName="name"
-               [class.is-invalid]="submitted && f['name'].invalid" />
-
-        <div class="text-danger" *ngIf="submitted && f['name'].errors">
-          <small *ngIf="f['name'].errors['required']">Nom obligatoire</small><br>
-          <small *ngIf="f['name'].errors['minlength']">Min 3 caractères</small>
-        </div>
-      </div>
-
- <!-- DESCRIPTION -->
-<div class="form-group col-md-3">
-  <label>Description</label>
-  <input type="text" class="form-control"
-         formControlName="description"
-         [class.is-invalid]="submitted && f['description'].invalid" />
-
-  <div class="text-danger" *ngIf="submitted && f['description'].errors">
-    <small *ngIf="f['description'].errors['required']">Description obligatoire</small><br>
-    <small *ngIf="f['description'].errors['maxlength']">Max 100 caractères</small>
-  </div>
-</div>
-
-      <!-- PRIX -->
-      <div class="form-group col-md-2">
-        <label>Prix</label>
-        <input type="number" class="form-control"
-               formControlName="price"
-               [class.is-invalid]="submitted && f['price'].invalid" />
-
-        <div class="text-danger" *ngIf="submitted && f['price'].errors">
-          <small *ngIf="f['price'].errors['required']">Prix obligatoire</small><br>
-          <small *ngIf="f['price'].errors['min']">Prix incorret</small>
-
-        </div>
-      </div>
-
-      <!-- DUREE -->
-      <div class="form-group col-md-2">
-        <label>Durée (jours)</label>
-        <input type="number" class="form-control"
-               formControlName="durationInDays"
-               [class.is-invalid]="submitted && f['durationInDays'].invalid" />
-
-        <div class="text-danger" *ngIf="submitted && f['durationInDays'].errors">
-          <small *ngIf="f['durationInDays'].errors['required']">Durée obligatoire</small><br>
-          <small *ngIf="f['durationInDays'].errors['min']">Minimum 1 jour</small>
-        </div>
-      </div>
-
-      <!-- STATUS -->
-      <div class="form-group col-md-2">
-        <label>Status</label>
-        <select class="form-control"
-                formControlName="status"
-                [class.is-invalid]="submitted && f['status'].invalid">
-          <option value="ACTIVE">ACTIVE</option>
-          <option value="INACTIVE">INACTIVE</option>
-        </select>
-
-        <div class="text-danger" *ngIf="submitted && f['status'].errors">
-          <small>Status obligatoire</small>
-        </div>
-      </div>
-
+<div class="plan-page">
+  <div class="plan-card">
+    <div class="plan-header">
+      <h2>{{ planForm.value.idSubscriptionPlan ? 'Modifier un Plan' : 'Ajouter un Plan' }}</h2>
+      <p>Remplissez les informations du plan d’abonnement</p>
     </div>
 
-    <button type="submit" class="btn btn-primary mt-2">
-      {{ planForm.value.idSubscriptionPlan ? 'Modifier' : 'Créer' }} le Plan
-    </button>
+    <form [formGroup]="planForm" (ngSubmit)="createOrUpdatePlan()">
+      <div class="form-grid">
 
-    <button type="button" class="btn btn-secondary mt-2 ms-2" (click)="cancel()">
-      Annuler
-    </button>
-  </form>
+        <!-- NOM -->
+        <div class="form-group">
+          <label>Nom</label>
+          <input
+            type="text"
+            class="form-control"
+            formControlName="name"
+            [class.is-invalid]="submitted && f['name'].invalid" />
+
+          <div class="text-danger" *ngIf="submitted && f['name'].errors">
+            <small *ngIf="f['name'].errors['required']">Nom obligatoire</small><br>
+            <small *ngIf="f['name'].errors['minlength']">Min 3 caractères</small>
+          </div>
+        </div>
+
+        <!-- DESCRIPTION -->
+        <div class="form-group form-group-wide">
+          <label>Description</label>
+          <input
+            type="text"
+            class="form-control"
+            formControlName="description"
+            [class.is-invalid]="submitted && f['description'].invalid" />
+
+          <div class="text-danger" *ngIf="submitted && f['description'].errors">
+            <small *ngIf="f['description'].errors['required']">Description obligatoire</small><br>
+            <small *ngIf="f['description'].errors['maxlength']">Max 100 caractères</small>
+          </div>
+        </div>
+
+        <!-- PRIX -->
+        <div class="form-group">
+          <label>Prix</label>
+          <input
+            type="number"
+            class="form-control"
+            formControlName="price"
+            [class.is-invalid]="submitted && f['price'].invalid" />
+
+          <div class="text-danger" *ngIf="submitted && f['price'].errors">
+            <small *ngIf="f['price'].errors['required']">Prix obligatoire</small><br>
+            <small *ngIf="f['price'].errors['min']">Prix incorret</small>
+          </div>
+        </div>
+
+        <!-- DUREE -->
+        <div class="form-group">
+          <label>Durée (jours)</label>
+          <input
+            type="number"
+            class="form-control"
+            formControlName="durationInDays"
+            [class.is-invalid]="submitted && f['durationInDays'].invalid" />
+
+          <div class="text-danger" *ngIf="submitted && f['durationInDays'].errors">
+            <small *ngIf="f['durationInDays'].errors['required']">Durée obligatoire</small><br>
+            <small *ngIf="f['durationInDays'].errors['min']">Minimum 1 jour</small>
+          </div>
+        </div>
+
+        <!-- STATUS -->
+        <div class="form-group">
+          <label>Status</label>
+          <select
+            class="form-control"
+            formControlName="status"
+            [class.is-invalid]="submitted && f['status'].invalid">
+            <option value="ACTIVE">ACTIVE</option>
+            <option value="INACTIVE">INACTIVE</option>
+          </select>
+
+          <div class="text-danger" *ngIf="submitted && f['status'].errors">
+            <small>Status obligatoire</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-save">
+          {{ planForm.value.idSubscriptionPlan ? 'Modifier' : 'Créer' }} le Plan
+        </button>
+
+        <button type="button" class="btn btn-cancel" (click)="cancel()">
+          Annuler
+        </button>
+      </div>
+    </form>
+  </div>
 </div>
