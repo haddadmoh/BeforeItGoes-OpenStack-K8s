@@ -105,12 +105,12 @@ export class ProcessingComponent implements OnInit {
   // =========================
   // STATE LOGIC
   // =========================
-  get shouldShowCollectionForm(): boolean {
-    return (
-      this.wasteLot.status === 'COLLECTION_PLANNED' &&
-      (this.wasteLot.collectedQuantity == null || this.wasteLot.collectedQuantity <= 0)
-    );
-  }
+get shouldShowCollectionForm(): boolean {
+  return (
+    this.wasteLot.status === 'COLLECTION_PLANNED' &&
+    (this.wasteLot.collectedQuantity == null || this.wasteLot.collectedQuantity <= 0)
+  );
+}
 
   get shouldShowCollectedSummary(): boolean {
     return (

@@ -28,6 +28,35 @@
         Loading waste lot...
       </div>
 
+      <!-- CONFIRM COLLECTION -->
+      <div class="workflow-card" *ngIf="!loadingLot && shouldShowCollectionForm">
+        <h3>1. Confirm collection</h3>
+
+        <form [formGroup]="collectForm" (ngSubmit)="confirmCollection()">
+          <div class="form-group">
+            <label>Collected quantity (kg)</label>
+            <input type="number" formControlName="collectedQuantity" placeholder="Ex: 95" />
+          </div>
+
+          <div class="form-group">
+            <label>Collection notes</label>
+            <textarea
+              rows="3"
+              formControlName="collectionNotes"
+              placeholder="Pickup notes..."
+            ></textarea>
+          </div>
+
+          <button type="submit" class="primary-btn" [disabled]="loadingCollect">
+            {{ loadingCollect ? 'Confirming...' : 'Confirm Collection' }}
+          </button>
+        </form>
+
+        <div class="message success" *ngIf="collectSuccess">
+          {{ collectSuccess }}
+        </div>
+      </div>
+
       <!-- COLLECTION SUMMARY -->
       <div class="workflow-card readonly-card" *ngIf="!loadingLot && shouldShowCollectedSummary">
         <h3>Collection already confirmed</h3>
@@ -56,30 +85,56 @@
 
       <!-- SORTING -->
       <div class="workflow-card" *ngIf="!loadingLot && shouldShowSortForm">
-        <h3>Sort waste</h3>
+        <h3>2. Sort waste</h3>
 
         <form [formGroup]="sortForm" (ngSubmit)="sortWasteLot()">
-          <input type="number" formControlName="contaminationRate" />
-          <select formControlName="moistureLevel">
-            <option *ngFor="let level of moistureLevels" [value]="level">
-              {{ level }}
-            </option>
-          </select>
+          <div class="form-group">
+            <label>Contamination rate</label>
+            <input type="number" step="0.01" formControlName="contaminationRate" />
+          </div>
 
-          <textarea formControlName="sortingNotes"></textarea>
+          <div class="form-group">
+            <label>Moisture level</label>
+            <select formControlName="moistureLevel">
+              <option *ngFor="let level of moistureLevels" [value]="level">
+                {{ level }}
+              </option>
+            </select>
+          </div>
 
-          <button type="submit">Save</button>
+          <div class="form-group">
+            <label>Sorting notes</label>
+            <textarea rows="3" formControlName="sortingNotes"></textarea>
+          </div>
+
+          <button type="submit" class="primary-btn" [disabled]="loadingSort">
+            {{ loadingSort ? 'Saving...' : 'Save Sorting Data' }}
+          </button>
         </form>
+
+        <div class="message success" *ngIf="sortSuccess">
+          {{ sortSuccess }}
+        </div>
       </div>
 
       <!-- SORTING SUMMARY -->
-      <div class="workflow-card readonly-card"
-           *ngIf="!loadingLot && wasteLot.status !== 'COLLECTION_PLANNED'">
-
+      <div
+        class="workflow-card readonly-card"
+        *ngIf="!loadingLot && wasteLot.status !== 'COLLECTION_PLANNED' && wasteLot.status !== 'COLLECTED'"
+      >
         <h3>Sorting result</h3>
 
-        <strong>{{ wasteLot.contaminationRate ?? 0 }}</strong>
-        <strong>{{ wasteLot.moistureLevel || '-' }}</strong>
+        <div class="result-grid">
+          <div class="result-item">
+            <span>Contamination rate</span>
+            <strong>{{ wasteLot.contaminationRate ?? 0 }}</strong>
+          </div>
+
+          <div class="result-item">
+            <span>Moisture level</span>
+            <strong>{{ wasteLot.moistureLevel || '-' }}</strong>
+          </div>
+        </div>
 
         <div *ngIf="wasteLot.sortingNotes">
           <p>{{ wasteLot.sortingNotes }}</p>
@@ -87,38 +142,71 @@
       </div>
 
       <!-- ESTIMATE -->
-      <div *ngIf="shouldShowEstimateButton">
-        <button (click)="estimateTreatment()">Estimate</button>
+      <div class="workflow-card" *ngIf="!loadingLot && shouldShowEstimateButton">
+        <h3>3. Generate estimate</h3>
+        <button class="primary-btn" (click)="estimateTreatment()" [disabled]="loadingEstimate">
+          {{ loadingEstimate ? 'Estimating...' : 'Estimate' }}
+        </button>
       </div>
 
       <!-- ESTIMATE RESULT -->
-      <div *ngIf="estimateResult">
-        <strong>{{ estimateResult.processableQuantity }}</strong>
-        <strong>{{ estimateResult.estimatedOutputQuantity }}</strong>
+      <div class="workflow-card readonly-card" *ngIf="estimateResult">
+        <h3>Estimated treatment result</h3>
+
+        <div class="result-grid">
+          <div class="result-item">
+            <span>Processable quantity</span>
+            <strong>{{ estimateResult.processableQuantity }} kg</strong>
+          </div>
+
+          <div class="result-item">
+            <span>Estimated output</span>
+            <strong>{{ estimateResult.estimatedOutputQuantity }} kg</strong>
+          </div>
+
+          <div class="result-item">
+            <span>Rejected quantity</span>
+            <strong>{{ estimateResult.estimatedRejectedQuantity }} kg</strong>
+          </div>
+
+          <div class="result-item">
+            <span>Estimated duration</span>
+            <strong>{{ estimateResult.estimatedDurationDays }} days</strong>
+          </div>
+        </div>
       </div>
 
       <!-- ESTIMATE SUMMARY -->
-      <div *ngIf="!estimateResult && wasteLot.status === 'ESTIMATED'">
+      <div class="workflow-card readonly-card" *ngIf="!estimateResult && wasteLot.status === 'ESTIMATED'">
+        <h3>Estimated treatment result</h3>
 
-        <strong>{{ wasteLot.estimatedProcessableQuantity ?? 0 }}</strong>
-        <strong>{{ wasteLot.estimatedRejectedQuantity ?? 0 }}</strong>
-        <strong>{{ wasteLot.estimatedOutputQuantity ?? 0 }}</strong>
-        <strong>{{ wasteLot.estimatedDurationDays ?? 0 }}</strong>
-        <strong>{{ wasteLot.estimatedCo2SavedKg ?? 0 }}</strong>
-        <strong>{{ wasteLot.recommendedTreatment || '-' }}</strong>
-        <strong>{{ wasteLot.averageTemperature ?? 0 }}</strong>
-        <strong>{{ wasteLot.averageHumidity ?? 0 }}</strong>
-        <strong>{{ wasteLot.precipitationMm ?? 0 }}</strong>
-        <strong>{{ wasteLot.weatherAdjustedFactor ?? 0 }}</strong>
+        <div class="result-grid">
+          <div class="result-item">
+            <span>Processable quantity</span>
+            <strong>{{ wasteLot.estimatedProcessableQuantity ?? 0 }}</strong>
+          </div>
 
-        <div *ngIf="wasteLot.recommendationReason">
-          <p>{{ wasteLot.recommendationReason }}</p>
+          <div class="result-item">
+            <span>Rejected quantity</span>
+            <strong>{{ wasteLot.estimatedRejectedQuantity ?? 0 }}</strong>
+          </div>
+
+          <div class="result-item">
+            <span>Estimated output</span>
+            <strong>{{ wasteLot.estimatedOutputQuantity ?? 0 }}</strong>
+          </div>
+
+          <div class="result-item">
+            <span>Estimated duration</span>
+            <strong>{{ wasteLot.estimatedDurationDays ?? 0 }}</strong>
+          </div>
         </div>
       </div>
 
       <!-- CONTINUE -->
-      <div *ngIf="shouldShowContinueToTreatment">
-        <a [routerLink]="['/recyclage/processing-treatment', wasteLotId]">
+      <div class="workflow-card" *ngIf="!loadingLot && shouldShowContinueToTreatment">
+        <h3>4. Continue to treatment</h3>
+        <a [routerLink]="['/recyclage/processing-treatment', wasteLotId]" class="primary-btn">
           Continue
         </a>
       </div>
