@@ -88,29 +88,36 @@ export const routes: Routes = [
           import('./pages/recycle-partners/recycle-partners.component').then(
             (module) => module.RecyclePartnersComponent,
           ),
-          path: 'subscriptions',
-          loadComponent: () =>
-            import('./pages/abonnement/subscriptions/subscriptions.component').then(module => module.SubscriptionsComponent),
       },
       {
-          path: 'success',
-          loadComponent: () =>
-            import('./pages/abonnement/subscriptionSuccess/success.component').then(m => m.SuccessComponent),
-        },
-        {
-            path: 'my-subscription',
-            canActivate: [authGuard], // obligatoire pour vérifier que l'utilisateur est connecté
-            loadComponent: () =>
-              import('./pages/abonnement/my-subscription/my-subscription.component').then(
-                (module) => module.MySubscriptionComponent
-              ),
-          },
-       {
-        path: 'subscription-history',
-        canActivate: [authGuard], // protège l'accès (user connecté seulement)
+        path: 'subscriptions',
         loadComponent: () =>
-          import('./pages/abonnement/subscription-history/subscription-history.component')
-            .then((module) => module.SubscriptionHistoryComponent),
+          import('./pages/abonnement/subscriptions/subscriptions.component').then(
+            (module) => module.SubscriptionsComponent,
+          ),
+      },
+      {
+        path: 'success',
+        loadComponent: () =>
+          import('./pages/abonnement/subscriptionSuccess/success.component').then(
+            (module) => module.SuccessComponent,
+          ),
+      },
+      {
+        path: 'my-subscription',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/abonnement/my-subscription/my-subscription.component').then(
+            (module) => module.MySubscriptionComponent,
+          ),
+      },
+      {
+        path: 'subscription-history',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/abonnement/subscription-history/subscription-history.component').then(
+            (module) => module.SubscriptionHistoryComponent,
+          ),
       },
       {
         path: 'contact',
@@ -155,13 +162,17 @@ export const routes: Routes = [
         path: 'avatar-setup',
         canActivate: [authGuard],
         loadComponent: () =>
-          import('./pages/avatar-setup/avatar-setup.component').then((module) => module.AvatarSetupComponent),
+          import('./pages/avatar-setup/avatar-setup.component').then(
+            (module) => module.AvatarSetupComponent,
+          ),
       },
       {
         path: 'avatar/setup',
         canActivate: [authGuard],
         loadComponent: () =>
-          import('./pages/avatar-setup/avatar-setup.component').then((module) => module.AvatarSetupComponent),
+          import('./pages/avatar-setup/avatar-setup.component').then(
+            (module) => module.AvatarSetupComponent,
+          ),
       },
       {
         path: 'users',
