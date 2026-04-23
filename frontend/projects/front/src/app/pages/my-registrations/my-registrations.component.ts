@@ -187,6 +187,11 @@ export class MyRegistrationsComponent implements OnInit {
       (p.event.status === 'UPCOMING' || p.event.status === 'ONGOING');
   }
 
+  canAddToCalendar(p: FrontParticipation): boolean {
+  return p.status === 'REGISTERED' &&
+    (p.event.status === 'UPCOMING' || p.event.status === 'ONGOING');
+}
+
   // ── Helpers ───────────────────────────────────────────
   statusClass(s: string): string {
     const m: Record<string, string> = {

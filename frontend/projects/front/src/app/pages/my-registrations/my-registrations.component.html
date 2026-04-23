@@ -89,7 +89,7 @@
             </div>
 
             <div class="d-flex gap-2 align-items-start flex-wrap">
-              <button *ngIf="p.status === 'REGISTERED' || p.status === 'ATTENDED'"
+              <button *ngIf="canAddToCalendar(p)"
                       class="reg-ical-btn" type="button"
                       (click)="exportIcal(p.id)" title="Add to Calendar">
                 <i class="fas fa-calendar-plus"></i> Add to Calendar

@@ -105,8 +105,25 @@ public class EventParticipationServicesImpl implements IEventParticipationServic
         LocalDateTime cutoff = LocalDateTime.now().minusHours(24);
         return eventParticipationRepository.findByUserId(user.getId())
                 .stream()
-                .filter(p -> !(p.getEvent().getStatus() == EventStatus.CANCELLED
-                        && p.getEvent().getEndDate().isBefore(cutoff)))
+                .filter(p -> {
+                    var event = p.getEvent();
+                    boolean pastCutoff = event.getEndDate().isBefore(cutoff);
+
+                    // Rule 1: Event CANCELLED by admin → remove 24h after end date
+                    if (event.getStatus() == EventStatus.CANCELLED && pastCutoff) {
+                        return false;
+                    }
+
+                    // Rule 2: Event FINISHED and user did NOT attend → remove 24h after end date
+                    //         (if user ATTENDED, keep forever — their history)
+                    if (event.getStatus() == EventStatus.FINISHED
+                            && p.getStatus() != ParticipationStatus.ATTENDED
+                            && pastCutoff) {
+                        return false;
+                    }
+
+                    return true;
+                })
                 .toList();
     }
 
