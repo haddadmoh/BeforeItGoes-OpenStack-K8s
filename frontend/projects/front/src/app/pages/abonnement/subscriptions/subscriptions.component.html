@@ -8,11 +8,38 @@
   </div>
 </section>
 
-<!-- 🔹 Message abonnement actif -->
-<div *ngIf="!isLoadingSubscription && activeSubscription" class="alert alert-success text-center active-subscription-alert">
-  <i class="bi bi-check-circle-fill me-2"></i>
-  Vous avez déjà un abonnement actif :
-  <strong>{{ activeSubscription.subscriptionPlan.name }}</strong>
+<!-- 🔹 Abonnement actif + timer -->
+<div *ngIf="!isLoadingSubscription && activeSubscription" class="subscription-header-row">
+  <div class="alert alert-success text-center active-subscription-alert mb-0">
+    <i class="bi bi-check-circle-fill me-2"></i>
+    Vous avez déjà un abonnement actif :
+    <strong>{{ activeSubscription.subscriptionPlan.name }}</strong>
+  </div>
+
+  <div class="subscription-timer-circle" [ngClass]="getTimerStateClass()">
+    <div
+      class="circle progress-circle"
+      [style.--progress]="progressPercent"
+    >
+      <div class="circle-inner">
+        <span class="days">{{ remainingDays }}</span>
+      </div>
+    </div>
+
+    <div class="circle-label">
+      jour<span *ngIf="remainingDays > 1">s</span> restant<span *ngIf="remainingDays > 1">s</span>
+    </div>
+
+    <div class="circle-status" *ngIf="remainingDays > 3">
+      Temps OK
+    </div>
+    <div class="circle-status warning" *ngIf="remainingDays <= 3 && remainingDays > 0">
+      Bientôt expiré
+    </div>
+    <div class="circle-status danger" *ngIf="remainingDays === 0">
+      Expire aujourd’hui
+    </div>
+  </div>
 </div>
 
 <!-- 🔹 Top Actions + Notification -->
@@ -21,16 +48,18 @@
     <button class="btn btn-outline-primary" [routerLink]="['/subscription-history']">
       📜 L'Historique des abonnements
     </button>
+
     <button class="btn btn-outline-primary" [routerLink]="['/my-subscription']">
       Voir mon abonnement actuel actif
     </button>
 
     <!-- 🔹 Bouton test recommandation IA -->
-   <button class="btn btn-outline-warning" (click)="loadRecommendation()">
-  <span *ngIf="!activeSubscription"> Tester la recommandation IA</span>
-  <span *ngIf="activeSubscription"> Recommandation du prochain abonnement</span>
-</button>
+    <button class="btn btn-outline-warning" (click)="loadRecommendation()">
+      <span *ngIf="!activeSubscription"> Tester la recommandation IA</span>
+      <span *ngIf="activeSubscription"> Recommandation du prochain abonnement</span>
+    </button>
   </div>
+
   <div class="notif-slot">
     <app-notifications></app-notifications>
   </div>
@@ -48,20 +77,22 @@
 
     <!-- 🔹 Affichage recommandation -->
     <div *ngIf="!isLoadingRecommendation && recommendedPlan && !activeSubscription" class="alert alert-warning text-center mb-4">
-  <strong> Plan recommandé pour vous :</strong> {{ recommendedPlan }}
-</div>
-
-<div *ngIf="!isLoadingRecommendation && recommendedPlan && activeSubscription" class="alert alert-info text-center mb-4">
-  <strong>Vous avez déjà un abonnement actif.</strong><br>
-   Recommandation pour votre prochain abonnement :
-  <strong>{{ recommendedPlan }}</strong>
-</div>
-  <!-- Loader -->
-  <div *ngIf="isLoading" class="text-center mb-4">
-    <div class="spinner-border text-primary" role="status">
-      <span class="visually-hidden">Chargement...</span>
+      <strong> Plan recommandé pour vous :</strong> {{ recommendedPlan }}
     </div>
-    <p class="mt-2">Chargement des offres...</p>
+
+    <div *ngIf="!isLoadingRecommendation && recommendedPlan && activeSubscription" class="alert alert-info text-center mb-4">
+      <strong>Vous avez déjà un abonnement actif.</strong><br>
+      Recommandation pour votre prochain abonnement :
+      <strong>{{ recommendedPlan }}</strong>
+    </div>
+
+    <!-- Loader -->
+    <div *ngIf="isLoading" class="text-center mb-4">
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Chargement...</span>
+      </div>
+      <p class="mt-2">Chargement des offres...</p>
+    </div>
   </div>
 
   <!-- Plans -->
