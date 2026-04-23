@@ -1,0 +1,63 @@
+<div class="container-xxl flex-grow-1 container-p-y">
+
+  <!-- HEADER -->
+  <div class="offers-header">
+    <h2>Offres</h2>
+
+    <div class="actions">
+      <button class="btn btn-secondary" (click)="goBack()">← Retour</button>
+
+      <a class="btn btn-primary" [routerLink]="['/admin/offers/create']">
+        Ajouter une Offre
+      </a>
+    </div>
+  </div>
+
+  <!-- STATES -->
+  <div *ngIf="isLoading" class="text-muted">Chargement en cours...</div>
+  <div *ngIf="errorMessage" class="alert alert-danger">{{ errorMessage }}</div>
+  <div *ngIf="successMessage" class="alert alert-success">{{ successMessage }}</div>
+
+  <div *ngIf="!isLoading && offers.length === 0" class="empty-state">
+    Aucune offre trouvée.
+  </div>
+
+  <!-- TABLE -->
+  <div *ngIf="offers.length > 0" class="table-container">
+    <table class="table custom-table">
+      <thead>
+        <tr>
+          <th>Titre</th>
+          <th>Description</th>
+          <th>Réduction (%)</th>
+          <th>Plan associé</th>
+          <th>Date début</th>
+          <th>Date fin</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr *ngFor="let offer of offers">
+          <td>{{ offer.title }}</td>
+          <td>{{ offer.description }}</td>
+          <td>
+            <span class="badge-discount">
+              {{ offer.discountPercentage }}%
+            </span>
+          </td>
+          <td>{{ offer.subscriptionPlan?.name }}</td>
+          <td>{{ offer.startDate | date:'short' }}</td>
+          <td>{{ offer.endDate | date:'short' }}</td>
+          <td>
+            <button class="btn btn-delete" (click)="deleteOffer(offer)">
+              Supprimer
+            </button>
+          </td>
+        </tr>
+      </tbody>
+
+    </table>
+  </div>
+
+</div>

@@ -77,6 +77,12 @@
     <li class="menu-header small text-uppercase">
       <span class="menu-header-text">Management</span>
     </li>
+    <li class="menu-item">
+      <a routerLink="/admin/subscriptionsPlan" routerLinkActive="active" class="menu-link">
+        <i class="menu-icon tf-icons bx bx-credit-card"></i>
+        <div>Plan-Abonnements</div>
+       </a>
+    </li>
 
     <li class="menu-item" [class.active]="isUsersActive()" [class.open]="usersExpanded()">
       <button type="button" class="menu-link menu-toggle border-0 bg-transparent w-100" (click)="toggleUsersMenu()">

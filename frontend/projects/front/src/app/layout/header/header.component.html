@@ -35,7 +35,7 @@
         <div class="col">
           <div class="site-logo">
             <a routerLink="/home" (click)="closeMobileMenu()">
-              <img src="img/logo.png" alt="BeforeItGoes" height="90"  />
+              <img src="img/logo.png" alt="BeforeItGoes" height="90" />
             </a>
           </div>
         </div>
@@ -48,9 +48,11 @@
                 <li><a data-i18n routerLink="/about" routerLinkActive="active-link">About</a></li>
                 <li><a data-i18n routerLink="/shop" routerLinkActive="active-link">Shop</a></li>
                 <li><a data-i18n routerLink="/recycle-partners" routerLinkActive="active-link">Recycle Partners</a></li>
+                <li><a data-i18n routerLink="/subscriptions" routerLinkActive="active-link">Abonnements</a></li>
                 <li><a data-i18n routerLink="/contact" routerLinkActive="active-link">Contact</a></li>
                 <li *ngIf="!isAuthenticated()"><a data-i18n routerLink="/sign-in" routerLinkActive="active-link">Sign In</a></li>
                 <li *ngIf="!isAuthenticated()"><a data-i18n routerLink="/sign-up" routerLinkActive="active-link">Sign Up</a></li>
+                <li *ngIf="isAuthenticated()"><a data-i18n routerLink="/profile" routerLinkActive="active-link">Profile</a></li>
                 <li *ngIf="canAccessAdmin()">
                   <button data-i18n type="button" class="header-action-button" (click)="openAdminPortal()">Admin Portal</button>
                 </li>
@@ -61,6 +63,7 @@
             </div>
           </nav>
         </div>
+
         <div *ngIf="isAuthenticated()" class="col-auto d-none d-xl-block">
           <div class="header-user-menu" [class.is-open]="userMenuOpen()">
             <button type="button" class="header-user-menu__trigger" (click)="toggleUserMenu()" [attr.aria-expanded]="userMenuOpen()">
@@ -81,6 +84,7 @@
             </div>
           </div>
         </div>
+
         <div class="col-auto d-none d-xl-block">
           <div class="header-language header-language--desktop" data-no-translate>
             <label class="header-language__label" for="front-language-select">Language</label>
@@ -97,7 +101,6 @@
           </div>
         </div>
 
-       
         <div class="col-auto">
           <button class="front-mobile-toggle d-xl-none" type="button" (click)="toggleMobileMenu()">
             <i class="fas fa-bars"></i>
@@ -116,6 +119,7 @@
           <span data-i18n>Customize your mascot anytime</span>
         </div>
       </div>
+
       <div class="front-mobile-language" data-no-translate>
         <label class="header-language__label" for="front-language-select-mobile">Language</label>
         <select
@@ -129,10 +133,12 @@
           <option value="ar">العربية</option>
         </select>
       </div>
+
       <a data-i18n routerLink="/home" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMobileMenu()">Home</a>
       <a data-i18n routerLink="/about" routerLinkActive="active-link" (click)="closeMobileMenu()">About</a>
       <a data-i18n routerLink="/shop" routerLinkActive="active-link" (click)="closeMobileMenu()">Shop</a>
       <a data-i18n routerLink="/recycle-partners" routerLinkActive="active-link" (click)="closeMobileMenu()">Recycle Partners</a>
+      <a data-i18n routerLink="/subscriptions" routerLinkActive="active-link" (click)="closeMobileMenu()">Abonnements</a>
       <a data-i18n routerLink="/contact" routerLinkActive="active-link" (click)="closeMobileMenu()">Contact</a>
       <a data-i18n *ngIf="!isAuthenticated()" routerLink="/sign-in" routerLinkActive="active-link" (click)="closeMobileMenu()">Sign In</a>
       <a data-i18n *ngIf="!isAuthenticated()" routerLink="/sign-up" routerLinkActive="active-link" (click)="closeMobileMenu()">Sign Up</a>

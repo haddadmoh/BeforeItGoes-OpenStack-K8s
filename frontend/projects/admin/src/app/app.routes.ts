@@ -42,6 +42,39 @@ export const routes: Routes = [
             (module) => module.UsersComponent,
           ),
       },
+     {
+       path: 'subscriptionsPlan',
+       loadComponent: () =>
+         import('./pages/subscriptions-plan/subscriptions-plan.component').then(
+           (m) => m.SubscriptionsPlanComponent
+          ),
+      },
+      {
+         path: 'subscriptions/add',
+         loadComponent: () =>
+          import('./pages/subscription-add/subscription-add.component').then(
+            m => m.SubscriptionAddComponent),
+      },
+      {
+        path: 'subscriptions/:id',
+        loadComponent: () =>
+          import('./pages/subscription-details/subscription-details.component').then(
+            m => m.SubscriptionDetailsComponent),
+      },
+            {
+        path: 'offers/create',
+        loadComponent: () =>
+          import('./pages/offer-form-add/offer-form.component').then(
+            m => m.OfferFormComponent
+          ),
+      },
+            {
+        path: 'offers',
+        loadComponent: () =>
+          import('./pages/offers-list/offers-list.component').then(
+            m => m.OffersListComponent
+          ),
+      },
       {
         path: 'users/:id',
         loadComponent: () =>

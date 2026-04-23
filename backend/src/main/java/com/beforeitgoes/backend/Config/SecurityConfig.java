@@ -6,11 +6,11 @@ import com.beforeitgoes.backend.security.RestAuthenticationEntryPoint;
 import com.beforeitgoes.backend.security.oauth2.HttpCookieOAuth2AuthorizationRequestRepository;
 import com.beforeitgoes.backend.security.oauth2.OAuth2AuthenticationFailureHandler;
 import com.beforeitgoes.backend.security.oauth2.OAuth2AuthenticationSuccessHandler;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -88,17 +88,28 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/chat").permitAll()
                         .requestMatchers(
                                 HttpMethod.GET,
+                                "/api/auth/confirm-email",
                                 "/api/auth/recaptcha-config",
                                 "/api/auth/reset-password/validate",
                                 "/api/auth/external/**",
                                 "/oauth2/**",
-                                "/login/oauth2/**"
+                                "/login/oauth2/**",
+                                "/subscriptionPlans/**",
+                                "/offers/**"
                         ).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/public/**", "/uploads/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/weather/vendors", "/api/weather/vendor/**", "/api/weather/pickup-suggestion/**").permitAll()
+                        .requestMatchers("/ws-notifications/**").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/users/me/**").authenticated()
+                        .requestMatchers("/subscriptions/**").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/subscriptionPlans/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/subscriptionPlans/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/subscriptionPlans/**").hasRole("ADMIN")
+                        .requestMatchers("/payments/**").authenticated()
+                        .requestMatchers("/api/notifications/**").authenticated()
+                        .requestMatchers("/recommendation/**").authenticated()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

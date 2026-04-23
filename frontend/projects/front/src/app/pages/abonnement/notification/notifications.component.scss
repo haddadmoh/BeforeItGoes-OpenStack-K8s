@@ -1,0 +1,161 @@
+/* =========================
+   NOTIFICATIONS CONTAINER
+========================= */
+.notifications-list {
+  padding: 0.75rem;
+  max-height: 400px;
+  overflow-y: auto;
+
+  /* ✅ IMPORTANT : limite largeur + centre */
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+
+  border-radius: 12px;
+  background: #f8f9fa;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+}
+
+/* Scrollbar custom */
+.notifications-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.notifications-list::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 10px;
+}
+
+.notifications-list::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+
+/* =========================
+   NOTIFICATION ITEM
+========================= */
+.notifications-list .alert {
+  margin-bottom: 12px;
+  border-radius: 12px;
+
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  padding: 12px 14px;
+  border: none;
+
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+
+  width: 100%;
+}
+
+/* Hover effect */
+.notifications-list .alert:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+}
+
+/* Warning notification */
+.notifications-list .alert.alert-warning {
+  background: linear-gradient(135deg, #fff3cd, #ffe9a8);
+  color: #7a5d00;
+}
+
+/* Secondary notification */
+.notifications-list .alert.alert-secondary {
+  background: linear-gradient(135deg, #e2e3e5, #d6d8db);
+  color: #5a6268;
+}
+
+/* =========================
+   TEXT INSIDE NOTIFICATION
+========================= */
+.notifications-list .alert strong {
+  font-size: 14px;
+}
+
+.notifications-list .alert small {
+  opacity: 0.8;
+  font-size: 12px;
+}
+
+/* =========================
+   BUTTONS
+========================= */
+.buttons {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Base button style */
+.buttons .btn {
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 10px;
+  transition: all 0.25s ease;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+
+  border: none;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+/* Marquer lu */
+.buttons .btn-outline-success {
+  background: transparent;
+  border: 1px solid #28a745;
+  color: #28a745;
+}
+
+.buttons .btn-outline-success:hover {
+  background: #28a745;
+  color: white;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px rgba(40, 167, 69, 0.25);
+}
+
+/* Renouveler */
+.buttons .btn-primary {
+  background: linear-gradient(135deg, #25861c, #1c8d22);
+  color: white;
+}
+
+.buttons .btn-primary:hover {
+  background: linear-gradient(135deg, #0db13e, #178e47);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(13, 110, 253, 0.3);
+}
+
+/* Click effect */
+.buttons .btn:active {
+  transform: scale(0.96);
+  box-shadow: none;
+}
+
+/* =========================
+   BADGE NOTIFICATION
+========================= */
+.notification-badge {
+  font-size: 14px;
+  font-weight: bold;
+}
+
+/* =========================
+   BELL BUTTON
+========================= */
+.btn-outline-secondary {
+  cursor: pointer;
+  border-radius: 50px;
+  padding: 8px 12px;
+  transition: all 0.2s ease;
+}
+
+.btn-outline-secondary:hover {
+  background: #f1f1f1;
+  transform: scale(1.05);
+}
