@@ -1,0 +1,102 @@
+<div class="page-shell">
+  <div class="page-header">
+    <div>
+      <span class="page-badge">Recycling</span>
+      <h1>Processing Overview</h1>
+      <p>Track the waste lots that are collected, being processed, recycled, or already delivered.</p>
+    </div>
+
+    <button class="refresh-btn" type="button" (click)="loadWasteLots()">Refresh</button>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <span class="stat-label">Collected</span>
+      <h3>{{ stats().collected }}</h3>
+    </div>
+
+    <div class="stat-card">
+      <span class="stat-label">Processing</span>
+      <h3>{{ stats().processing }}</h3>
+    </div>
+
+    <div class="stat-card">
+      <span class="stat-label">Recycled</span>
+      <h3>{{ stats().recycled }}</h3>
+    </div>
+
+    <div class="stat-card">
+      <span class="stat-label">Delivered</span>
+      <h3>{{ stats().delivered }}</h3>
+    </div>
+  </div>
+
+  <div class="filters-card">
+    <div class="filter-group">
+      <label>Status</label>
+      <select #statusSelect (change)="onStatusChange(statusSelect.value)">
+        <option *ngFor="let status of statuses" [value]="status">
+          {{ status }}
+        </option>
+      </select>
+    </div>
+  </div>
+
+  <div *ngIf="loading()" class="state-box">
+    Loading processing overview...
+  </div>
+
+  <div *ngIf="errorMessage() && !loading()" class="state-box error">
+    {{ errorMessage() }}
+  </div>
+
+  <div *ngIf="!loading() && !errorMessage() && processingWasteLots().length === 0" class="state-box empty">
+    No waste lots found in the selected processing stages.
+  </div>
+
+  <div *ngIf="!loading() && !errorMessage() && processingWasteLots().length > 0" class="table-card">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Type</th>
+          <th>Initial Qty</th>
+          <th>Processed Qty</th>
+          <th>Compost Produced</th>
+          <th>Vendor</th>
+          <th>Recycle Partner</th>
+          <th>Status</th>
+          <th>Created At</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr *ngFor="let lot of processingWasteLots()">
+          <td>#{{ lot.id }}</td>
+          <td>{{ lot.wasteType }}</td>
+          <td>{{ lot.quantity }}</td>
+          <td>{{ lot.processedQuantity ?? '-' }}</td>
+          <td>{{ lot.compostProduced ?? '-' }}</td>
+          <td>
+            <div class="person-cell">
+              <span class="person-name">{{ lot.vendor?.fullName || 'Unknown Vendor' }}</span>
+              <span class="person-sub">{{ lot.vendor?.email || '-' }}</span>
+            </div>
+          </td>
+          <td>
+            <div class="person-cell">
+              <span class="person-name">{{ lot.recyclePartner?.fullName || '-' }}</span>
+              <span class="person-sub">{{ lot.recyclePartner?.email || '-' }}</span>
+            </div>
+          </td>
+          <td>
+            <span [class]="getStatusClass(lot.status)">
+              {{ getStatusLabel(lot.status) }}
+            </span>
+          </td>
+          <td>{{ lot.createdAt ? (lot.createdAt | date : 'short') : '-' }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

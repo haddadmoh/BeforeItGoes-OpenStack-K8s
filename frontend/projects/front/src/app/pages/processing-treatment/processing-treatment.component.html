@@ -1,0 +1,179 @@
+<div class="processing-page">
+  <div class="processing-shell">
+    <aside class="processing-left">
+      <div class="brand-block">
+        <div class="brand-icon">B</div>
+        <div>
+          <h3>BeforeItGoes</h3>
+          <p>Treatment execution workspace</p>
+        </div>
+      </div>
+
+      <span class="eyebrow">TREATMENT EXECUTION</span>
+
+      <h1>
+        Start and complete
+        recycling treatment
+        with full traceability.
+      </h1>
+
+      <p class="left-description">
+        Execute the recommended treatment, record the real output,
+        and compare actual results with the previous smart estimation.
+      </p>
+
+      <div class="info-card">
+        <h4>Estimated vs actual</h4>
+        <p>
+          This step turns the module from a simple workflow into a real treatment process
+          with measurable output.
+        </p>
+      </div>
+
+      <div class="info-card">
+        <h4>Operational traceability</h4>
+        <p>
+          Every treatment step is recorded with quantities, dates, and treatment type.
+        </p>
+      </div>
+    </aside>
+
+    <main class="processing-right">
+      <div class="page-head">
+        <span class="mini-badge">BEFOREITGOES PARTNER SPACE</span>
+        <h2>Treatment workflow</h2>
+        <p>Launch treatment, complete it, and validate the actual recycling result.</p>
+      </div>
+
+      <div class="message error" *ngIf="errorMessage">
+        {{ errorMessage }}
+      </div>
+
+      <div class="summary-card" *ngIf="report">
+        <div class="section-bar"></div>
+        <h3>Lot summary</h3>
+
+        <div class="result-grid">
+          <div class="result-item">
+            <span>Waste type</span>
+            <strong>{{ report.wasteType || '-' }}</strong>
+          </div>
+
+          <div class="result-item">
+            <span>Final status</span>
+            <strong>{{ report.finalStatus || '-' }}</strong>
+          </div>
+
+          <div class="result-item">
+            <span>Declared quantity</span>
+            <strong>{{ report.declaredQuantity ?? 0 }} kg</strong>
+          </div>
+
+          <div class="result-item">
+            <span>Collected quantity</span>
+            <strong>{{ report.collectedQuantity ?? 0 }} kg</strong>
+          </div>
+
+          <div class="result-item">
+            <span>Estimated output</span>
+            <strong>{{ report.estimatedOutputQuantity ?? 0 }} kg</strong>
+          </div>
+
+          <div class="result-item">
+            <span>Recommended treatment</span>
+            <strong>{{ report.recommendedTreatment || '-' }}</strong>
+          </div>
+
+          <div class="result-item">
+            <span>Actual output</span>
+            <strong>{{ report.actualOutputQuantity ?? 0 }} kg</strong>
+          </div>
+
+          <div class="result-item">
+            <span>Difference</span>
+            <strong>
+              {{
+                ((report.actualOutputQuantity ?? 0) - (report.estimatedOutputQuantity ?? 0)).toFixed(2)
+              }} kg
+            </strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="workflow-card">
+        <div class="section-bar"></div>
+        <h3>1. Start treatment</h3>
+
+        <form [formGroup]="startForm" (ngSubmit)="startTreatment()">
+          <div class="form-group">
+            <label>Treatment type</label>
+            <select formControlName="treatmentType">
+              <option *ngFor="let type of treatmentTypes" [value]="type">{{ type }}</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Processing notes</label>
+            <textarea rows="4" formControlName="processingNotes" placeholder="Describe the treatment setup..."></textarea>
+          </div>
+
+          <button type="submit" class="primary-btn" [disabled]="loadingStart">
+            {{ loadingStart ? 'Starting...' : 'Start Treatment' }}
+          </button>
+        </form>
+
+        <div class="message success" *ngIf="startSuccess">
+          {{ startSuccess }}
+        </div>
+      </div>
+
+      <div class="workflow-card">
+        <div class="section-bar"></div>
+        <h3>2. Complete treatment</h3>
+
+        <form [formGroup]="completeForm" (ngSubmit)="completeTreatment()">
+          <div class="form-group">
+            <label>Processed quantity (kg)</label>
+            <input type="number" formControlName="processedQuantity" placeholder="Ex: 90" />
+            <small *ngIf="isInvalid(completeForm, 'processedQuantity')">
+              Enter a valid processed quantity.
+            </small>
+          </div>
+
+          <div class="form-group">
+            <label>Actual output quantity (kg)</label>
+            <input type="number" formControlName="actualOutputQuantity" placeholder="Ex: 27.5" />
+            <small *ngIf="isInvalid(completeForm, 'actualOutputQuantity')">
+              Enter a valid output quantity.
+            </small>
+          </div>
+
+          <div class="form-group">
+            <label>Completion notes</label>
+            <textarea rows="4" formControlName="processingNotes" placeholder="Add final notes about treatment result..."></textarea>
+          </div>
+
+          <button type="submit" class="primary-btn" [disabled]="loadingComplete">
+            {{ loadingComplete ? 'Saving...' : 'Complete Treatment' }}
+          </button>
+        </form>
+
+        <div class="message success" *ngIf="completeSuccess">
+          {{ completeSuccess }}
+        </div>
+      </div>
+
+      <div class="workflow-card" *ngIf="report?.actualOutputQuantity != null">
+        <div class="section-bar"></div>
+        <h3>3. Next step</h3>
+        <p class="card-intro">
+          Treatment is now recorded. You can continue to delivery and final report validation.
+        </p>
+
+        <button class="primary-btn" (click)="goToDelivery()">
+          Go to Final Report / Delivery
+        </button>
+      </div>
+    </main>
+  </div>
+</div>

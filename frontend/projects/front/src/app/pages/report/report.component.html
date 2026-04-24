@@ -1,0 +1,250 @@
+<div class="report-page">
+  <div class="report-shell">
+    <aside class="report-left">
+      <div class="brand-block">
+        <div class="brand-icon">B</div>
+        <div>
+          <h3>BeforeItGoes</h3>
+          <p>Traceability and final validation</p>
+        </div>
+      </div>
+
+      <span class="eyebrow">FINAL REPORT</span>
+
+      <h1>
+        Validate delivery
+        and review the full
+        recycling journey.
+      </h1>
+
+      <p class="left-description">
+        This final stage consolidates the entire workflow: declared waste, collection,
+        smart estimation, real treatment output, and final destination.
+      </p>
+
+      <div class="info-card">
+        <h4>End-to-end traceability</h4>
+        <p>
+          The report provides a complete view of the waste lot lifecycle from declaration
+          to final delivery.
+        </p>
+      </div>
+
+      <div class="info-card">
+        <h4>Estimated vs actual comparison</h4>
+        <p>
+          Compare projected output with real treatment results to make the process measurable.
+        </p>
+      </div>
+    </aside>
+
+    <main class="report-right">
+      <div class="page-head">
+        <span class="mini-badge">BEFOREITGOES PARTNER SPACE</span>
+        <h2>Final report</h2>
+        <p>Review quantities, weather, treatment data, and confirm final delivery.</p>
+      </div>
+
+      <div class="message error" *ngIf="errorMessage">
+        {{ errorMessage }}
+      </div>
+
+      <div class="message success" *ngIf="successMessage">
+        {{ successMessage }}
+      </div>
+
+      <div class="report-card" *ngIf="loading">
+        <div class="section-bar"></div>
+        <h3>Loading report...</h3>
+      </div>
+
+      <ng-container *ngIf="report && !loading">
+        <div class="report-card">
+          <div class="section-bar"></div>
+          <h3>Lot overview</h3>
+
+          <div class="report-grid">
+            <div class="report-item">
+              <span>Waste Lot ID</span>
+              <strong>#{{ report.wasteLotId }}</strong>
+            </div>
+
+            <div class="report-item">
+              <span>Waste type</span>
+              <strong>{{ report.wasteType || '-' }}</strong>
+            </div>
+
+            <div class="report-item">
+              <span>Final status</span>
+              <strong>{{ report.finalStatus || '-' }}</strong>
+            </div>
+
+            <div class="report-item">
+              <span>Process type</span>
+              <strong>{{ report.processType || report.actualTreatmentType || '-' }}</strong>
+            </div>
+
+            <div class="report-item">
+              <span>Vendor</span>
+              <strong>{{ report.vendorName || report.vendorEmail || '-' }}</strong>
+            </div>
+
+            <div class="report-item">
+              <span>Partner</span>
+              <strong>{{ report.partnerName || report.partnerEmail || '-' }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="report-card">
+          <div class="section-bar"></div>
+          <h3>Quantity tracking</h3>
+
+          <div class="report-grid">
+            <div class="report-item">
+              <span>Declared quantity</span>
+              <strong>{{ report.declaredQuantity ?? 0 }} kg</strong>
+            </div>
+
+            <div class="report-item">
+              <span>Collected quantity</span>
+              <strong>{{ report.collectedQuantity ?? 0 }} kg</strong>
+            </div>
+
+            <div class="report-item">
+              <span>Estimated processable</span>
+              <strong>{{ report.estimatedProcessableQuantity ?? 0 }} kg</strong>
+            </div>
+
+            <div class="report-item">
+              <span>Estimated rejected</span>
+              <strong>{{ report.estimatedRejectedQuantity ?? 0 }} kg</strong>
+            </div>
+
+            <div class="report-item">
+              <span>Estimated output</span>
+              <strong>{{ report.estimatedOutputQuantity ?? 0 }} kg</strong>
+            </div>
+
+            <div class="report-item">
+              <span>Actual processed</span>
+              <strong>{{ report.actualProcessedQuantity ?? 0 }} kg</strong>
+            </div>
+
+            <div class="report-item">
+              <span>Actual output</span>
+              <strong>{{ report.actualOutputQuantity ?? 0 }} kg</strong>
+            </div>
+
+            <div class="report-item">
+              <span>Difference</span>
+              <strong>{{ getDifference() }} kg</strong>
+            </div>
+
+            <div class="report-item">
+              <span>Compost produced</span>
+              <strong>{{ report.compostProduced ?? 0 }} kg</strong>
+            </div>
+
+            <div class="report-item">
+              <span>Estimated CO₂ saved</span>
+              <strong>{{ report.estimatedCo2SavedKg ?? 0 }} kg</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="report-card">
+          <div class="section-bar"></div>
+          <h3>Recommendation and weather context</h3>
+
+          <div class="report-grid">
+            <div class="report-item">
+              <span>Recommended treatment</span>
+              <strong>{{ report.recommendedTreatment || '-' }}</strong>
+            </div>
+
+            <div class="report-item">
+              <span>Actual treatment</span>
+              <strong>{{ report.actualTreatmentType || '-' }}</strong>
+            </div>
+
+            <div class="report-item">
+              <span>Temperature</span>
+              <strong>{{ report.averageTemperature ?? 0 }} °C</strong>
+            </div>
+
+            <div class="report-item">
+              <span>Humidity</span>
+              <strong>{{ report.averageHumidity ?? 0 }} %</strong>
+            </div>
+
+            <div class="report-item">
+              <span>Precipitation</span>
+              <strong>{{ report.precipitationMm ?? 0 }} mm</strong>
+            </div>
+
+            <div class="report-item">
+              <span>Weather factor</span>
+              <strong>{{ report.weatherAdjustedFactor ?? 0 }}</strong>
+            </div>
+
+            <div class="report-item full-width">
+              <span>Recommendation reason</span>
+              <strong>{{ report.recommendationReason || '-' }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="report-card">
+          <div class="section-bar"></div>
+          <h3>Timeline</h3>
+
+          <div class="report-grid">
+            <div class="report-item">
+              <span>Declared at</span>
+              <strong>{{ report.declaredAt ? (report.declaredAt | date:'short') : '-' }}</strong>
+            </div>
+
+            <div class="report-item">
+              <span>Processed at</span>
+              <strong>{{ report.processedAt ? (report.processedAt | date:'short') : '-' }}</strong>
+            </div>
+
+            <div class="report-item">
+              <span>Delivered at</span>
+              <strong>{{ report.deliveredAt ? (report.deliveredAt | date:'short') : '-' }}</strong>
+            </div>
+
+            <div class="report-item">
+              <span>Current destination</span>
+              <strong>{{ report.deliveryDestination || '-' }}</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="report-card">
+          <div class="section-bar"></div>
+          <h3>Final delivery</h3>
+
+          <form [formGroup]="deliverForm" (ngSubmit)="deliverWasteLot()">
+            <div class="form-group">
+              <label>Delivery destination</label>
+              <input
+                type="text"
+                formControlName="deliveryDestination"
+                placeholder="Ex: Local Farm - Ariana"
+              />
+              <small *ngIf="isInvalid('deliveryDestination')">
+                Delivery destination is required.
+              </small>
+            </div>
+
+            <button type="submit" class="primary-btn" [disabled]="delivering">
+              {{ delivering ? 'Delivering...' : 'Confirm Delivery' }}
+            </button>
+          </form>
+        </div>
+      </ng-container>
+    </main>
+  </div>
+</div>

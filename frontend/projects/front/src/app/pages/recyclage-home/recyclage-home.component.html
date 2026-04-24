@@ -1,0 +1,206 @@
+<div class="recyclage-page">
+  <section class="hero-shell">
+    <aside class="hero-left">
+      <div class="brand-block">
+        <div class="brand-icon">B</div>
+        <div>
+          <h3>BeforeItGoes</h3>
+          <p>Recycling operations workspace</p>
+        </div>
+      </div>
+
+      <span class="eyebrow">MODULE RECYCLAGE</span>
+
+      <h1>
+        Organisez la collecte,
+        le traitement et la
+        traçabilité des déchets
+        dans un seul espace.
+      </h1>
+
+      <p class="hero-description">
+        BeforeItGoes vous permet de déclarer des déchets, de coordonner les partenaires
+        de recyclage, de suivre le traitement réel et de produire un rapport final
+        avec une logique claire de bout en bout.
+      </p>
+
+      <div class="hero-info-card">
+        <h4>Workflow complet</h4>
+        <p>
+          Déclaration, collecte, tri, estimation, traitement, livraison et rapport final.
+        </p>
+      </div>
+
+      <div class="hero-info-card">
+        <h4>Traçabilité réelle</h4>
+        <p>
+          Chaque lot garde son historique métier et peut être suivi jusqu’à sa destination finale.
+        </p>
+      </div>
+    </aside>
+
+    <main class="hero-right">
+      <div class="hero-top-card">
+        <span class="mini-badge">BEFOREITGOES RECYCLING SPACE</span>
+        <h2>Espace Recyclage</h2>
+        <p>
+          Accédez aux actions principales selon votre rôle et avancez dans le cycle de recyclage.
+        </p>
+<div class="content-card" *ngIf="showVendorSection() || showPartnerSection()">
+  <div class="section-bar"></div>
+  <div class="section-head">
+    <span class="section-pill">AI ANALYZER</span>
+    <h3>Analyser une image de déchet</h3>
+  </div>
+
+  <div class="action-grid action-grid-single">
+    <div class="action-box action-box-featured">
+      <h4>Analyse intelligente par image</h4>
+      <p>
+        Importez une image pour identifier le type de déchet, savoir s’il est
+        recyclable ou non, et obtenir une recommandation de traitement.
+      </p>
+      <a routerLink="/recyclage/ai-analyzer" class="text-link">Ouvrir l’analyse IA</a>
+    </div>
+  </div>
+</div>
+       <div class="hero-actions" *ngIf="showVendorSection()">
+  <a routerLink="/recyclage/declarer" class="primary-btn">Déclarer un déchet</a>
+  <a routerLink="/recyclage/mes-dechets" class="secondary-btn">Mes déchets</a>
+</div>
+
+        <div class="hero-actions" *ngIf="showPartnerSection()">
+  <a routerLink="/recyclage/available-waste" class="primary-btn">Déchets disponibles</a>
+  <a routerLink="/recyclage/dechets-assignes" class="secondary-btn">Déchets assignés</a>
+</div>
+      </div>
+
+      <div class="stats-card">
+        <div class="section-bar"></div>
+        <div class="section-head">
+          <span class="section-pill">NOS RÉSULTATS</span>
+          <h3>Impact du recyclage</h3>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <strong>128 kg</strong>
+            <span>Déchets recyclés</span>
+          </div>
+          <div class="stat-box">
+            <strong>24</strong>
+            <span>Déclarations enregistrées</span>
+          </div>
+          <div class="stat-box">
+            <strong>18</strong>
+            <span>Collectes réalisées</span>
+          </div>
+          <div class="stat-box">
+            <strong>76 kg</strong>
+            <span>Compost produit</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="content-card">
+        <div class="section-bar"></div>
+        <div class="section-head">
+          <span class="section-pill">POURQUOI CE MODULE</span>
+          <h3>L’importance du recyclage</h3>
+        </div>
+
+        <div class="info-grid">
+          <div class="info-box">
+            <h4>Réduction du gaspillage</h4>
+            <p>
+              Les produits non consommables sont orientés vers une valorisation responsable
+              au lieu d’être jetés.
+            </p>
+          </div>
+
+          <div class="info-box">
+            <h4>Impact environnemental</h4>
+            <p>
+              Le recyclage limite les déchets organiques et favorise une gestion plus durable.
+            </p>
+          </div>
+
+          <div class="info-box">
+            <h4>Économie circulaire</h4>
+            <p>
+              Les déchets peuvent être transformés et réutilisés dans une logique utile et locale.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="content-card" *ngIf="showVendorSection()">
+        <div class="section-bar"></div>
+        <div class="section-head">
+          <span class="section-pill">ACTIONS VENDEUR</span>
+          <h3>Que souhaitez-vous faire ?</h3>
+        </div>
+
+        <div class="action-grid">
+          <div class="action-box">
+            <h4>Déclarer un déchet</h4>
+            <p>
+              Enregistrez rapidement un lot non consommable à recycler.
+            </p>
+            <a routerLink="/recyclage/declarer" class="text-link">Déclarer</a>
+          </div>
+
+          <div class="action-box">
+            <h4>Mes déchets</h4>
+            <p>
+              Consultez tous les déchets que vous avez déjà déclarés.
+            </p>
+            <a routerLink="/recyclage/mes-dechets" class="text-link">Voir mes déchets</a>
+          </div>
+
+          <div class="action-box">
+            <h4>Suivi du recyclage</h4>
+            <p>
+              Suivez l’évolution de vos lots du dépôt jusqu’à la valorisation.
+            </p>
+            <a routerLink="/recyclage/suivi" class="text-link">Suivre</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="content-card" *ngIf="showPartnerSection()">
+        <div class="section-bar"></div>
+        <div class="section-head">
+          <span class="section-pill">ACTIONS PARTENAIRE</span>
+          <h3>Espace partenaire recyclage</h3>
+        </div>
+
+        <div class="action-grid">
+          <div class="action-box">
+            <h4>Déchets disponibles</h4>
+            <p>
+              Voir les lots disponibles et en prendre en charge un.
+            </p>
+            <a routerLink="/recyclage/available-waste" class="text-link">Ouvrir</a>
+          </div>
+
+          <div class="action-box">
+            <h4>Déchets assignés</h4>
+            <p>
+              Gérer les lots déjà pris en charge et lancer leur traitement.
+            </p>
+            <a routerLink="/recyclage/dechets-assignes" class="text-link">Gérer</a>
+          </div>
+
+          <div class="action-box">
+            <h4>Collectes</h4>
+            <p>
+              Suivre les collectes réalisées et leur avancement.
+            </p>
+            <a routerLink="/recyclage/collectes" class="text-link">Voir les collectes</a>
+          </div>
+        </div>
+      </div>
+    </main>
+  </section>
+</div>
