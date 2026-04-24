@@ -29,22 +29,22 @@ export class ReportComponent implements OnInit {
     private recyclageService: RecyclageService
   ) {}
 
- ngOnInit(): void {
-  const id = this.route.snapshot.paramMap.get('id');
+  ngOnInit(): void {
+    const id = this.route.snapshot.paramMap.get('id');
 
-  if (!id) {
-    this.errorMessage = 'No waste lot selected. Please open this report from a specific waste lot.';
-    return;
+    if (!id) {
+      this.errorMessage = 'No waste lot selected. Please open this report from a specific waste lot.';
+      return;
+    }
+
+    this.wasteLotId = Number(id);
+
+    this.deliverForm = this.fb.group({
+      deliveryDestination: ['', Validators.required]
+    });
+
+    this.loadReport();
   }
-
-  this.wasteLotId = Number(id);
-
-  this.deliverForm = this.fb.group({
-    deliveryDestination: ['', Validators.required]
-  });
-
-  this.loadReport();
-}
 
   loadReport(): void {
     if (!this.wasteLotId) return;
@@ -62,6 +62,12 @@ export class ReportComponent implements OnInit {
             deliveryDestination: res.deliveryDestination
           });
         }
+
+        if (this.isDelivered()) {
+          this.deliverForm.disable();
+        } else {
+          this.deliverForm.enable();
+        }
       },
       error: (err) => {
         this.errorMessage = err?.error?.message || 'Failed to load report.';
@@ -71,6 +77,16 @@ export class ReportComponent implements OnInit {
   }
 
   deliverWasteLot(): void {
+    if (this.isDelivered()) {
+      this.successMessage = 'Delivery already confirmed.';
+      return;
+    }
+
+    if (this.report?.finalStatus !== 'RECYCLED') {
+      this.errorMessage = 'This waste lot is not ready for delivery.';
+      return;
+    }
+
     if (this.deliverForm.invalid || !this.wasteLotId) {
       this.deliverForm.markAllAsTouched();
       return;
@@ -95,6 +111,20 @@ export class ReportComponent implements OnInit {
         this.delivering = false;
       }
     });
+  }
+
+  isDelivered(): boolean {
+    return this.report?.finalStatus === 'DELIVERED';
+  }
+
+  canDeliver(): boolean {
+    return this.report?.finalStatus === 'RECYCLED' && !this.delivering;
+  }
+
+  getDeliveryButtonLabel(): string {
+    if (this.isDelivered()) return 'Already delivered';
+    if (this.delivering) return 'Delivering...';
+    return 'Confirm Delivery';
   }
 
   getDifference(): number {

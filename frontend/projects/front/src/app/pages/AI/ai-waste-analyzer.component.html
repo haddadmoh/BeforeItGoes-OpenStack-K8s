@@ -1,77 +1,114 @@
-<div class="ai-page">
-  <div class="ai-shell">
-    <div class="ai-header-card">
-      <span class="ai-badge">BEFOREITGOES AI</span>
-      <h1>Analyse intelligente des déchets par image</h1>
-      <p>
-        Importez une image pour obtenir une prédiction du type de déchet,
-        savoir s’il est recyclable, et recevoir une recommandation de traitement.
+<section class="ai-page">
+
+  <div class="hero-card">
+    <span class="eyebrow">BEFOREITGOES AI</span>
+    <h1>Analyse intelligente des déchets par image</h1>
+    <p>
+      Importez une image pour prédire le type de déchet, savoir s’il est recyclable
+      et recevoir une recommandation de traitement.
+    </p>
+  </div>
+
+  <div class="ai-grid">
+
+    <!-- LEFT CARD -->
+    <div class="upload-card">
+      <h2>Importer une image</h2>
+      <p class="subtitle">
+        Cette page est accessible au vendor et au recycle partner.
       </p>
-      <p class="ai-mini-info">
-  Analyse en temps réel avec intelligence artificielle
-</p>
+
+      <label class="file-zone">
+        <input type="file" accept="image/*" (change)="onFileSelected($event)" />
+        <span>Choisir une image</span>
+      </label>
+
+      <div *ngIf="previewUrl" class="preview-wrap">
+        <img [src]="previewUrl" alt="Aperçu image déchet" />
+      </div>
+
+      <button class="analyze-btn" (click)="analyzeImage()" [disabled]="loading">
+        <span *ngIf="!loading">Analyser l’image</span>
+        <span *ngIf="loading">Analyse en cours...</span>
+      </button>
+
+      <p class="error-message" *ngIf="errorMessage">
+        {{ errorMessage }}
+      </p>
     </div>
 
-    <div class="ai-content-grid">
-      <div class="ai-upload-card">
-        <h3>Importer une image</h3>
-        <p class="muted">
-          Cette page est accessible au vendor et au recycle partner.
-        </p>
+    <!-- RIGHT CARD -->
+    <div class="result-card">
+      <h2>Résultat de l’analyse</h2>
 
-        <input type="file" accept="image/*" (change)="onFileSelected($event)" />
+      <div *ngIf="!analysisResult && !loading" class="empty-state">
+        Aucun résultat pour le moment. Importez une image puis lancez l’analyse.
+      </div>
 
-        <div class="preview-box" *ngIf="previewUrl">
-          <img [src]="previewUrl" alt="Preview" />
+      <div *ngIf="loading" class="loading-state">
+        <div class="spinner"></div>
+        <p>Analyse de l’image avec le modèle IA...</p>
+      </div>
+
+      <div *ngIf="analysisResult" class="result-content">
+
+        <div class="result-header">
+          <div>
+            <span class="small-label">Confiance</span>
+            <h3>{{ confidencePercent }}</h3>
+          </div>
+
+          <span class="confidence-badge" [ngClass]="confidenceClass">
+            {{ confidenceClass === 'green' ? 'Fiable' : confidenceClass === 'orange' ? 'Moyen' : 'Faible' }}
+          </span>
         </div>
 
-        <button class="analyze-btn" (click)="analyzeImage()" [disabled]="loading || !selectedFile">
-          {{ loading ? 'Analyse en cours...' : 'Analyser l’image' }}
-        </button>
+        <div class="confidence-bar">
+          <div
+            class="confidence-fill"
+            [ngClass]="confidenceClass"
+            [style.width.%]="confidenceValue">
+          </div>
+        </div>
 
-        <p class="error-text" *ngIf="errorMessage">{{ errorMessage }}</p>
-      </div>
-
-      <div class="ai-result-card">
-        <h3>Résultat de l’analyse</h3>
-
-        <ng-container *ngIf="analysisResult; else emptyState">
-          <div class="result-grid">
-            <div class="result-item">
-              <span>Type détecté</span>
-              <strong>{{ analysisResult.predictedType }}</strong>
-            </div>
-
-            <div class="result-item">
-              <span>Recyclable</span>
-              <strong>{{ analysisResult.recyclable ? 'Oui' : 'Non' }}</strong>
-            </div>
-
-            <div class="result-item">
-              <span>Confiance</span>
-              <strong>{{ confidencePercent }}</strong>
-            </div>
-
-            <div class="result-item">
-              <span>Traitement recommandé</span>
-              <strong>{{ analysisResult.recommendedTreatment }}</strong>
-            </div>
+        <div class="result-grid">
+          <div class="result-box">
+            <span>Type détecté</span>
+            <strong>{{ readableType }}</strong>
           </div>
 
-          <div class="reason-box">
-            <h4>Raison</h4>
-            <p>{{ analysisResult.recommendationReason }}</p>
+          <div class="result-box">
+            <span>Recyclable</span>
+            <strong>{{ analysisResult.recyclable ? 'Oui' : 'Non' }}</strong>
           </div>
-        </ng-container>
 
-        <ng-template #emptyState>
-          <div class="empty-state">
-            <p>
-              Aucun résultat pour le moment. Importez une image puis lancez l’analyse.
-            </p>
+          <div class="result-box">
+            <span>Traitement recommandé</span>
+            <strong>{{ readableTreatment }}</strong>
           </div>
-        </ng-template>
+
+          <div class="result-box">
+            <span>Type brut</span>
+            <strong>{{ analysisResult.predictedType }}</strong>
+          </div>
+        </div>
+
+        <div class="reason-box">
+          <span>Raison</span>
+          <p>{{ analysisResult.recommendationReason }}</p>
+        </div>
+
+        <div *ngIf="analysisResult.topPredictions?.length" class="top-predictions">
+          <h4>Top prédictions</h4>
+
+          <div class="prediction-row" *ngFor="let pred of analysisResult.topPredictions">
+            <span>{{ pred.label }}</span>
+            <strong>{{ pred.score * 100 | number:'1.0-0' }}%</strong>
+          </div>
+        </div>
+
       </div>
     </div>
+
   </div>
-</div>
+</section>

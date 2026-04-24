@@ -2,33 +2,37 @@ package com.beforeitgoes.backend.Services.ai.impl;
 
 import com.beforeitgoes.backend.Services.ai.AiWasteService;
 import com.beforeitgoes.backend.dto.ai.AiWasteResponse;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
-
-import java.util.List;
+import org.springframework.web.reactive.function.BodyInserters;
+import org.springframework.web.reactive.function.client.WebClient;
 
 @Service
 public class AiWasteServiceImpl implements AiWasteService {
 
+    private final WebClient webClient;
+
+    public AiWasteServiceImpl() {
+        this.webClient = WebClient.builder()
+                .baseUrl("http://localhost:8001")
+                .build();
+    }
+
     @Override
     public AiWasteResponse analyzeImage(MultipartFile file) {
-        AiWasteResponse response = new AiWasteResponse();
-        response.setPredictedType("NON_ORGANIC");
-        response.setRecyclable(true);
-        response.setConfidence(0.91);
-        response.setRecommendedTreatment("SECONDARY_RECYCLING");
-        response.setRecommendationReason("Matériau non organique détecté, adapté au recyclage secondaire.");
+        try {
+            return webClient.post()
+                    .uri("/analyze")
+                    .contentType(MediaType.MULTIPART_FORM_DATA)
+                    .body(BodyInserters.fromMultipartData("file", file.getResource()))
+                    .retrieve()
+                    .bodyToMono(AiWasteResponse.class)
+                    .block();
 
-        AiWasteResponse.Prediction p1 = new AiWasteResponse.Prediction();
-        p1.setLabel("plastic");
-        p1.setScore(0.91);
-
-        AiWasteResponse.Prediction p2 = new AiWasteResponse.Prediction();
-        p2.setLabel("metal");
-        p2.setScore(0.07);
-
-        response.setTopPredictions(List.of(p1, p2));
-
-        return response;
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw new RuntimeException("AI service failed. Make sure Python API is running on http://localhost:8001");
+        }
     }
 }

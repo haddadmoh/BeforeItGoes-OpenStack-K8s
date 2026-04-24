@@ -1,6 +1,9 @@
 <div class="recyclage-page">
   <section class="hero-shell">
+
+    <!-- LEFT COLUMN -->
     <aside class="hero-left">
+
       <div class="brand-block">
         <div class="brand-icon">B</div>
         <div>
@@ -37,46 +40,80 @@
           Chaque lot garde son historique métier et peut être suivi jusqu’à sa destination finale.
         </p>
       </div>
+
+      <!-- AI CARD UNDER GREEN CARD -->
+      <div class="left-extra-card ai-side-card" *ngIf="showVendorSection() || showPartnerSection()">
+        <span class="left-pill">AI ANALYZER</span>
+
+        <h4> Analyser une image de déchet</h4>
+
+        <p>
+          Importez une image pour identifier automatiquement le type de déchet,
+          savoir s’il est recyclable et recevoir une recommandation de traitement.
+        </p>
+
+        <a routerLink="/recyclage/ai-analyzer" class="left-link">
+          Ouvrir l’analyse IA
+        </a>
+      </div>
+
+      <!-- TIPS -->
+      <div class="left-extra-card">
+        <span class="left-pill">ASTUCE</span>
+        <h4>Astuce recyclage</h4>
+        <p>{{ recyclingTip }}</p>
+      </div>
+
+      <!-- USER STATS -->
+      <div class="left-extra-card left-stats-card">
+        <span class="left-pill">VOS STATS</span>
+
+        <div class="left-stats-grid">
+          <div>
+            <strong>{{ userStats.recycledKg }} kg</strong>
+            <span>Recyclé</span>
+          </div>
+
+          <div>
+            <strong>{{ userStats.analyses }}</strong>
+            <span>Analyses</span>
+          </div>
+
+          <div>
+            <strong>{{ userStats.collections }}</strong>
+            <span>Collectes</span>
+          </div>
+        </div>
+      </div>
+
     </aside>
 
+    <!-- RIGHT COLUMN -->
     <main class="hero-right">
+
       <div class="hero-top-card">
         <span class="mini-badge">BEFOREITGOES RECYCLING SPACE</span>
+
         <h2>Espace Recyclage</h2>
+
         <p>
           Accédez aux actions principales selon votre rôle et avancez dans le cycle de recyclage.
         </p>
-<div class="content-card" *ngIf="showVendorSection() || showPartnerSection()">
-  <div class="section-bar"></div>
-  <div class="section-head">
-    <span class="section-pill">AI ANALYZER</span>
-    <h3>Analyser une image de déchet</h3>
-  </div>
 
-  <div class="action-grid action-grid-single">
-    <div class="action-box action-box-featured">
-      <h4>Analyse intelligente par image</h4>
-      <p>
-        Importez une image pour identifier le type de déchet, savoir s’il est
-        recyclable ou non, et obtenir une recommandation de traitement.
-      </p>
-      <a routerLink="/recyclage/ai-analyzer" class="text-link">Ouvrir l’analyse IA</a>
-    </div>
-  </div>
-</div>
-       <div class="hero-actions" *ngIf="showVendorSection()">
-  <a routerLink="/recyclage/declarer" class="primary-btn">Déclarer un déchet</a>
-  <a routerLink="/recyclage/mes-dechets" class="secondary-btn">Mes déchets</a>
-</div>
+        <div class="hero-actions" *ngIf="showVendorSection()">
+          <a routerLink="/recyclage/declarer" class="primary-btn">Déclarer un déchet</a>
+          <a routerLink="/recyclage/mes-dechets" class="secondary-btn">Mes déchets</a>
+        </div>
 
         <div class="hero-actions" *ngIf="showPartnerSection()">
-  <a routerLink="/recyclage/available-waste" class="primary-btn">Déchets disponibles</a>
-  <a routerLink="/recyclage/dechets-assignes" class="secondary-btn">Déchets assignés</a>
-</div>
+          <a routerLink="/recyclage/available-waste" class="primary-btn">Déchets disponibles</a>
+          <a routerLink="/recyclage/dechets-assignes" class="secondary-btn">Déchets assignés</a>
+        </div>
       </div>
 
       <div class="stats-card">
         <div class="section-bar"></div>
+
         <div class="section-head">
           <span class="section-pill">NOS RÉSULTATS</span>
           <h3>Impact du recyclage</h3>
@@ -87,14 +124,17 @@
             <strong>128 kg</strong>
             <span>Déchets recyclés</span>
           </div>
+
           <div class="stat-box">
             <strong>24</strong>
             <span>Déclarations enregistrées</span>
           </div>
+
           <div class="stat-box">
             <strong>18</strong>
             <span>Collectes réalisées</span>
           </div>
+
           <div class="stat-box">
             <strong>76 kg</strong>
             <span>Compost produit</span>
@@ -104,6 +144,7 @@
 
       <div class="content-card">
         <div class="section-bar"></div>
+
         <div class="section-head">
           <span class="section-pill">POURQUOI CE MODULE</span>
           <h3>L’importance du recyclage</h3>
@@ -136,6 +177,7 @@
 
       <div class="content-card" *ngIf="showVendorSection()">
         <div class="section-bar"></div>
+
         <div class="section-head">
           <span class="section-pill">ACTIONS VENDEUR</span>
           <h3>Que souhaitez-vous faire ?</h3>
@@ -170,6 +212,7 @@
 
       <div class="content-card" *ngIf="showPartnerSection()">
         <div class="section-bar"></div>
+
         <div class="section-head">
           <span class="section-pill">ACTIONS PARTENAIRE</span>
           <h3>Espace partenaire recyclage</h3>
@@ -201,6 +244,8 @@
           </div>
         </div>
       </div>
+
     </main>
+
   </section>
 </div>
