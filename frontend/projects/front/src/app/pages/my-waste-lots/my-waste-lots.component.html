@@ -1,0 +1,221 @@
+<div class="page-shell">
+  <div class="page-card">
+    <div class="page-header">
+      <h1>Mes déchets</h1>
+      <p>
+        Retrouvez ici tous les lots que vous avez déclarés pour le recyclage et suivez leur état
+        d’avancement.
+      </p>
+
+      <div class="header-actions">
+        <a routerLink="/recyclage/declarer" class="primary-btn">Déclarer un nouveau déchet</a>
+        <a routerLink="/recyclage/suivi" class="secondary-btn">Voir le suivi</a>
+      </div>
+    </div>
+
+    <div *ngIf="loading" class="state-box">
+      Chargement de vos déchets...
+    </div>
+
+    <div *ngIf="errorMessage && !loading" class="state-box error">
+      {{ errorMessage }}
+    </div>
+
+    <div *ngIf="!loading && !errorMessage && wasteLots.length === 0" class="empty-state">
+      <h3>Aucun déchet déclaré</h3>
+      <p>Vous n’avez encore déclaré aucun lot à recycler.</p>
+      <a routerLink="/recyclage/declarer" class="primary-btn">Déclarer mon premier déchet</a>
+    </div>
+
+<div *ngIf="!loading && !errorMessage && wasteLots.length > 0">
+
+  <div class="filters-container">
+    <div class="search-box">
+      <input
+        type="text"
+        placeholder="Rechercher par type, description, partenaire..."
+        [(ngModel)]="searchTerm"
+        (input)="applyFilters()"
+      />
+    </div>
+
+    <div class="filters">
+      <select [(ngModel)]="selectedStatus" (change)="applyFilters()">
+        <option value="">Tous les statuts</option>
+        <option *ngFor="let status of statuses" [value]="status">
+          {{ getStatusLabel(status) }}
+        </option>
+      </select>
+
+      <select [(ngModel)]="selectedType" (change)="applyFilters()">
+        <option value="">Tous les types</option>
+        <option *ngFor="let type of wasteTypes" [value]="type">
+          {{ type }}
+        </option>
+      </select>
+    </div>
+  </div>
+
+  <div class="waste-grid">
+    <div class="waste-card" *ngFor="let waste of paginatedWasteLots">
+          <div class="waste-top">
+            <div>
+              <span class="waste-id">Lot #{{ waste.id }}</span>
+              <h3>{{ waste.wasteType }}</h3>
+            </div>
+
+            <span [class]="getStatusClass(waste.status)">
+              {{ getStatusLabel(waste.status) }}
+            </span>
+          </div>
+
+          <div class="waste-details">
+            <div class="detail-row">
+              <span class="label">Quantité</span>
+              <span class="value">{{ waste.quantity }} kg</span>
+            </div>
+
+            <div class="detail-row">
+              <span class="label">Description</span>
+              <span class="value">{{ waste.description || '-' }}</span>
+            </div>
+
+            <div class="detail-row">
+              <span class="label">Créé le</span>
+              <span class="value">{{ waste.createdAt ? (waste.createdAt | date : 'short') : '-' }}</span>
+            </div>
+
+            <div class="detail-row" *ngIf="waste.recyclePartner">
+              <span class="label">Partenaire</span>
+              <span class="value">{{ waste.recyclePartner.fullName || waste.recyclePartner.email }}</span>
+            </div>
+          </div>
+
+          <div class="actions-row">
+            <a
+              class="action-btn message"
+              [routerLink]="['/recyclage/messages', waste.id]"
+              *ngIf="waste.id"
+            >
+              Messages
+            </a>
+
+            <a
+              class="action-btn message"
+              [routerLink]="['/recyclage/report', waste.id]"
+              *ngIf="waste.id && waste.status !== 'DECLARED'"
+            >
+              Rapport
+            </a>
+
+            <span
+              *ngIf="!waste.recyclePartner && waste.status === 'DECLARED'"
+              class="info-text"
+            >
+              En attente de partenaire
+            </span>
+
+            <button
+              class="action-btn edit"
+              (click)="openEditModal(waste)"
+              [disabled]="!canEditOrDelete(waste.status)"
+            >
+              Modifier
+            </button>
+
+            <button
+              class="action-btn delete"
+              (click)="openDeleteModal(waste)"
+              [disabled]="!canEditOrDelete(waste.status)"
+            >
+              Supprimer
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pagination" *ngIf="totalPages > 1">
+        <button class="page-btn" (click)="previousPage()" [disabled]="currentPage === 1">
+          ← Précédent
+        </button>
+
+        <button
+          class="page-number"
+          *ngFor="let page of pages"
+          [class.active]="page === currentPage"
+          (click)="goToPage(page)"
+        >
+          {{ page }}
+        </button>
+
+        <button class="page-btn" (click)="nextPage()" [disabled]="currentPage === totalPages">
+          Suivant →
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" *ngIf="showEditModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2>Modifier le déchet</h2>
+      <button class="close-btn" (click)="closeEditModal()">×</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Type</label>
+        <select [(ngModel)]="editForm.wasteType">
+          <option value="ORGANIC_FOOD">ORGANIC_FOOD</option>
+          <option value="NON_ORGANIC">NON_ORGANIC</option>
+          <option value="OTHER">OTHER</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Quantité</label>
+        <input type="number" [(ngModel)]="editForm.quantity" min="1" />
+      </div>
+
+      <div class="form-group">
+        <label>Description</label>
+        <textarea rows="4" [(ngModel)]="editForm.description"></textarea>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="secondary-btn" (click)="closeEditModal()">Annuler</button>
+      <button class="primary-btn" (click)="saveEdit()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE MODAL -->
+<div class="modal-overlay" *ngIf="showDeleteModal">
+  <div class="modal-card small">
+    <div class="modal-header">
+      <h2>Confirmer la suppression</h2>
+      <button class="close-btn" (click)="closeDeleteModal()">×</button>
+    </div>
+
+    <div class="modal-body">
+      <p class="confirm-text">
+        Voulez-vous vraiment supprimer ce déchet
+        <strong *ngIf="selectedWaste?.id">#{{ selectedWaste?.id }}</strong> ?
+      </p>
+      <p class="confirm-subtext">Cette action est irréversible.</p>
+    </div>
+
+    <div class="modal-actions">
+      <button class="secondary-btn" (click)="closeDeleteModal()">Annuler</button>
+      <button class="danger-btn" (click)="confirmDelete()">Supprimer</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" *ngIf="showToast" [ngClass]="toastType">
+  {{ toastMessage }}
+</div>

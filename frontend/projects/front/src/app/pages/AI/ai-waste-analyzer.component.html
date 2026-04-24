@@ -1,0 +1,114 @@
+<section class="ai-page">
+
+  <div class="hero-card">
+    <span class="eyebrow">BEFOREITGOES AI</span>
+    <h1>Analyse intelligente des déchets par image</h1>
+    <p>
+      Importez une image pour prédire le type de déchet, savoir s’il est recyclable
+      et recevoir une recommandation de traitement.
+    </p>
+  </div>
+
+  <div class="ai-grid">
+
+    <!-- LEFT CARD -->
+    <div class="upload-card">
+      <h2>Importer une image</h2>
+      <p class="subtitle">
+        Cette page est accessible au vendor et au recycle partner.
+      </p>
+
+      <label class="file-zone">
+        <input type="file" accept="image/*" (change)="onFileSelected($event)" />
+        <span>Choisir une image</span>
+      </label>
+
+      <div *ngIf="previewUrl" class="preview-wrap">
+        <img [src]="previewUrl" alt="Aperçu image déchet" />
+      </div>
+
+      <button class="analyze-btn" (click)="analyzeImage()" [disabled]="loading">
+        <span *ngIf="!loading">Analyser l’image</span>
+        <span *ngIf="loading">Analyse en cours...</span>
+      </button>
+
+      <p class="error-message" *ngIf="errorMessage">
+        {{ errorMessage }}
+      </p>
+    </div>
+
+    <!-- RIGHT CARD -->
+    <div class="result-card">
+      <h2>Résultat de l’analyse</h2>
+
+      <div *ngIf="!analysisResult && !loading" class="empty-state">
+        Aucun résultat pour le moment. Importez une image puis lancez l’analyse.
+      </div>
+
+      <div *ngIf="loading" class="loading-state">
+        <div class="spinner"></div>
+        <p>Analyse de l’image avec le modèle IA...</p>
+      </div>
+
+      <div *ngIf="analysisResult" class="result-content">
+
+        <div class="result-header">
+          <div>
+            <span class="small-label">Confiance</span>
+            <h3>{{ confidencePercent }}</h3>
+          </div>
+
+          <span class="confidence-badge" [ngClass]="confidenceClass">
+            {{ confidenceClass === 'green' ? 'Fiable' : confidenceClass === 'orange' ? 'Moyen' : 'Faible' }}
+          </span>
+        </div>
+
+        <div class="confidence-bar">
+          <div
+            class="confidence-fill"
+            [ngClass]="confidenceClass"
+            [style.width.%]="confidenceValue">
+          </div>
+        </div>
+
+        <div class="result-grid">
+          <div class="result-box">
+            <span>Type détecté</span>
+            <strong>{{ readableType }}</strong>
+          </div>
+
+          <div class="result-box">
+            <span>Recyclable</span>
+            <strong>{{ analysisResult.recyclable ? 'Oui' : 'Non' }}</strong>
+          </div>
+
+          <div class="result-box">
+            <span>Traitement recommandé</span>
+            <strong>{{ readableTreatment }}</strong>
+          </div>
+
+          <div class="result-box">
+            <span>Type brut</span>
+            <strong>{{ analysisResult.predictedType }}</strong>
+          </div>
+        </div>
+
+        <div class="reason-box">
+          <span>Raison</span>
+          <p>{{ analysisResult.recommendationReason }}</p>
+        </div>
+
+        <div *ngIf="analysisResult.topPredictions?.length" class="top-predictions">
+          <h4>Top prédictions</h4>
+
+          <div class="prediction-row" *ngFor="let pred of analysisResult.topPredictions">
+            <span>{{ pred.label }}</span>
+            <strong>{{ pred.score * 100 | number:'1.0-0' }}%</strong>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</section>

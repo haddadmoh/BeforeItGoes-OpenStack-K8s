@@ -1,0 +1,193 @@
+<div class="available-page">
+  <div class="available-shell">
+    <aside class="available-left">
+      <div class="brand-block">
+        <div class="brand-icon">B</div>
+        <div>
+          <h3>BeforeItGoes</h3>
+          <p>Partner claiming workspace</p>
+        </div>
+      </div>
+
+      <span class="eyebrow">RECYCLING PARTNER</span>
+
+      <h1>
+        Parcourez les lots
+        disponibles et
+        prenez en charge
+        ceux à recycler.
+      </h1>
+
+      <p class="left-description">
+        Cette page permet au partenaire de recyclage de consulter les lots déclarés
+        par les vendeurs, d’évaluer leur intérêt et de les prendre en charge
+        pour démarrer le cycle de collecte et de traitement.
+      </p>
+
+      <div class="info-card">
+        <h4>Self-selection</h4>
+        <p>
+          Le partenaire choisit lui-même les déchets à traiter selon ses capacités
+          et sa disponibilité.
+        </p>
+      </div>
+
+      <div class="info-card">
+        <h4>Début du workflow</h4>
+        <p>
+          Une fois pris en charge, le lot passe en collection planifiée et entre
+          dans le flux de traitement complet.
+        </p>
+      </div>
+    </aside>
+
+    <main class="available-right">
+      <div class="page-head">
+        <span class="mini-badge">BEFOREITGOES PARTNER SPACE</span>
+        <h2>Available Waste Lots</h2>
+        <p>Consultez les déchets disponibles et claim les lots que vous souhaitez gérer.</p>
+
+        <div class="head-actions">
+          <a routerLink="/recyclage/dechets-assignes" class="secondary-btn">Déchets assignés</a>
+          <button type="button" class="primary-btn" (click)="loadAvailableWasteLots()">
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      <div *ngIf="loading" class="state-box">
+        Chargement des déchets disponibles...
+      </div>
+
+      <div *ngIf="errorMessage && !loading" class="state-box error">
+        {{ errorMessage }}
+      </div>
+
+      <div *ngIf="successMessage" class="state-box success">
+        {{ successMessage }}
+      </div>
+
+      <div *ngIf="!loading && !errorMessage && wasteLots.length > 0" class="filters-box">
+        <div class="search-box">
+          <input
+            type="text"
+            placeholder="Rechercher par type, description, vendor..."
+            [(ngModel)]="searchTerm"
+            (input)="applyFiltersAndSort()"
+          />
+        </div>
+
+        <div class="filters-row">
+          <select [(ngModel)]="selectedType" (change)="applyFiltersAndSort()">
+            <option value="">Tous les types</option>
+            <option *ngFor="let type of wasteTypes" [value]="type">
+              {{ type }}
+            </option>
+          </select>
+
+          <select [(ngModel)]="sortOption" (change)="applyFiltersAndSort()">
+            <option value="newest">Plus récents</option>
+            <option value="oldest">Plus anciens</option>
+            <option value="quantityDesc">Quantité décroissante</option>
+            <option value="quantityAsc">Quantité croissante</option>
+            <option value="idDesc">ID décroissant</option>
+            <option value="idAsc">ID croissant</option>
+          </select>
+
+          <button type="button" class="reset-btn" (click)="resetFilters()">
+            Réinitialiser
+          </button>
+        </div>
+      </div>
+
+      <div *ngIf="!loading && !errorMessage && wasteLots.length === 0" class="empty-state">
+        <h3>Aucun lot disponible</h3>
+        <p>Il n’y a actuellement aucun déchet disponible à prendre en charge.</p>
+      </div>
+
+      <div *ngIf="!loading && !errorMessage && wasteLots.length > 0 && filteredWasteLots.length === 0" class="empty-state">
+        <h3>Aucun résultat</h3>
+        <p>Aucun lot ne correspond à votre recherche ou à vos filtres.</p>
+        <button type="button" class="primary-btn" (click)="resetFilters()">Réinitialiser les filtres</button>
+      </div>
+
+      <div *ngIf="!loading && !errorMessage && filteredWasteLots.length > 0">
+        <div class="available-grid">
+          <div class="available-card" *ngFor="let lot of paginatedWasteLots">
+            <div class="available-top">
+              <div>
+                <span class="lot-id">Lot #{{ lot.id }}</span>
+                <h3>{{ lot.wasteType }}</h3>
+                <p class="lot-meta">{{ lot.quantity }} kg</p>
+              </div>
+
+              <span [class]="getStatusClass(lot.status)">
+                {{ getStatusLabel(lot.status) }}
+              </span>
+            </div>
+
+            <div class="available-details">
+              <div class="detail-box">
+                <span class="detail-label">Description</span>
+                <p>{{ lot.description || '-' }}</p>
+              </div>
+
+              <div class="detail-box">
+                <span class="detail-label">Vendor</span>
+                <p>{{ lot.vendor?.fullName || lot.vendor?.email || 'Vendor' }}</p>
+              </div>
+
+              <div class="detail-box">
+                <span class="detail-label">Email vendor</span>
+                <p>{{ lot.vendor?.email || '-' }}</p>
+              </div>
+
+              <div class="detail-box">
+                <span class="detail-label">Date de création</span>
+                <p>{{ lot.createdAt ? (lot.createdAt | date:'short') : '-' }}</p>
+              </div>
+            </div>
+
+            <div class="item-actions">
+              <a
+                *ngIf="lot.id"
+                [routerLink]="['/recyclage/messages', lot.id]"
+                class="action-btn secondary"
+              >
+                Messages
+              </a>
+
+              <button
+                type="button"
+                class="action-btn primary"
+                (click)="claimWasteLot(lot.id)"
+                [disabled]="claimingLotId === lot.id"
+              >
+                {{ claimingLotId === lot.id ? 'Claim...' : 'Claim' }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pagination" *ngIf="totalPages > 1">
+          <button class="page-btn" (click)="previousPage()" [disabled]="currentPage === 1">
+            ← Précédent
+          </button>
+
+          <button
+            class="page-number"
+            *ngFor="let page of pages"
+            [class.active]="page === currentPage"
+            (click)="goToPage(page)"
+          >
+            {{ page }}
+          </button>
+
+          <button class="page-btn" (click)="nextPage()" [disabled]="currentPage === totalPages">
+            Suivant →
+          </button>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
