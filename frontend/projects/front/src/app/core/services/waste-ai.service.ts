@@ -8,6 +8,12 @@ export interface AiWasteResponse {
   confidence: number;
   recommendedTreatment: string;
   recommendationReason: string;
+
+  // 🔥 AJOUT ICI
+  topPredictions?: {
+    label: string;
+    score: number;
+  }[];
 }
 
 @Injectable({
