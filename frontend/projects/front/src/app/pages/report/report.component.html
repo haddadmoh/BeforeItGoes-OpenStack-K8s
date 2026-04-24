@@ -223,27 +223,36 @@
         </div>
 
         <div class="report-card">
-          <div class="section-bar"></div>
-          <h3>Final delivery</h3>
+  <div class="section-bar"></div>
+  <h3>Final delivery</h3>
 
-          <form [formGroup]="deliverForm" (ngSubmit)="deliverWasteLot()">
-            <div class="form-group">
-              <label>Delivery destination</label>
-              <input
-                type="text"
-                formControlName="deliveryDestination"
-                placeholder="Ex: Local Farm - Ariana"
-              />
-              <small *ngIf="isInvalid('deliveryDestination')">
-                Delivery destination is required.
-              </small>
-            </div>
+  <div class="message success" *ngIf="isDelivered()">
+    Delivery already confirmed.
+  </div>
 
-            <button type="submit" class="primary-btn" [disabled]="delivering">
-              {{ delivering ? 'Delivering...' : 'Confirm Delivery' }}
-            </button>
-          </form>
-        </div>
+  <form [formGroup]="deliverForm" (ngSubmit)="deliverWasteLot()">
+    <div class="form-group">
+      <label>Delivery destination</label>
+      <input
+        type="text"
+        formControlName="deliveryDestination"
+        placeholder="Ex: Local Farm - Ariana"
+        [readonly]="isDelivered()"
+      />
+      <small *ngIf="isInvalid('deliveryDestination')">
+        Delivery destination is required.
+      </small>
+    </div>
+
+    <button
+      type="submit"
+      class="primary-btn"
+      [disabled]="!canDeliver()"
+    >
+      {{ getDeliveryButtonLabel() }}
+    </button>
+  </form>
+</div>
       </ng-container>
     </main>
   </div>
