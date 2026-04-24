@@ -15,6 +15,15 @@ export class RecyclageHomeComponent implements OnInit {
 
   userRole = computed(() => this.authService.currentRole() ?? '');
 
+  userStats = {
+    recycledKg: 128,
+    analyses: 24,
+    collections: 18
+  };
+
+  recyclingTip =
+    'Séparez les déchets organiques des plastiques avant la collecte pour améliorer la qualité du traitement.';
+
   ngOnInit(): void {
     console.log('recyclage-home detected role =>', this.userRole());
   }

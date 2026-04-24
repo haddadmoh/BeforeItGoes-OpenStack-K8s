@@ -10,10 +10,11 @@ import { WasteAiService, AiWasteResponse } from '../../core/services/waste-ai.se
   styleUrls: ['./ai-waste-analyzer.component.scss']
 })
 export class AiWasteAnalyzerComponent {
+
   selectedFile: File | null = null;
   previewUrl: string | null = null;
-  loading = false;
 
+  loading = false;
   analysisResult: AiWasteResponse | null = null;
   errorMessage: string | null = null;
 
@@ -45,6 +46,7 @@ export class AiWasteAnalyzerComponent {
 
     this.loading = true;
     this.errorMessage = null;
+    this.analysisResult = null;
 
     this.wasteAiService.analyze(this.selectedFile).subscribe({
       next: (res: AiWasteResponse) => {
@@ -52,7 +54,7 @@ export class AiWasteAnalyzerComponent {
         this.loading = false;
       },
       error: () => {
-        this.errorMessage = "Erreur lors de l’analyse";
+        this.errorMessage = "Erreur lors de l’analyse. Vérifiez que Spring Boot et l’API Python sont lancés.";
         this.loading = false;
       }
     });
@@ -61,5 +63,48 @@ export class AiWasteAnalyzerComponent {
   get confidencePercent(): string {
     if (!this.analysisResult) return '0%';
     return `${Math.round(this.analysisResult.confidence * 100)}%`;
+  }
+
+  get confidenceValue(): number {
+    if (!this.analysisResult) return 0;
+    return Math.round(this.analysisResult.confidence * 100);
+  }
+
+  get confidenceClass(): string {
+    if (!this.analysisResult) return 'red';
+
+    if (this.analysisResult.confidence >= 0.75) return 'green';
+    if (this.analysisResult.confidence >= 0.5) return 'orange';
+    return 'red';
+  }
+
+  get readableType(): string {
+    if (!this.analysisResult) return '';
+
+    switch (this.analysisResult.predictedType) {
+      case 'ORGANIC_FOOD':
+        return 'Déchet organique';
+      case 'NON_ORGANIC':
+        return 'Déchet recyclable non organique';
+      case 'OTHER':
+        return 'Autre / non recyclable';
+      default:
+        return this.analysisResult.predictedType;
+    }
+  }
+
+  get readableTreatment(): string {
+    if (!this.analysisResult) return '';
+
+    switch (this.analysisResult.recommendedTreatment) {
+      case 'COMPOSTING':
+        return 'Compostage';
+      case 'SECONDARY_RECYCLING':
+        return 'Recyclage secondaire';
+      case 'PARTIAL_REJECTION':
+        return 'Rejet partiel / vérification manuelle';
+      default:
+        return this.analysisResult.recommendedTreatment;
+    }
   }
 }

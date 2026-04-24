@@ -23,6 +23,9 @@ export class WasteAiService {
     const formData = new FormData();
     formData.append('file', file);
 
-    return this.http.post<AiWasteResponse>(`${this.apiUrl}/analyze`, formData);
+    return this.http.post<AiWasteResponse>(
+      `${this.apiUrl}/analyze`,
+      formData
+    );
   }
 }
