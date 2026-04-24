@@ -16,8 +16,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-model = tf.keras.models.load_model("waste_classifier.keras")
 
+model = tf.keras.models.load_model("waste_classifier.keras", compile=False)
 with open("class_names.json") as f:
     class_names = json.load(f)
 
