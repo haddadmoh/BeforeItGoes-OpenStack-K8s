@@ -10,7 +10,9 @@ import { RouterLink } from '@angular/router';
 import { debounceTime } from 'rxjs';
 import * as L from 'leaflet';
 
-import { Event, EventCategory, EventStatus, PageResponse } from '../../core/models/event.model';
+import {
+  Event, EventCategory, EventStatus, EventsStats, PageResponse,
+} from '../../core/models/event.model';
 import { EventApiService } from '../../core/services/event-api.service';
 
 interface Toast {
@@ -53,6 +55,7 @@ export class EventsComponent implements OnInit {
   readonly categories: EventCategory[] = ['CAMPAIGN', 'MARKET', 'WORKSHOP', 'COLLECTION', 'OTHER'];
 
   page: PageResponse<Event> | null = null;
+  stats: EventsStats | null = null;
   isLoading = true;
   toasts: Toast[] = [];
   private toastCounter = 0;
@@ -89,6 +92,7 @@ export class EventsComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
+    this.loadStats();
     this.filterForm.valueChanges
       .pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
@@ -117,6 +121,15 @@ export class EventsComponent implements OnInit {
      });
   }
 
+  loadStats(): void {
+    this.eventApi.getEventsStats()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (s) => { this.stats = s; },
+        error: () => { /* non-critical */ },
+      });
+  }
+
   goToPage(p: number): void {
     if (!this.page || p < 0 || p >= this.page.totalPages) return;
     this.currentPage = p;
@@ -139,7 +152,11 @@ export class EventsComponent implements OnInit {
         this.eventApi.cancelEvent(event.id)
           .pipe(takeUntilDestroyed(this.destroyRef))
           .subscribe({
-            next: () => { this.showToast('warning', `"${event.title}" has been cancelled.`); this.load(); },
+            next: () => {
+              this.showToast('warning', `"${event.title}" has been cancelled.`);
+              this.load();
+              this.loadStats();
+            },
             error: (err) => this.showToast('danger', this.extractError(err, 'Failed to cancel event.')),
           });
       },
@@ -157,7 +174,11 @@ export class EventsComponent implements OnInit {
         this.eventApi.deleteEvent(event.id)
           .pipe(takeUntilDestroyed(this.destroyRef))
           .subscribe({
-            next: () => { this.showToast('success', `"${event.title}" deleted successfully.`); this.load(); },
+            next: () => {
+              this.showToast('success', `"${event.title}" deleted successfully.`);
+              this.load();
+              this.loadStats();
+            },
             error: (err) => this.showToast('danger', this.extractError(err, 'Failed to delete event.')),
           });
       },
@@ -266,6 +287,6 @@ export class EventsComponent implements OnInit {
   }
 
   min(a: number, b: number): number {
-  return Math.min(a, b);
+    return Math.min(a, b);
   }
 }

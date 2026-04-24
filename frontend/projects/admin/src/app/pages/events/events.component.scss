@@ -127,3 +127,36 @@
 .confirm-icon {
   font-size: 2rem;
 }
+
+// ── Append this to the bottom of events.component.scss ──
+
+// ── Stat cards (shared pattern with participations page) ──
+.stat-card {
+  border-radius: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+  }
+
+  h3 { font-weight: 700; color: #2c2c2c; }
+
+  &__icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    i { font-size: 1.4rem; }
+
+    &--primary { background: rgba(105, 108, 255, 0.12); i { color: #696cff; } }
+    &--success { background: rgba(40,  199, 111, 0.12); i { color: #28c76f; } }
+    &--info    { background: rgba(3,   195, 236, 0.12); i { color: #03c3ec; } }
+    &--warning { background: rgba(255, 159,  67, 0.12); i { color: #ff9f43; } }
+  }
+}

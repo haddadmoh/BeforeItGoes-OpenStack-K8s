@@ -11,6 +11,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
+import java.util.List;
+
 @Repository
 public interface EventRepository extends JpaRepository<Event, Long> {
     // Count events by status
@@ -34,4 +37,13 @@ public interface EventRepository extends JpaRepository<Event, Long> {
             @Param("status") String status,
             @Param("category") String category,
             Pageable pageable);
+
+    @Query("SELECT COUNT(e) FROM Event e WHERE e.startDate BETWEEN :start AND :end")
+    long countEventsInRange(@Param("start") LocalDateTime start,
+                            @Param("end")   LocalDateTime end);
+
+    @Query("SELECT e FROM Event e " +
+            "WHERE CAST(e.status AS string) IN ('UPCOMING','ONGOING') " +
+            "ORDER BY e.startDate ASC")
+    List<Event> findUpcomingAndOngoing(Pageable pageable);
 }

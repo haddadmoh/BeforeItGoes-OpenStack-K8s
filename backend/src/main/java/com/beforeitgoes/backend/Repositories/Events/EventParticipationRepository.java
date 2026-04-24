@@ -37,4 +37,19 @@ public interface EventParticipationRepository extends JpaRepository<EventPartici
             @Param("status") String status,
             @Param("category") String category,
             Pageable pageable);
+
+    // Count participations for a specific event with a specific status
+    long countByEventIdAndStatus(Long eventId, ParticipationStatus status);
+
+    // Active registrations: REGISTERED + event is UPCOMING or ONGOING
+    @Query("SELECT COUNT(p) FROM EventParticipation p " +
+            "WHERE CAST(p.status AS string) = 'REGISTERED' " +
+            "AND CAST(p.event.status AS string) IN ('UPCOMING','ONGOING')")
+    long countActiveRegistrations();
+
+    // No-shows: REGISTERED for an event that already FINISHED (used for attendance rate)
+    @Query("SELECT COUNT(p) FROM EventParticipation p " +
+            "WHERE CAST(p.status AS string) = 'REGISTERED' " +
+            "AND CAST(p.event.status AS string) = 'FINISHED'")
+    long countNoShows();
 }

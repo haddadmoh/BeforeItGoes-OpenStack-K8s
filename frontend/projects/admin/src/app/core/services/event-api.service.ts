@@ -3,13 +3,14 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import { Event, EventRequestDto, PageResponse, Participation } from '../models/event.model';
+import { Event, EventRequestDto, EventsStats, PageResponse, Participation, ParticipationStats, UpcomingEvent } from '../models/event.model';
 
 @Injectable({ providedIn: 'root' })
 export class EventApiService {
   private readonly http     = inject(HttpClient);
   private readonly base     = `${environment.apiBaseUrl}/Event`;
   private readonly partBase = `${environment.apiBaseUrl}/EventParticipation`;
+  private readonly statsBase = `${environment.apiBaseUrl}/EventStats`;
 
   // ── Events ────────────────────────────────────────────
   getEventsPaged(
@@ -79,5 +80,17 @@ export class EventApiService {
 
   deleteParticipation(id: number): Observable<void> {
     return this.http.delete<void>(`${this.partBase}/deleteParticipationById/${id}`);
+  }
+
+    getParticipationStats(): Observable<ParticipationStats> {
+    return this.http.get<ParticipationStats>(`${this.statsBase}/getParticipationStats`);
+  }
+
+  getEventsStats(): Observable<EventsStats> {
+    return this.http.get<EventsStats>(`${this.statsBase}/getEventsStats`);
+  }
+
+  getUpcomingEventsWithCounts(): Observable<UpcomingEvent[]> {
+    return this.http.get<UpcomingEvent[]>(`${this.statsBase}/getUpcomingEventsWithCounts`);
   }
 }

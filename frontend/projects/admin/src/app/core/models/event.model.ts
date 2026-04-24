@@ -60,3 +60,29 @@ export interface PageResponse<T> {
   number: number;      // current page
   size: number;
 }
+
+// ─── Stats DTOs ──────────────────────────────────────
+export interface ParticipationStats {
+  totalRegistrations: number;
+  activeRegistrations: number;
+  attendedCount: number;
+  attendanceRate: number;  // 0-100, 1 decimal
+}
+
+export interface EventsStats {
+  totalEvents: number;
+  activeEvents: number;
+  eventsThisMonth: number;
+}
+
+export interface UpcomingEvent {
+  id: number;
+  title: string;
+  startDate: string;
+  endDate: string;
+  status: EventStatus;
+  category: EventCategory;
+  maxParticipants: number | null;
+  availableSpots: number | null;
+  registeredCount: number;
+}

@@ -11,6 +11,121 @@
     </span>
   </div>
 
+  <!-- ── Stats strip ── -->
+  <div *ngIf="stats" class="row mb-4">
+    <div class="col-lg-3 col-md-6 mb-3 mb-lg-0">
+      <div class="card h-100 stat-card">
+        <div class="card-body">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <div class="stat-card__icon stat-card__icon--primary">
+              <i class="bx bx-group"></i>
+            </div>
+            <span class="badge bg-label-primary">All time</span>
+          </div>
+          <span class="fw-semibold d-block mb-1 text-muted">Total Registrations</span>
+          <h3 class="mb-0">{{ stats.totalRegistrations }}</h3>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-3 col-md-6 mb-3 mb-lg-0">
+      <div class="card h-100 stat-card">
+        <div class="card-body">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <div class="stat-card__icon stat-card__icon--info">
+              <i class="bx bx-time-five"></i>
+            </div>
+            <span class="badge bg-label-info">Active</span>
+          </div>
+          <span class="fw-semibold d-block mb-1 text-muted">Active Registrations</span>
+          <h3 class="mb-0">{{ stats.activeRegistrations }}</h3>
+          <small class="text-muted">Waiting to attend</small>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-3 col-md-6 mb-3 mb-lg-0">
+      <div class="card h-100 stat-card">
+        <div class="card-body">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <div class="stat-card__icon stat-card__icon--success">
+              <i class="bx bx-check-circle"></i>
+            </div>
+            <span class="badge bg-label-success">Attended</span>
+          </div>
+          <span class="fw-semibold d-block mb-1 text-muted">Attended</span>
+          <h3 class="mb-0">{{ stats.attendedCount }}</h3>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-3 col-md-6">
+      <div class="card h-100 stat-card">
+        <div class="card-body">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <div class="stat-card__icon stat-card__icon--warning">
+              <i class="bx bx-trending-up"></i>
+            </div>
+            <span class="badge bg-label-warning">Rate</span>
+          </div>
+          <span class="fw-semibold d-block mb-1 text-muted">Attendance Rate</span>
+          <h3 class="mb-0">{{ stats.attendanceRate }}%</h3>
+          <small class="text-muted">Of finished events</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Upcoming events panel ── -->
+  <div *ngIf="upcomingEvents.length > 0" class="card mb-4">
+    <div class="card-header d-flex align-items-center justify-content-between">
+      <h5 class="mb-0">
+        <i class="bx bx-calendar-event text-primary me-2"></i>
+        Upcoming & Ongoing Events
+      </h5>
+      <small class="text-muted">{{ upcomingEvents.length }} event{{ upcomingEvents.length > 1 ? 's' : '' }}</small>
+    </div>
+    <div class="card-body">
+      <div class="upcoming-scroll">
+        <div *ngFor="let evt of upcomingEvents" class="upcoming-card">
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="badge {{ categoryBadge(evt.category) }}">{{ evt.category }}</span>
+            <span class="badge {{ eventStatusBadge(evt.status) }}">
+              <span *ngIf="evt.status === 'ONGOING'" class="live-dot"></span>
+              {{ evt.status }}
+            </span>
+          </div>
+
+          <h6 class="upcoming-card__title mb-2">{{ evt.title }}</h6>
+
+          <div class="upcoming-card__meta mb-2">
+            <i class="bx bx-time-five"></i>
+            {{ timeUntilStart(evt) }}
+            <span class="mx-1">·</span>
+            <span>{{ evt.startDate | date:'d MMM, HH:mm' }}</span>
+          </div>
+
+          <div class="upcoming-card__meta mb-2">
+            <i class="bx bx-user-check"></i>
+            <strong>{{ evt.registeredCount }}</strong>
+            <span *ngIf="evt.maxParticipants"> / {{ evt.maxParticipants }} registered</span>
+            <span *ngIf="!evt.maxParticipants"> registered</span>
+          </div>
+
+          <div *ngIf="evt.maxParticipants" class="progress upcoming-card__progress mb-3">
+            <div class="progress-bar" [ngClass]="progressColorClass(evt)"
+                 [style.width.%]="spotsProgress(evt)"></div>
+          </div>
+
+          <button class="btn btn-sm btn-outline-primary w-100"
+                  type="button" (click)="viewEventParticipants(evt)">
+            View participants <i class="bx bx-right-arrow-alt ms-1"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Alerts -->
   <div *ngIf="successMessage" class="alert alert-success alert-dismissible mb-4" role="alert">
     {{ successMessage }}
@@ -22,7 +137,7 @@
   </div>
 
   <!-- Filters -->
-  <div class="card mb-4">
+  <div class="card mb-3">
     <div class="card-body">
       <form [formGroup]="filterForm" class="row g-3 align-items-end">
         <div class="col-md-5">
@@ -56,11 +171,40 @@
     </div>
   </div>
 
+  <!-- ── Quick chips ── -->
+  <div class="quick-chips mb-4">
+    <span class="quick-chips__label">Quick filters:</span>
+    <button type="button"
+            class="btn btn-sm quick-chip"
+            [ngClass]="isChipActive('pending') ? 'btn-primary' : 'btn-outline-primary'"
+            (click)="toggleChip('pending')">
+      <i class="bx bx-hourglass"></i> Pending check-in
+    </button>
+    <button type="button"
+            class="btn btn-sm quick-chip"
+            [ngClass]="isChipActive('recentAttended') ? 'btn-primary' : 'btn-outline-primary'"
+            (click)="toggleChip('recentAttended')">
+      <i class="bx bx-check-double"></i> Recently attended
+    </button>
+    <button type="button"
+            class="btn btn-sm quick-chip"
+            [ngClass]="isChipActive('today') ? 'btn-primary' : 'btn-outline-primary'"
+            (click)="toggleChip('today')">
+      <i class="bx bx-calendar"></i> Today
+    </button>
+    <button type="button"
+            class="btn btn-sm quick-chip"
+            [ngClass]="isChipActive('week') ? 'btn-primary' : 'btn-outline-primary'"
+            (click)="toggleChip('week')">
+      <i class="bx bx-calendar-week"></i> This week
+    </button>
+  </div>
+
   <!-- Loading -->
   <div *ngIf="isLoading" class="text-muted">Loading participations…</div>
 
   <!-- Table -->
-  <div *ngIf="!isLoading" class="card">
+  <div *ngIf="!isLoading" class="card" id="participations-table">
     <div class="table-responsive text-nowrap">
       <table class="table">
         <thead>

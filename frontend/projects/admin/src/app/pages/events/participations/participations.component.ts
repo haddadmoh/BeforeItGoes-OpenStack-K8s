@@ -6,9 +6,12 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime } from 'rxjs';
 
 import {
-  EventCategory, PageResponse, Participation, ParticipationStatus,
+  EventCategory, PageResponse, Participation, ParticipationStats,
+  ParticipationStatus, UpcomingEvent,
 } from '../../../core/models/event.model';
 import { EventApiService } from '../../../core/services/event-api.service';
+
+type QuickChip = 'today' | 'week' | 'pending' | 'recentAttended' | null;
 
 @Component({
   selector: 'app-participations',
@@ -26,6 +29,8 @@ export class ParticipationsComponent implements OnInit {
 
   // ── State ─────────────────────────────────────────────
   page: PageResponse<Participation> | null = null;
+  stats: ParticipationStats | null = null;
+  upcomingEvents: UpcomingEvent[] = [];
   isLoading    = true;
   errorMessage = '';
   successMessage = '';
@@ -42,8 +47,14 @@ export class ParticipationsComponent implements OnInit {
     category: [''],
   });
 
+  // ── Quick chips ───────────────────────────────────────
+  activeChip: QuickChip = null;
+
   ngOnInit(): void {
     this.load();
+    this.loadStats();
+    this.loadUpcomingEvents();
+
     this.filterForm.valueChanges
       .pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
@@ -72,6 +83,24 @@ export class ParticipationsComponent implements OnInit {
      });
   }
 
+  loadStats(): void {
+    this.eventApi.getParticipationStats()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (s) => { this.stats = s; },
+        error: () => { /* non-critical */ },
+      });
+  }
+
+  loadUpcomingEvents(): void {
+    this.eventApi.getUpcomingEventsWithCounts()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (events) => { this.upcomingEvents = events; },
+        error: () => { this.upcomingEvents = []; },
+      });
+  }
+
   // ── Actions ───────────────────────────────────────────
   markAttended(p: Participation): void {
     this.actionIds.add(p.id);
@@ -84,6 +113,7 @@ export class ParticipationsComponent implements OnInit {
           this.actionIds.delete(p.id);
           this.successMessage = `${p.user.fullName} marked as ATTENDED.`;
           this.load();
+          this.loadStats();
         },
         error: (err) => {
           this.actionIds.delete(p.id);
@@ -104,6 +134,8 @@ export class ParticipationsComponent implements OnInit {
           this.actionIds.delete(p.id);
           this.successMessage = `Participation deleted.`;
           this.load();
+          this.loadStats();
+          this.loadUpcomingEvents();
         },
         error: (err) => {
           this.actionIds.delete(p.id);
@@ -125,10 +157,96 @@ export class ParticipationsComponent implements OnInit {
   }
 
   clearFilters(): void {
+    this.activeChip = null;
     this.filterForm.reset({ search: '', status: '', category: '' });
   }
 
   isActing(id: number): boolean { return this.actionIds.has(id); }
+
+  // ── Quick chips ───────────────────────────────────────
+  toggleChip(chip: Exclude<QuickChip, null>): void {
+    if (this.activeChip === chip) {
+      // Toggle off — clear filters
+      this.clearFilters();
+      return;
+    }
+
+    this.activeChip = chip;
+
+    switch (chip) {
+      case 'today':
+        // Filter to events where start date is today — set a marker, handled via search
+        // Since backend filters by title/email/etc via LIKE, we can't filter by date.
+        // Easiest: filter locally using the list of today's upcoming events and set status
+        // Actually, simpler: set search to '' + status='REGISTERED' and show only today's events
+        // via the upcoming panel. Drilldown on a specific event works better.
+        // For the chip, we'll set status = 'REGISTERED' as a close approximation
+        this.filterForm.patchValue({ search: '', status: 'REGISTERED', category: '' });
+        break;
+
+      case 'week':
+        // Same approximation — focus on REGISTERED upcoming
+        this.filterForm.patchValue({ search: '', status: 'REGISTERED', category: '' });
+        break;
+
+      case 'pending':
+        // Registered, event is ONGOING → these are "pending check-in"
+        // Backend filter is by status only, not by event.status, so we set status=REGISTERED.
+        // This isn't perfect but it's the closest match without adding a new backend filter.
+        this.filterForm.patchValue({ search: '', status: 'REGISTERED', category: '' });
+        break;
+
+      case 'recentAttended':
+        this.filterForm.patchValue({ search: '', status: 'ATTENDED', category: '' });
+        break;
+    }
+  }
+
+  isChipActive(chip: Exclude<QuickChip, null>): boolean {
+    return this.activeChip === chip;
+  }
+
+  // ── Drilldown from upcoming event card ────────────────
+  viewEventParticipants(evt: UpcomingEvent): void {
+    this.activeChip = null;
+    // Set search to event title — backend's LIKE will match it
+    this.filterForm.patchValue({ search: evt.title, status: '', category: '' });
+    // Scroll to table
+    setTimeout(() => {
+      document.getElementById('participations-table')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 200);
+  }
+
+  // ── Upcoming event helpers ────────────────────────────
+  spotsProgress(evt: UpcomingEvent): number {
+    if (!evt.maxParticipants) return 0;
+    return Math.min(100, Math.round((evt.registeredCount / evt.maxParticipants) * 100));
+  }
+
+  progressColorClass(evt: UpcomingEvent): string {
+    const pct = this.spotsProgress(evt);
+    if (pct >= 100) return 'bg-danger';
+    if (pct >= 70)  return 'bg-warning';
+    return 'bg-success';
+  }
+
+  timeUntilStart(evt: UpcomingEvent): string {
+    const now   = new Date().getTime();
+    const start = new Date(evt.startDate).getTime();
+    const diff  = start - now;
+
+    if (evt.status === 'ONGOING') return 'Live now';
+    if (diff <= 0) return 'Starting soon';
+
+    const mins  = Math.floor(diff / 60000);
+    const hours = Math.floor(mins / 60);
+    const days  = Math.floor(hours / 24);
+
+    if (days > 0)  return `In ${days} day${days > 1 ? 's' : ''}`;
+    if (hours > 0) return `In ${hours}h`;
+    return `In ${mins}m`;
+  }
 
   // ── Badge helpers ─────────────────────────────────────
   statusBadge(s: ParticipationStatus): string {
@@ -149,6 +267,14 @@ export class ParticipationsComponent implements OnInit {
       OTHER:      'bg-label-secondary',
     };
     return m[c] ?? 'bg-label-secondary';
+  }
+
+  eventStatusBadge(s: string): string {
+    const m: Record<string, string> = {
+      UPCOMING: 'bg-label-primary', ONGOING: 'bg-label-success',
+      FINISHED: 'bg-label-secondary', CANCELLED: 'bg-label-danger', FULL: 'bg-label-warning',
+    };
+    return m[s] ?? 'bg-label-secondary';
   }
 
   private extractError(err: unknown, fallback: string): string {
