@@ -46,6 +46,7 @@
               <ul>
                 <li><a data-i18n routerLink="/home" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: true }">Home</a></li>
                 <li><a data-i18n routerLink="/about" routerLinkActive="active-link">About</a></li>
+                <li><a data-i18n routerLink="/events" routerLinkActive="active-link">Events</a></li>
                 <li><a data-i18n routerLink="/shop" routerLinkActive="active-link">Shop</a></li>
                 <li><a data-i18n routerLink="/recycle-partners" routerLinkActive="active-link">Recycle Partners</a></li>
                 <li><a data-i18n routerLink="/recyclage" routerLinkActive="active-link">Recyclage</a></li>
@@ -54,6 +55,7 @@
                 <li *ngIf="!isAuthenticated()"><a data-i18n routerLink="/sign-in" routerLinkActive="active-link">Sign In</a></li>
                 <li *ngIf="!isAuthenticated()"><a data-i18n routerLink="/sign-up" routerLinkActive="active-link">Sign Up</a></li>
                 <li *ngIf="isAuthenticated()"><a data-i18n routerLink="/profile" routerLinkActive="active-link">Profile</a></li>
+                <li *ngIf="isAuthenticated()"><a data-i18n routerLink="/my-registrations" routerLinkActive="active-link">My Registrations</a></li>
                 <li *ngIf="canAccessAdmin()">
                   <button data-i18n type="button" class="header-action-button" (click)="openAdminPortal()">Admin Portal</button>
                 </li>
@@ -134,6 +136,7 @@
 
       <a data-i18n routerLink="/home" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMobileMenu()">Home</a>
       <a data-i18n routerLink="/about" routerLinkActive="active-link" (click)="closeMobileMenu()">About</a>
+      <a data-i18n routerLink="/events" routerLinkActive="active-link" (click)="closeMobileMenu()">Events</a>
       <a data-i18n routerLink="/shop" routerLinkActive="active-link" (click)="closeMobileMenu()">Shop</a>
       <a data-i18n routerLink="/recycle-partners" routerLinkActive="active-link" (click)="closeMobileMenu()">Recycle Partners</a>
       <a data-i18n routerLink="/recyclage" routerLinkActive="active-link" (click)="closeMobileMenu()">Recyclage</a>
@@ -142,6 +145,7 @@
       <a data-i18n *ngIf="!isAuthenticated()" routerLink="/sign-in" routerLinkActive="active-link" (click)="closeMobileMenu()">Sign In</a>
       <a data-i18n *ngIf="!isAuthenticated()" routerLink="/sign-up" routerLinkActive="active-link" (click)="closeMobileMenu()">Sign Up</a>
       <a data-i18n *ngIf="isAuthenticated()" routerLink="/profile" routerLinkActive="active-link" (click)="closeMobileMenu()">Profile</a>
+      <a data-i18n *ngIf="isAuthenticated()" routerLink="/my-registrations" routerLinkActive="active-link" (click)="closeMobileMenu()">My Registrations</a>
       <a data-i18n *ngIf="isAuthenticated()" routerLink="/avatar-setup" routerLinkActive="active-link" (click)="closeMobileMenu()">Setup Avatar</a>
       <button data-i18n *ngIf="canAccessAdmin()" type="button" class="front-mobile-action" (click)="openAdminPortal()">Admin Portal</button>
       <button data-i18n *ngIf="isAuthenticated()" type="button" class="front-mobile-action" (click)="logout()">Logout</button>

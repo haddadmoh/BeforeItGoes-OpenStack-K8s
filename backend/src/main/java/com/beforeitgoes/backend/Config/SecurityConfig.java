@@ -75,6 +75,8 @@ public class SecurityConfig {
                 )
                 .authenticationProvider(authenticationProvider())
                 .authorizeHttpRequests(auth -> auth
+                        .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ASYNC, jakarta.servlet.DispatcherType.ERROR).permitAll()
+
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/auth/signup",
@@ -85,7 +87,9 @@ public class SecurityConfig {
                                 "/api/auth/reset-password",
                                 "/api/face/verify"
                         ).permitAll()
+
                         .requestMatchers(HttpMethod.POST, "/api/chat").permitAll()
+
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/auth/confirm-email",
@@ -97,10 +101,18 @@ public class SecurityConfig {
                                 "/subscriptionPlans/**",
                                 "/offers/**"
                         ).permitAll()
+
                         .requestMatchers(HttpMethod.GET, "/api/public/**", "/uploads/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/weather/vendors", "/api/weather/vendor/**", "/api/weather/pickup-suggestion/**").permitAll()
                         .requestMatchers("/ws-notifications/**").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
+                        .requestMatchers(HttpMethod.GET, "/Event/getEvents", "/Event/getEventById/**", "/Event/getEventsPaged").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/EventStats/getStats").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/weather/forecast").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/checkin").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/EventParticipation/exportIcal/**").permitAll()
+
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/users/me/**").authenticated()
                         .requestMatchers("/subscriptions/**").authenticated()
@@ -147,7 +159,9 @@ public class SecurityConfig {
                 "http://localhost:4200",
                 "http://127.0.0.1:4200",
                 "http://localhost:4201",
-                "http://127.0.0.1:4201"
+                "http://127.0.0.1:4201",
+                "http://192.168.1.2:4200",
+                "http://192.168.1.2:4201"
         ));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "Origin", "X-Session-Id"));

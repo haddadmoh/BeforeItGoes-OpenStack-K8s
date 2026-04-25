@@ -1,0 +1,146 @@
+:host { display: block; }
+
+.table td, .table th { vertical-align: middle; }
+.form-label { font-weight: 600; }
+
+// ── Stat cards ────────────────────────────────────────────
+.stat-card {
+  border-radius: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+  }
+
+  h3 { font-weight: 700; color: #2c2c2c; }
+
+  &__icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    i { font-size: 1.4rem; }
+
+    &--primary { background: rgba(105, 108, 255, 0.12); i { color: #696cff; } }
+    &--success { background: rgba(40,  199, 111, 0.12); i { color: #28c76f; } }
+    &--info    { background: rgba(3,   195, 236, 0.12); i { color: #03c3ec; } }
+    &--warning { background: rgba(255, 159,  67, 0.12); i { color: #ff9f43; } }
+  }
+}
+
+// ── Upcoming events panel ────────────────────────────────
+.upcoming-scroll {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+
+  // Custom scrollbar
+  &::-webkit-scrollbar { height: 6px; }
+  &::-webkit-scrollbar-track { background: #f0f0f0; border-radius: 3px; }
+  &::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+  &::-webkit-scrollbar-thumb:hover { background: #aaa; }
+}
+
+.upcoming-card {
+  min-width: 280px;
+  max-width: 280px;
+  flex-shrink: 0;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 12px;
+  padding: 16px;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+  }
+
+  &__title {
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: #2c2c2c;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 2.4rem;
+  }
+
+  &__meta {
+    font-size: 0.82rem;
+    color: #6c757d;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+
+    i {
+      color: var(--bs-primary);
+      font-size: 0.95rem;
+    }
+
+    strong { color: #2c2c2c; }
+  }
+
+  &__progress {
+    height: 6px;
+    background: #f0f0f0;
+    border-radius: 3px;
+
+    .progress-bar {
+      transition: width 0.3s ease;
+    }
+  }
+}
+
+// ── Live dot indicator ────────────────────────────────────
+.live-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  margin-right: 4px;
+  animation: livePulse 1.8s infinite;
+  vertical-align: middle;
+}
+
+@keyframes livePulse {
+  0%, 100% { opacity: 1;   transform: scale(1); }
+  50%      { opacity: 0.5; transform: scale(1.4); }
+}
+
+// ── Quick chips ──────────────────────────────────────────
+.quick-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+
+  &__label {
+    font-size: 0.85rem;
+    color: #6c757d;
+    font-weight: 500;
+    margin-right: 4px;
+  }
+}
+
+.quick-chip {
+  border-radius: 20px;
+  padding: 4px 14px;
+  font-size: 0.82rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+
+  i { font-size: 0.95rem; }
+}

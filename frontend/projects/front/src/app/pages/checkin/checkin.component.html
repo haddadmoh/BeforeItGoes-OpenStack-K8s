@@ -1,0 +1,55 @@
+<div class="checkin-page">
+
+  <!-- Locating -->
+  <div *ngIf="state === 'locating'" class="checkin-card">
+    <div class="checkin-icon checkin-icon--locating">
+      <i class="fas fa-map-marker-alt"></i>
+    </div>
+    <h2>Getting your location…</h2>
+    <p>Please allow location access when your browser asks.</p>
+    <div class="checkin-spinner"></div>
+  </div>
+
+  <!-- Checking -->
+  <div *ngIf="state === 'checking'" class="checkin-card">
+    <div class="checkin-icon checkin-icon--checking">
+      <i class="fas fa-qrcode"></i>
+    </div>
+    <h2>Validating check-in…</h2>
+    <p>Please wait a moment.</p>
+    <div class="checkin-spinner"></div>
+  </div>
+
+  <!-- Success -->
+  <div *ngIf="state === 'success' && result" class="checkin-card checkin-card--success">
+    <div class="checkin-icon checkin-icon--success">
+      <i class="fas fa-check-circle"></i>
+    </div>
+    <h2>Check-in Successful!</h2>
+    <div class="checkin-info">
+      <div class="checkin-info__row">
+        <i class="fas fa-user"></i>
+        <span>{{ result.participantName }}</span>
+      </div>
+      <div class="checkin-info__row">
+        <i class="fas fa-calendar-alt"></i>
+        <span>{{ result.eventTitle }}</span>
+      </div>
+      <div class="checkin-info__row">
+        <i class="fas fa-map-marker-alt"></i>
+        <span>{{ result.eventLocation }}</span>
+      </div>
+    </div>
+    <p class="checkin-note">Participant marked as <strong>ATTENDED</strong>.</p>
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="state === 'error'" class="checkin-card checkin-card--error">
+    <div class="checkin-icon checkin-icon--error">
+      <i class="fas fa-times-circle"></i>
+    </div>
+    <h2>Check-in Failed</h2>
+    <p class="checkin-reason">{{ errorMessage }}</p>
+  </div>
+
+</div>

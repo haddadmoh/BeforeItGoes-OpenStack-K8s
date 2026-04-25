@@ -11,16 +11,23 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   const token = authService.getToken();
   const sessionId = authService.getSessionId();
-  const isInternalApiRequest = req.url.startsWith(environment.apiBaseUrl) || req.url.startsWith(environment.aiApiBaseUrl);
 
-  const request = token && sessionId && isInternalApiRequest
-    ? req.clone({
-        setHeaders: {
-          Authorization: `Bearer ${token}`,
-          'X-Session-Id': sessionId,
-        },
-      })
-    : req;
+  const isInternalApiRequest =
+    req.url.startsWith(environment.apiBaseUrl) ||
+    req.url.startsWith(environment.aiApiBaseUrl);
+
+  const isExternalRequest =
+    req.url.startsWith('http') && !isInternalApiRequest;
+
+  const request =
+    token && sessionId && isInternalApiRequest && !isExternalRequest
+      ? req.clone({
+          setHeaders: {
+            Authorization: `Bearer ${token}`,
+            'X-Session-Id': sessionId,
+          },
+        })
+      : req;
 
   return next(request).pipe(
     catchError((error: unknown) => {

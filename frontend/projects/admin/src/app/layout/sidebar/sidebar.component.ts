@@ -12,8 +12,8 @@ import { AdminTemplateService } from '../../core/services/admin-template.service
   styleUrl: './sidebar.component.scss',
 })
 export class SidebarComponent {
-  private readonly router = inject(Router);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly router          = inject(Router);
+  private readonly destroyRef      = inject(DestroyRef);
   private readonly templateService = inject(AdminTemplateService);
 
   private readonly currentUrl = signal(this.router.url);
@@ -21,11 +21,13 @@ export class SidebarComponent {
   readonly usersExpanded = signal(this.router.url.startsWith('/admin/users'));
   readonly recyclingExpanded = signal(this.router.url.startsWith('/admin/recycling'));
   readonly collectionsExpanded = signal(this.router.url.startsWith('/admin/collections'));
+  readonly eventsExpanded = signal(this.router.url.startsWith('/admin/events'));
 
   readonly isDashboardActive = computed(() => this.currentUrl().startsWith('/admin/dashboard'));
   readonly isUsersActive = computed(() => this.currentUrl().startsWith('/admin/users'));
   readonly isRecyclingActive = computed(() => this.currentUrl().startsWith('/admin/recycling'));
   readonly isCollectionsActive = computed(() => this.currentUrl().startsWith('/admin/collections'));
+  readonly isEventsActive = computed(() => this.currentUrl().startsWith('/admin/events'));
 
   constructor() {
     this.router.events
@@ -38,12 +40,13 @@ export class SidebarComponent {
         this.usersExpanded.set(event.urlAfterRedirects.startsWith('/admin/users'));
         this.recyclingExpanded.set(event.urlAfterRedirects.startsWith('/admin/recycling'));
         this.collectionsExpanded.set(event.urlAfterRedirects.startsWith('/admin/collections'));
+        this.eventsExpanded.set(event.urlAfterRedirects.startsWith('/admin/events'));
         this.templateService.closeSidebarOnMobile();
       });
   }
 
   toggleUsersMenu(): void {
-    this.usersExpanded.update((expanded) => !expanded);
+    this.usersExpanded.update((v) => !v);
   }
 
   toggleRecyclingMenu(): void {
@@ -52,5 +55,9 @@ export class SidebarComponent {
 
   toggleCollectionsMenu(): void {
     this.collectionsExpanded.update((expanded) => !expanded);
+  }
+
+  toggleEventsMenu(): void {
+    this.eventsExpanded.update((v) => !v);
   }
 }

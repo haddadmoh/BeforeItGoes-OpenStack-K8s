@@ -13,4 +13,5 @@ export const environment = {
     appId: "1:202879731612:web:c5b768ec6b9959c7abea59",
     measurementId: "G-WY0R9BGW8R"
   }
+
 };
