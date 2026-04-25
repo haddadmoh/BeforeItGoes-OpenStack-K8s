@@ -10,6 +10,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   const token = authService.getToken();
   const sessionId = authService.getSessionId();
+  console.log('token', token);
+console.log('sessionId', sessionId);
+console.log('url', req.url);
 
   const request = token && sessionId
     ? req.clone({

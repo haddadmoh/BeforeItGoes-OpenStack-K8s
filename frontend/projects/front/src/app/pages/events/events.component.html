@@ -1,0 +1,165 @@
+<!-- ── Hero ── -->
+<section class="events-hero">
+  <div class="container">
+    <div class="events-hero__inner">
+      <h1 class="events-hero__title">Community Events</h1>
+      <p class="events-hero__sub">Join local campaigns, food markets, workshops and collection drives near you.</p>
+      <a *ngIf="isAuthenticated()" routerLink="/my-registrations" class="events-hero__link">
+        My Registrations →
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ── Filters bar ── -->
+<section class="events-filters-bar">
+  <div class="container">
+    <div class="events-filters-bar__inner">
+
+      <!-- Search -->
+      <!-- Search -->
+      <div class="events-search">
+        <i class="fas fa-search events-search__icon"></i>
+        <input class="events-search__input" type="text" [(ngModel)]="searchQuery"
+               (ngModelChange)="applyFilters()" placeholder="Title or location…" />
+      </div>
+
+      <select [(ngModel)]="selectedCategory" (ngModelChange)="applyFilters()" class="events-select">
+        <option value="">All categories</option>
+        <option *ngFor="let c of categories" [value]="c">{{ c }}</option>
+      </select>
+
+      <button class="events-reset" (click)="clearFilters()" type="button">Reset</button>
+
+      <div class="events-view-toggle">
+        <button [class.active]="view === 'calendar'" (click)="switchView('calendar')"
+                type="button" title="Calendar view">
+          <i class="fas fa-calendar-alt"></i> Calendar
+        </button>
+        <button [class.active]="view === 'map'" (click)="switchView('map')"
+                type="button" title="Map view">
+          <i class="fas fa-map-marked-alt"></i> Map
+        </button>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ── Alerts ── -->
+<div class="container" *ngIf="successMessage || errorMessage">
+  <div *ngIf="successMessage" class="events-alert events-alert--success mt-3">
+    <i class="fas fa-check-circle"></i> {{ successMessage }}
+    <a routerLink="/my-registrations" class="ms-2 fw-bold">View My Registrations</a>
+    <button type="button" (click)="successMessage = ''"><i class="fas fa-times"></i></button>
+  </div>
+  <div *ngIf="errorMessage" class="events-alert events-alert--error mt-3">
+    <i class="fas fa-exclamation-circle"></i> {{ errorMessage }}
+    <button type="button" (click)="errorMessage = ''"><i class="fas fa-times"></i></button>
+  </div>
+</div>
+
+<!-- ── Loading ── -->
+<div *ngIf="isLoading" class="events-loading">
+  <div class="events-spinner"></div>
+  <p>Loading events…</p>
+</div>
+
+<!-- ── CALENDAR VIEW ── -->
+<section *ngIf="!isLoading && view === 'calendar'" class="events-calendar-section">
+  <div class="container">
+    <full-calendar [options]="calendarOptions"></full-calendar>
+  </div>
+</section>
+
+<!-- ── MAP VIEW ── -->
+<section *ngIf="!isLoading && view === 'map'" class="events-map-section">
+  <div class="container">
+    <p class="events-map__hint">
+      <i class="fas fa-info-circle"></i>
+      Click a pin to see event details and register.
+    </p>
+    <div #mapRef class="events-map"></div>
+  </div>
+</section>
+
+<!-- ── Detail Modal ── -->
+<div class="event-modal-backdrop" *ngIf="selectedEvent" (click)="closeModal()">
+  <div class="event-modal" (click)="$event.stopPropagation()">
+
+    <!-- Header -->
+    <div class="event-modal__header">
+      <div class="event-modal__badges">
+        <span class="event-badge" [ngClass]="statusClass(selectedEvent.status)">
+          {{ selectedEvent.status }}
+        </span>
+        <span class="event-modal__category">{{ categoryLabel(selectedEvent.category) }}</span>
+      </div>
+      <button class="event-modal__close" type="button" (click)="closeModal()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+
+    <!-- Title -->
+    <h2 class="event-modal__title">{{ selectedEvent.title }}</h2>
+
+    <!-- Weather for event day -->
+    <div *ngIf="getWeatherForEvent(selectedEvent) as w" class="event-modal__weather">
+      <img [src]="weatherIconUrl(w.icon)" [alt]="w.description" />
+      <span>{{ w.temp }}°C — {{ w.description }}</span>
+    </div>
+
+    <!-- Description -->
+    <p class="event-modal__desc" *ngIf="selectedEvent.description">
+      {{ selectedEvent.description }}
+    </p>
+
+    <!-- Meta -->
+    <ul class="event-modal__meta">
+      <li>
+        <i class="fas fa-map-marker-alt"></i>
+        {{ selectedEvent.locationLabel || selectedEvent.location }}
+      </li>
+      <li>
+        <i class="fas fa-calendar-alt"></i>
+        {{ selectedEvent.startDate | date:'EEEE, d MMMM y — HH:mm' }}
+      </li>
+      <li>
+        <i class="fas fa-clock"></i>
+        Ends {{ selectedEvent.endDate | date:'d MMMM y — HH:mm' }}
+      </li>
+      <li>
+        <i class="fas fa-users"></i>
+        {{ spotsLabel(selectedEvent) }}
+      </li>
+    </ul>
+
+    <!-- Action -->
+    <div class="event-modal__footer">
+        <span *ngIf="isAuthenticated() && isAlreadyRegistered(selectedEvent.id)"
+              class="event-registered-badge">
+          <i class="fas fa-check-circle"></i>
+          {{ getParticipationStatus(selectedEvent.id) === 'ATTENDED' ? 'You attended this event' : "You're registered" }}
+          <a *ngIf="getParticipationStatus(selectedEvent.id) === 'REGISTERED'" 
+            routerLink="/my-registrations" (click)="closeModal()" class="ms-2">View</a>
+        </span>
+
+      <button *ngIf="canRegister(selectedEvent) && !isAlreadyRegistered(selectedEvent.id)"
+              class="theme-btn-1 btn btn-effect-1 event-modal__btn"
+              type="button"
+              [disabled]="isRegistering(selectedEvent.id)"
+              (click)="register(selectedEvent)">
+        <span *ngIf="isRegistering(selectedEvent.id)">Registering…</span>
+        <span *ngIf="!isRegistering(selectedEvent.id)">
+          {{ isAuthenticated() ? 'Register Now' : 'Sign In to Register' }}
+        </span>
+      </button>
+
+      <span *ngIf="selectedEvent.status === 'FULL' && !isAlreadyRegistered(selectedEvent.id)"
+            class="event-full-badge">
+        <i class="fas fa-ban"></i> Event Full
+      </span>
+    </div>
+
+  </div>
+</div>

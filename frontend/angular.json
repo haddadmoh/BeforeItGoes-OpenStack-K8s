@@ -40,7 +40,9 @@
               "projects/front/public/css/plugins.css",
               "projects/front/public/css/style.css",
               "projects/front/public/css/responsive.css",
-              "projects/front/src/styles.scss"
+              "projects/front/src/styles.scss",
+              "node_modules/flatpickr/dist/flatpickr.min.css",
+              "node_modules/leaflet/dist/leaflet.css"
             ],
             "scripts": [
               "projects/front/public/js/plugins.js",
@@ -116,7 +118,13 @@
               "projects/admin/public/assets/vendor/css/core.css",
               "projects/admin/public/assets/vendor/css/theme-default.css",
               "projects/admin/public/assets/css/demo.css",
-              "projects/admin/src/styles.scss"
+              "projects/admin/src/styles.scss",
+              "node_modules/flatpickr/dist/flatpickr.min.css",
+              "node_modules/leaflet/dist/leaflet.css"
+            ]
+            ,
+            "scripts": [
+              "projects/admin/public/assets/vendor/js/bootstrap.js"
             ]
           },
           "configurations": {

@@ -5,6 +5,11 @@ import { guestGuard } from './core/guards/guest.guard';
 
 export const routes: Routes = [
   {
+    path: 'checkin',
+    loadComponent: () =>
+      import('./pages/checkin/checkin.component').then((m) => m.CheckinComponent),
+  },
+  {
     path: '',
     loadComponent: () =>
       import('./layout/auth-layout/auth-layout.component').then(
@@ -62,45 +67,41 @@ export const routes: Routes = [
         (module) => module.MainLayoutComponent,
       ),
     children: [
-      {
-        path: '',
-        pathMatch: 'full',
-        redirectTo: 'home',
-      },
+      { path: '', pathMatch: 'full', redirectTo: 'home' },
       {
         path: 'home',
         loadComponent: () =>
-          import('./pages/home/home.component').then((module) => module.HomeComponent),
+          import('./pages/home/home.component').then((m) => m.HomeComponent),
       },
       {
         path: 'about',
         loadComponent: () =>
-          import('./pages/about/about.component').then((module) => module.AboutComponent),
+          import('./pages/about/about.component').then((m) => m.AboutComponent),
       },
       {
         path: 'shop',
         loadComponent: () =>
-          import('./pages/shop/shop.component').then((module) => module.ShopComponent),
+          import('./pages/shop/shop.component').then((m) => m.ShopComponent),
       },
       {
         path: 'recycle-partners',
         loadComponent: () =>
           import('./pages/recycle-partners/recycle-partners.component').then(
-            (module) => module.RecyclePartnersComponent,
+            (m) => m.RecyclePartnersComponent,
           ),
       },
       {
         path: 'subscriptions',
         loadComponent: () =>
           import('./pages/abonnement/subscriptions/subscriptions.component').then(
-            (module) => module.SubscriptionsComponent,
+            (m) => m.SubscriptionsComponent,
           ),
       },
       {
         path: 'success',
         loadComponent: () =>
           import('./pages/abonnement/subscriptionSuccess/success.component').then(
-            (module) => module.SuccessComponent,
+            (m) => m.SuccessComponent,
           ),
       },
       {
@@ -108,7 +109,7 @@ export const routes: Routes = [
         canActivate: [authGuard],
         loadComponent: () =>
           import('./pages/abonnement/my-subscription/my-subscription.component').then(
-            (module) => module.MySubscriptionComponent,
+            (m) => m.MySubscriptionComponent,
           ),
       },
       {
@@ -116,156 +117,146 @@ export const routes: Routes = [
         canActivate: [authGuard],
         loadComponent: () =>
           import('./pages/abonnement/subscription-history/subscription-history.component').then(
-            (module) => module.SubscriptionHistoryComponent,
+            (m) => m.SubscriptionHistoryComponent,
           ),
       },
       {
         path: 'contact',
         loadComponent: () =>
-          import('./pages/contact/contact.component').then((module) => module.ContactComponent),
+          import('./pages/contact/contact.component').then((m) => m.ContactComponent),
       },
-      {
 
+      {
         path: 'recyclage',
         loadComponent: () =>
           import('./pages/recyclage-home/recyclage-home.component').then(
-            (module) => module.RecyclageHomeComponent
+            (m) => m.RecyclageHomeComponent,
           ),
       },
       {
         path: 'recyclage/available-waste',
         loadComponent: () =>
           import('./pages/available-waste/available-waste.component').then(
-            (m) => m.AvailableWasteComponent
+            (m) => m.AvailableWasteComponent,
           ),
       },
       {
         path: 'recyclage/messages/:wasteLotId',
         loadComponent: () =>
           import('./pages/messages/messages.component').then(
-            (m) => m.MessagesComponent
+            (m) => m.MessagesComponent,
           ),
       },
       {
         path: 'recyclage/declarer',
         loadComponent: () =>
           import('./pages/declare-waste/declare-waste.component').then(
-            (module) => module.DeclareWasteComponent
+            (m) => m.DeclareWasteComponent,
           ),
       },
       {
         path: 'recyclage/mes-dechets',
         loadComponent: () =>
           import('./pages/my-waste-lots/my-waste-lots.component').then(
-            (module) => module.MyWasteLotsComponent
+            (m) => m.MyWasteLotsComponent,
           ),
       },
       {
         path: 'recyclage/suivi',
         loadComponent: () =>
           import('./pages/waste-tracking/waste-tracking.component').then(
-            (module) => module.WasteTrackingComponent
+            (m) => m.WasteTrackingComponent,
           ),
       },
       {
         path: 'recyclage/dechets-assignes',
         loadComponent: () =>
           import('./pages/assigned-waste/assigned-waste.component').then(
-            (module) => module.AssignedWasteComponent
+            (m) => m.AssignedWasteComponent,
           ),
       },
       {
         path: 'recyclage/collectes',
         loadComponent: () =>
           import('./pages/collections/collections.component').then(
-            (module) => module.CollectionsComponent
+            (m) => m.CollectionsComponent,
           ),
       },
       {
         path: 'recyclage/processing/:id',
         loadComponent: () =>
           import('./pages/processing/processing.component').then(
-            (m) => m.ProcessingComponent
+            (m) => m.ProcessingComponent,
           ),
       },
       {
         path: 'recyclage/processing-treatment/:id',
         loadComponent: () =>
           import('./pages/processing-treatment/processing-treatment.component').then(
-            (m) => m.ProcessingTreatmentComponent
+            (m) => m.ProcessingTreatmentComponent,
           ),
       },
       {
         path: 'recyclage/report/:id',
         loadComponent: () =>
           import('./pages/report/report.component').then(
-            (m) => m.ReportComponent
+            (m) => m.ReportComponent,
           ),
       },
       {
-        path: 'sign-in',
-        canActivate: [guestGuard],
+        path: 'recyclage/ai-analyzer',
         loadComponent: () =>
-          import('./pages/sign-in/sign-in.component').then((module) => module.SignInComponent),
-      },
-      {
-        path: 'auth/external/callback',
-        loadComponent: () =>
-          import('./pages/external-auth-callback/external-auth-callback.component').then(
-            (module) => module.ExternalAuthCallbackComponent,
+          import('./pages/AI/ai-waste-analyzer.component').then(
+            (m) => m.AiWasteAnalyzerComponent,
           ),
       },
+
       {
-        path: 'auth/verify-email',
+        path: 'events',
         loadComponent: () =>
-          import('./pages/verify-email/verify-email.component').then(
-            (module) => module.VerifyEmailComponent,
+          import('./pages/events/events.component').then((m) => m.EventsComponent),
+      },
+      {
+        path: 'my-registrations',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/my-registrations/my-registrations.component').then(
+            (m) => m.MyRegistrationsComponent,
           ),
       },
-      {
-        path: 'sign-up',
-        canActivate: [guestGuard],
-        loadComponent: () =>
-          import('./pages/sign-up/sign-up.component').then((module) => module.SignUpComponent),
-      },
-      {
-  path: 'recyclage/ai-analyzer',
-  loadComponent: () =>
-    import('./pages/AI/ai-waste-analyzer.component')
-      .then(m => m.AiWasteAnalyzerComponent)
-},
+
       {
         path: 'profile',
         canActivate: [authGuard],
         loadComponent: () =>
-          import('./pages/profile/profile.component').then((module) => module.ProfileComponent),
+          import('./pages/profile/profile.component').then((m) => m.ProfileComponent),
       },
       {
         path: 'profile/edit',
         canActivate: [authGuard],
         loadComponent: () =>
-          import('./pages/profile/profile.component').then((module) => module.ProfileComponent),
+          import('./pages/profile/profile.component').then((m) => m.ProfileComponent),
         data: { profileMode: 'edit' },
       },
       {
         path: 'profile/security',
         canActivate: [authGuard],
         loadComponent: () =>
-          import('./pages/profile/profile.component').then((module) => module.ProfileComponent),
+          import('./pages/profile/profile.component').then((m) => m.ProfileComponent),
         data: { profileMode: 'password' },
       },
       {
         path: 'settings',
         canActivate: [authGuard],
         loadComponent: () =>
-          import('./pages/profile/profile.component').then((module) => module.ProfileComponent),
+          import('./pages/profile/profile.component').then((m) => m.ProfileComponent),
         data: { profileMode: 'password' },
       },
       {
         path: 'settings/security',
         canActivate: [authGuard],
         loadComponent: () =>
-          import('./pages/profile/profile.component').then((module) => module.ProfileComponent),
+          import('./pages/profile/profile.component').then((m) => m.ProfileComponent),
         data: { profileMode: 'password' },
       },
       {
@@ -273,7 +264,7 @@ export const routes: Routes = [
         canActivate: [authGuard],
         loadComponent: () =>
           import('./pages/avatar-setup/avatar-setup.component').then(
-            (module) => module.AvatarSetupComponent,
+            (m) => m.AvatarSetupComponent,
           ),
       },
       {
@@ -281,18 +272,11 @@ export const routes: Routes = [
         canActivate: [authGuard],
         loadComponent: () =>
           import('./pages/avatar-setup/avatar-setup.component').then(
-            (module) => module.AvatarSetupComponent,
+            (m) => m.AvatarSetupComponent,
           ),
       },
-      {
-        path: 'users',
-        pathMatch: 'full',
-        redirectTo: 'profile',
-      },
-      {
-        path: '**',
-        redirectTo: 'home',
-      },
+      { path: 'users', pathMatch: 'full', redirectTo: 'profile' },
+      { path: '**', redirectTo: 'home' },
     ],
   },
 ];
