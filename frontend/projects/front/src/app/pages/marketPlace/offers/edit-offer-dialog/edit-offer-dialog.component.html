@@ -1,0 +1,262 @@
+<div class="edit-dialog">
+
+  <!-- ══ HEADER ═══════════════════════════════════════ -->
+  <div class="dialog-header">
+    <div class="dialog-header__icon">
+      <mat-icon>edit_note</mat-icon>
+    </div>
+    <div class="dialog-header__text">
+      <h2 class="dialog-header__title">Edit Offer</h2>
+      <p class="dialog-header__subtitle">Update the details of your offer</p>
+    </div>
+    <button mat-icon-button class="dialog-header__close" (click)="onCancel()">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <!-- ══ BODY ══════════════════════════════════════════ -->
+  <div class="dialog-body" mat-dialog-content>
+    <form [formGroup]="editForm" autocomplete="off">
+
+      <!-- ── SECTION 1 — Details ────────────────────── -->
+      <div class="dialog-section">
+        <div class="dialog-section__label">
+          <mat-icon>description</mat-icon>
+          Offer Details
+        </div>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Title</mat-label>
+          <input matInput formControlName="title"
+                 placeholder="e.g. Surprise bread basket" />
+          <mat-icon matSuffix>drive_file_rename_outline</mat-icon>
+          <mat-error>
+            @if (titleCtrl.hasError('required'))   { Title is required }
+            @else if (titleCtrl.hasError('minlength')) { Minimum 5 characters }
+          </mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Description</mat-label>
+          <textarea matInput formControlName="description" rows="2"
+            placeholder="Describe the contents…"></textarea>
+          <mat-icon matSuffix>notes</mat-icon>
+          <mat-error>
+            @if (descriptionCtrl.hasError('required')) { Description is required }
+          </mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Category</mat-label>
+          <mat-select formControlName="category">
+            @for (cat of categories; track cat.value) {
+              <mat-option [value]="cat.value">{{ cat.label }}</mat-option>
+            }
+          </mat-select>
+          <mat-icon matSuffix>label</mat-icon>
+          <mat-error>
+            @if (categoryCtrl.hasError('required')) { Category is required }
+          </mat-error>
+        </mat-form-field>
+      </div>
+
+      <!-- ── SECTION 2 — Pricing ────────────────────── -->
+      <div class="dialog-section" [formGroup]="pricingGroup">
+        <div class="dialog-section__label">
+          <mat-icon>payments</mat-icon>
+          Pricing
+        </div>
+
+        @if (discountPercent > 0) {
+          <div class="discount-pill">
+            <mat-icon>local_offer</mat-icon>
+            <span>Customers save <strong>{{ discountPercent }}%</strong> 🎉</span>
+          </div>
+        }
+
+        <div class="price-row">
+          <mat-form-field appearance="outline" class="half-width">
+            <mat-label>Original Price</mat-label>
+            <input matInput type="number" formControlName="originalPrice" />
+            <span matPrefix>€&nbsp;</span>
+            <mat-error>
+              @if (originalCtrl.hasError('required')) { Required }
+              @else if (originalCtrl.hasError('min'))  { Must be > 0 }
+            </mat-error>
+          </mat-form-field>
+
+          <div class="price-arrow"><mat-icon>arrow_forward</mat-icon></div>
+
+          <mat-form-field appearance="outline" class="half-width">
+            <mat-label>Discounted Price</mat-label>
+            <input matInput type="number" formControlName="discountedPrice" />
+            <span matPrefix>€&nbsp;</span>
+            <mat-error>
+              @if (discountedCtrl.hasError('required')) { Required }
+              @else if (discountedCtrl.hasError('min'))  { Must be > 0 }
+            </mat-error>
+          </mat-form-field>
+        </div>
+
+        @if (pricingGroup.hasError('discountInvalid') && pricingGroup.touched) {
+          <p class="inline-error">
+            <mat-icon>error_outline</mat-icon>
+            Discounted price must be less than original price
+          </p>
+        }
+      </div>
+
+      <!-- ── SECTION 3 — Availability ──────────────── -->
+      <div class="dialog-section">
+        <div class="dialog-section__label">
+          <mat-icon>event_available</mat-icon>
+          Availability
+        </div>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Quantity Available</mat-label>
+          <input matInput type="number" formControlName="quantityAvailable" />
+          <mat-icon matSuffix>inventory_2</mat-icon>
+          <mat-error>
+            @if (quantityCtrl.hasError('required')) { Required }
+            @else if (quantityCtrl.hasError('min'))  { Minimum 1 }
+          </mat-error>
+        </mat-form-field>
+
+        <div [formGroup]="timeGroup">
+
+          <!-- Pickup Start -->
+          <div class="time-block">
+            <div class="time-label"><mat-icon>login</mat-icon> Pickup Start</div>
+            <div class="date-time-row">
+              <mat-form-field appearance="outline">
+                <mat-label>Start Date</mat-label>
+                <input matInput [matDatepicker]="startPicker"
+                       [min]="minDate"
+                       formControlName="pickupStartDate" readonly />
+                <mat-datepicker-toggle matSuffix [for]="startPicker"></mat-datepicker-toggle>
+                <mat-datepicker #startPicker></mat-datepicker>
+                <mat-error>
+                  @if (timeGroup.get('pickupStartDate')?.hasError('required')) { Required }
+                </mat-error>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Start Time</mat-label>
+                <mat-select formControlName="pickupStartTime">
+                  @for (slot of timeSlots; track slot) {
+                    <mat-option [value]="slot">{{ slot }}</mat-option>
+                  }
+                </mat-select>
+                <mat-icon matSuffix>schedule</mat-icon>
+                <mat-error>
+                  @if (timeGroup.get('pickupStartTime')?.hasError('required')) { Required }
+                </mat-error>
+              </mat-form-field>
+            </div>
+          </div>
+
+          <!-- Pickup End -->
+          <div class="time-block">
+            <div class="time-label"><mat-icon>logout</mat-icon> Pickup End</div>
+            <div class="date-time-row">
+              <mat-form-field appearance="outline">
+                <mat-label>End Date</mat-label>
+                <input matInput [matDatepicker]="endPicker"
+                       [min]="minDate"
+                       formControlName="pickupEndDate" readonly />
+                <mat-datepicker-toggle matSuffix [for]="endPicker"></mat-datepicker-toggle>
+                <mat-datepicker #endPicker></mat-datepicker>
+                <mat-error>
+                  @if (timeGroup.get('pickupEndDate')?.hasError('required')) { Required }
+                </mat-error>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>End Time</mat-label>
+                <mat-select formControlName="pickupEndTime">
+                  @for (slot of timeSlots; track slot) {
+                    <mat-option [value]="slot">{{ slot }}</mat-option>
+                  }
+                </mat-select>
+                <mat-icon matSuffix>schedule</mat-icon>
+                <mat-error>
+                  @if (timeGroup.get('pickupEndTime')?.hasError('required')) { Required }
+                </mat-error>
+              </mat-form-field>
+            </div>
+          </div>
+
+          <!-- ✅ Erreur 1 : start dans le passé -->
+          @if (timeGroup.hasError('startInPast') && timeGroup.touched) {
+            <p class="inline-error">
+              <mat-icon>error_outline</mat-icon>
+              Pickup start time cannot be in the past. Please select a future time.
+            </p>
+          }
+
+          <!-- ✅ Erreur 2 : end avant ou égal à start -->
+          @if (timeGroup.hasError('timeInvalid') && timeGroup.touched) {
+            <p class="inline-error">
+              <mat-icon>error_outline</mat-icon>
+              End time must be after start time.
+            </p>
+          }
+
+        </div>
+      </div>
+
+      <!-- ── SECTION 4 — Image ──────────────────────── -->
+      <div class="dialog-section">
+        <div class="dialog-section__label">
+          <mat-icon>add_photo_alternate</mat-icon>
+          Offer Image
+        </div>
+
+        @if (imagePreview) {
+          <div class="image-preview-wrap">
+            <img [src]="imagePreview" alt="Preview" class="image-preview" />
+            <button type="button" mat-icon-button class="remove-img-btn" (click)="removeImage()">
+              <mat-icon>delete</mat-icon>
+            </button>
+            <div class="image-overlay">
+              <button type="button" class="overlay-btn" (click)="editFileRef.click()">
+                <mat-icon>photo_camera</mat-icon>
+                Replace image
+              </button>
+            </div>
+          </div>
+        } @else {
+          <div class="drop-zone"
+               [class.drag-over]="isDragOver"
+               (dragover)="onDragOver($event)"
+               (dragleave)="onDragLeave()"
+               (drop)="onDrop($event)"
+               (click)="editFileRef.click()">
+            <div class="drop-inner">
+              <div class="drop-icon"><mat-icon>cloud_upload</mat-icon></div>
+              <p class="drop-title">Drop image or <span class="drop-link">browse</span></p>
+              <span class="drop-hint">PNG · JPG · WEBP — max 10 MB</span>
+            </div>
+          </div>
+        }
+
+        <input #editFileRef type="file" accept="image/*"
+               (change)="onFileSelected($event)" hidden />
+      </div>
+
+    </form>
+  </div>
+
+  <!-- ══ FOOTER ════════════════════════════════════════ -->
+  <div class="dialog-footer" mat-dialog-actions>
+    <button mat-button class="btn-cancel" (click)="onCancel()">Cancel</button>
+    <button mat-raised-button class="btn-update"
+            [disabled]="isLoading" (click)="onSubmit()">
+      @if (isLoading) { <mat-spinner diameter="18"></mat-spinner> }
+      @else           { <mat-icon>save</mat-icon> }
+      <span>{{ isLoading ? 'Updating…' : 'Update Offer' }}</span>
+    </button>
+  </div>
+
+</div>

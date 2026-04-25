@@ -1,0 +1,259 @@
+:host {
+  --primary:        #80b500;
+  --primary-dark:   #6a9700;
+  --primary-light:  #f4f9e8;
+  --text-dark:      #1a1a2e;
+  --text-mid:       #4a4a6a;
+  --text-light:     #8888aa;
+  --border:         #e8e8f0;
+  --bg-page:        #f7f8fc;
+  --white:          #ffffff;
+  --shadow-sm:      0 2px 8px rgba(0,0,0,.06);
+  --shadow-md:      0 8px 32px rgba(0,0,0,.10);
+  --radius:         12px;
+  --radius-lg:      20px;
+
+  --created:   #3b82f6;
+  --confirmed: #22c55e;
+  --cancelled: #e53935;
+  --collected: #80b500;
+}
+
+// ══ PAGE ══════════════════════════════════════════════
+.notifs-page {
+  background: var(--bg-page);
+  min-height: calc(100vh - 80px);
+  padding-bottom: 80px;
+}
+
+// ══ HERO ══════════════════════════════════════════════
+.notifs-hero {
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 60%, #0f3460 100%);
+  padding: 56px 0 48px;
+  position: relative; overflow: hidden;
+
+  &::before {
+    content: ''; position: absolute; inset: 0;
+    background:
+      radial-gradient(circle at 20% 50%, rgba(128,181,0,.15) 0%, transparent 50%),
+      radial-gradient(circle at 80% 20%, rgba(255,107,53,.10) 0%, transparent 40%);
+  }
+
+  &__inner {
+    position: relative; z-index: 1;
+    max-width: 900px; margin: 0 auto; padding: 0 24px;
+    display: flex; align-items: center;
+    justify-content: space-between; flex-wrap: wrap; gap: 24px;
+  }
+
+  &__left { flex: 1; }
+
+  &__badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(128,181,0,.20); border: 1px solid rgba(128,181,0,.40);
+    color: #b8e04a; font-size: .78rem; font-weight: 700;
+    letter-spacing: .08em; text-transform: uppercase;
+    padding: 6px 14px; border-radius: 100px; margin-bottom: 16px;
+    mat-icon { font-size: 14px; width: 14px; height: 14px; }
+  }
+
+  &__title {
+    font-size: clamp(1.8rem, 3vw, 2.4rem);
+    font-weight: 800; color: white; margin: 0 0 10px;
+    span { color: var(--primary); }
+  }
+
+  &__subtitle { color: rgba(255,255,255,.60); font-size: .95rem; margin: 0; }
+
+  &__stats { display: flex; gap: 20px; }
+
+  &__stat {
+    text-align: center;
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.10);
+    border-radius: var(--radius); padding: 14px 24px;
+    backdrop-filter: blur(8px);
+  }
+
+  &__stat-number {
+    display: block; font-size: 1.8rem; font-weight: 800;
+    color: var(--primary); line-height: 1;
+  }
+
+  &__stat-label {
+    display: block; font-size: .72rem;
+    color: rgba(255,255,255,.50); margin-top: 4px;
+    text-transform: uppercase; letter-spacing: .06em;
+  }
+}
+
+.stat--unread { color: #e53935 !important; }
+
+// ══ PAGE CONTAINER ════════════════════════════════════
+.page-container {
+  max-width: 900px; margin: -32px auto 0;
+  padding: 0 24px; position: relative; z-index: 2;
+}
+
+// ══ TOOLBAR ═══════════════════════════════════════════
+.toolbar {
+  background: var(--white); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md); padding: 14px 20px; margin-bottom: 20px;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap;
+}
+
+.toolbar__filters { display: flex; gap: 6px; }
+
+.filter-btn {
+  display: flex; align-items: center; gap: 6px;
+  height: 36px; padding: 0 14px; border-radius: 8px;
+  border: 2px solid var(--border); background: transparent;
+  font-size: .82rem; font-weight: 600; color: var(--text-mid);
+  cursor: pointer; transition: all .2s;
+
+  &:hover { border-color: var(--primary); color: var(--primary); }
+
+  &--active {
+    background: var(--primary-light); border-color: var(--primary);
+    color: var(--primary);
+  }
+}
+
+.filter-count {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 20px; height: 20px; border-radius: 100px;
+  background: var(--border); color: var(--text-mid);
+  font-size: .7rem; font-weight: 800; padding: 0 5px;
+
+  &--unread {
+    background: rgba(229,57,53,.12); color: #e53935;
+  }
+}
+
+.btn-mark-all {
+  height: 36px !important; padding: 0 14px !important;
+  border-radius: 8px !important; font-weight: 600 !important;
+  border-color: var(--border) !important; color: var(--text-mid) !important;
+  display: flex !important; align-items: center !important; gap: 6px !important;
+  font-size: .82rem !important;
+  &:hover { border-color: var(--primary) !important; color: var(--primary) !important; }
+  mat-icon { font-size: 16px; }
+}
+
+// ══ STATE BOX ═════════════════════════════════════════
+.state-box {
+  background: var(--white); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm); border: 1px solid var(--border);
+  padding: 60px 32px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+
+  mat-icon { font-size: 48px; width: 48px; height: 48px; color: var(--text-light); }
+  p { color: var(--text-light); font-size: 1rem; margin: 0; }
+}
+
+.btn-show-all {
+  border-radius: 8px !important; font-weight: 600 !important;
+  border-color: var(--primary) !important; color: var(--primary) !important;
+}
+
+// ══ NOTIFICATIONS LIST ════════════════════════════════
+.notifs-list {
+  display: flex; flex-direction: column; gap: 8px;
+}
+
+// ══ NOTIFICATION CARD ═════════════════════════════════
+.notif-card {
+  background: var(--white);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  padding: 16px 20px;
+  display: flex; align-items: flex-start; gap: 16px;
+  cursor: pointer;
+  transition: box-shadow .2s, transform .2s, background .15s;
+  position: relative;
+
+  &:hover {
+    box-shadow: var(--shadow-md);
+    transform: translateY(-1px);
+  }
+
+  &--unread {
+    background: rgba(128,181,0,.03);
+    border-color: rgba(128,181,0,.20);
+    border-left: 3px solid var(--primary);
+  }
+}
+
+// ── Card icon ─────────────────────────────────────────
+.notif-card__icon {
+  width: 44px; height: 44px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+
+  mat-icon { font-size: 20px; width: 20px; height: 20px; }
+
+  &--reservation_created   { background: rgba(59,130,246,.12);  mat-icon { color: var(--created); } }
+  &--reservation_confirmed { background: rgba(34,197,94,.12);   mat-icon { color: var(--confirmed); } }
+  &--reservation_cancelled { background: rgba(229,57,53,.10);   mat-icon { color: var(--cancelled); } }
+  &--reservation_collected { background: rgba(128,181,0,.12);   mat-icon { color: var(--collected); } }
+}
+
+// ── Card content ──────────────────────────────────────
+.notif-card__content { flex: 1; min-width: 0; }
+
+.notif-card__top {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
+}
+
+.notif-card__label {
+  font-size: .72rem; font-weight: 800;
+  text-transform: uppercase; letter-spacing: .06em;
+  padding: 3px 8px; border-radius: 100px;
+
+  &--reservation_created   { background: rgba(59,130,246,.12);  color: var(--created); }
+  &--reservation_confirmed { background: rgba(34,197,94,.12);   color: var(--confirmed); }
+  &--reservation_cancelled { background: rgba(229,57,53,.10);   color: var(--cancelled); }
+  &--reservation_collected { background: rgba(128,181,0,.12);   color: var(--collected); }
+}
+
+.notif-card__new-badge {
+  font-size: .68rem; font-weight: 800; text-transform: uppercase;
+  background: rgba(229,57,53,.12); color: #e53935;
+  padding: 2px 7px; border-radius: 100px; letter-spacing: .05em;
+}
+
+.notif-card__message {
+  font-size: .88rem; color: var(--text-dark);
+  margin: 0 0 8px; line-height: 1.5;
+}
+
+.notif-card__meta {
+  display: flex; align-items: center; gap: 5px;
+  font-size: .75rem; color: var(--text-light);
+
+  mat-icon { font-size: 13px; width: 13px; height: 13px; }
+}
+
+.notif-card__sep { opacity: .4; }
+
+// ── Unread dot / Read icon ────────────────────────────
+.notif-card__unread-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--primary); flex-shrink: 0; margin-top: 4px;
+}
+
+.notif-card__read-icon {
+  font-size: 18px; width: 18px; height: 18px;
+  color: var(--confirmed); flex-shrink: 0; margin-top: 2px;
+}
+
+// ══ RESPONSIVE ════════════════════════════════════════
+@media (max-width: 900px) {
+  .notifs-hero__stats { display: none; }
+  .notifs-hero { padding: 40px 0 36px; }
+}
+
+@media (max-width: 600px) {
+  .page-container { padding: 0 12px; }
+  .toolbar { flex-direction: column; align-items: flex-start; }
+  .notif-card { padding: 14px 16px; }
+}

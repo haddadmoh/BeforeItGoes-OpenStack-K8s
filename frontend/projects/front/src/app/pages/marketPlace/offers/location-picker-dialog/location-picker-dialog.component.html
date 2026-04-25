@@ -1,0 +1,71 @@
+<div class="picker-dialog">
+
+  <!-- ── Header ──────────────────────────────────────────────────────────── -->
+  <div class="picker-header">
+    <mat-icon class="header-icon">location_on</mat-icon>
+    <div>
+      <h2 class="picker-title">Adresse de livraison</h2>
+      <p class="picker-subtitle">Choisissez où recevoir votre commande</p>
+    </div>
+  </div>
+
+  <!-- ── Chargement ──────────────────────────────────────────────────────── -->
+  <div class="picker-loading" *ngIf="isLoading">
+    <mat-spinner diameter="44"></mat-spinner>
+    <p>Chargement de la carte&hellip;</p>
+  </div>
+
+  <!-- ── Erreur API ───────────────────────────────────────────────────────── -->
+  <div class="picker-error" *ngIf="apiLoadError">
+    <mat-icon>error_outline</mat-icon>
+    <p>Google Maps non disponible. Vérifiez la clé API dans <code>environment.ts</code>.</p>
+  </div>
+
+  <!-- ── Carte ────────────────────────────────────────────────────────────── -->
+  <div class="map-wrapper" [style.display]="isLoading || apiLoadError ? 'none' : 'block'">
+
+    <div class="map-hint">
+      <mat-icon>touch_app</mat-icon>
+      Cliquez sur la carte pour placer votre adresse de livraison
+    </div>
+
+    <div #mapEl class="map-el"></div>
+
+  </div>
+
+  <!-- ── Contrôles ────────────────────────────────────────────────────────── -->
+  <div class="picker-controls" *ngIf="!isLoading && !apiLoadError">
+
+    <button mat-stroked-button class="btn-geoloc"
+            (click)="useCurrentLocation()"
+            [disabled]="geolocating">
+      <mat-icon>{{ geolocating ? 'hourglass_empty' : 'my_location' }}</mat-icon>
+      {{ geolocating ? 'Localisation en cours…' : 'Utiliser ma position actuelle' }}
+    </button>
+
+    <div class="selected-address" *ngIf="selectedAddress">
+      <mat-icon>place</mat-icon>
+      <span>{{ selectedAddress }}</span>
+    </div>
+
+    <div class="no-selection" *ngIf="!selectedAddress">
+      <mat-icon>info_outline</mat-icon>
+      <span>Aucune adresse sélectionnée</span>
+    </div>
+
+  </div>
+
+  <!-- ── Actions ──────────────────────────────────────────────────────────── -->
+  <div class="picker-actions">
+    <button mat-button class="btn-cancel" (click)="cancel()">
+      Annuler
+    </button>
+    <button mat-raised-button class="btn-confirm"
+            [disabled]="selectedLat === null"
+            (click)="confirm()">
+      <mat-icon>check</mat-icon>
+      Confirmer l'adresse
+    </button>
+  </div>
+
+</div>

@@ -1,0 +1,410 @@
+<div class="reservations-page">
+
+  <!-- ══════════════════════════════════════════════
+       HERO BANNER
+  ══════════════════════════════════════════════ -->
+  <div class="res-hero">
+    <div class="res-hero__inner">
+      <div class="res-hero__left">
+        <div class="res-hero__badge">
+          @if (isVendor) {
+            <mat-icon>store</mat-icon> Vendor Dashboard
+          } @else {
+            <mat-icon>shopping_bag</mat-icon> My Reservations
+          }
+        </div>
+        <h1 class="res-hero__title">
+          @if (isVendor) { Customer <span>Reservations</span> }
+          @else          { My <span>Reservations</span> }
+        </h1>
+        <p class="res-hero__subtitle">
+          @if (isVendor) { Manage reservations placed by clients on your offers. }
+          @else          { Track and manage your food reservations. }
+        </p>
+      </div>
+
+      <div class="res-hero__stats">
+        <div class="res-hero__stat">
+          <span class="res-hero__stat-number">{{ totalCount }}</span>
+          <span class="res-hero__stat-label">Total</span>
+        </div>
+        <div class="res-hero__stat">
+          <span class="res-hero__stat-number stat--pending">{{ pendingCount }}</span>
+          <span class="res-hero__stat-label">Pending</span>
+        </div>
+        <div class="res-hero__stat">
+          <span class="res-hero__stat-number stat--confirmed">{{ confirmedCount }}</span>
+          <span class="res-hero__stat-label">Confirmed</span>
+        </div>
+        <div class="res-hero__stat">
+          <span class="res-hero__stat-number">€{{ totalAmount.toFixed(2) }}</span>
+          <span class="res-hero__stat-label">
+            @if (isVendor) { Revenue } @else { Spent }
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       CONTENT
+  ══════════════════════════════════════════════ -->
+  <div class="page-container">
+
+    <!-- ── Toolbar ──────────────────────────────── -->
+    <div class="toolbar">
+      <div class="toolbar__left">
+        <h2 class="toolbar__title">
+          <mat-icon>list_alt</mat-icon>
+          @if (isVendor) { Client Reservations } @else { My Reservations }
+          <span class="toolbar__count">{{ totalElements }}</span>
+        </h2>
+      </div>
+      <button mat-stroked-button class="btn-refresh" (click)="loadReservations()">
+        <mat-icon>refresh</mat-icon>
+        Refresh
+      </button>
+    </div>
+
+    <!-- ── Search + Filter bar ──────────────────── -->
+    <div class="search-bar">
+      <mat-form-field appearance="outline" class="search-field">
+        <mat-label>
+          @if (isVendor) { Search by offer or client name… }
+          @else          { Search by offer title… }
+        </mat-label>
+        <input matInput [formControl]="searchCtrl" />
+        <mat-icon matSuffix>search</mat-icon>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="filter-field">
+        <mat-label>Status</mat-label>
+        <mat-select [formControl]="statusCtrl">
+          @for (opt of statusOptions; track opt.value) {
+            <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
+          }
+        </mat-select>
+        <mat-icon matSuffix>filter_list</mat-icon>
+      </mat-form-field>
+
+      @if (searchCtrl.value || statusCtrl.value !== 'ALL') {
+        <button mat-stroked-button class="btn-reset"
+                (click)="searchCtrl.reset(''); statusCtrl.reset('ALL')">
+          <mat-icon>close</mat-icon>
+          Reset
+        </button>
+      }
+    </div>
+
+    <!-- ── Loading ──────────────────────────────── -->
+    @if (isLoading) {
+      <div class="state-box">
+        <mat-spinner diameter="48"></mat-spinner>
+        <p>Loading reservations…</p>
+      </div>
+    }
+
+    <!-- ── Error ────────────────────────────────── -->
+    @else if (hasError) {
+      <div class="state-box state-box--error">
+        <mat-icon>error_outline</mat-icon>
+        <p>Failed to load reservations.</p>
+        <button mat-raised-button class="btn-retry" (click)="loadReservations()">
+          <mat-icon>refresh</mat-icon> Retry
+        </button>
+      </div>
+    }
+
+    <!-- ── Empty ────────────────────────────────── -->
+    @else if (reservations.length === 0) {
+      <div class="state-box">
+        <mat-icon>event_busy</mat-icon>
+        @if (searchCtrl.value || statusCtrl.value !== 'ALL') {
+          <p>No reservations match your search or filter.</p>
+          <button mat-stroked-button class="btn-clear"
+                  (click)="searchCtrl.reset(''); statusCtrl.reset('ALL')">
+            <mat-icon>close</mat-icon> Clear filters
+          </button>
+        } @else if (isClient) {
+          <p>You have no reservations yet.</p>
+          <a routerLink="/offers" class="btn-browse">
+            <mat-icon>local_grocery_store</mat-icon> Browse Offers
+          </a>
+        } @else {
+          <p>No reservations on your offers yet.</p>
+        }
+      </div>
+    }
+
+    <!-- ── Table ────────────────────────────────── -->
+    @else {
+      <div class="table-card">
+        <div class="table-wrap">
+          <table mat-table [dataSource]="reservations" class="res-table">
+
+            <!-- Offer Title -->
+            <ng-container matColumnDef="offerTitle">
+              <th mat-header-cell *matHeaderCellDef>Offer</th>
+              <td mat-cell *matCellDef="let r">
+                <div class="cell-offer">
+                  <mat-icon class="cell-offer__icon">storefront</mat-icon>
+                  <span class="cell-offer__title">{{ r.offerTitle }}</span>
+                </div>
+              </td>
+            </ng-container>
+
+            <!-- Client Name — VENDOR only -->
+            <ng-container matColumnDef="clientName">
+              <th mat-header-cell *matHeaderCellDef>Client</th>
+              <td mat-cell *matCellDef="let r">
+                <div class="cell-client">
+                  <mat-icon>person</mat-icon>
+                  <span>{{ r.userName }}</span>
+                </div>
+              </td>
+            </ng-container>
+
+            <!-- Quantity -->
+            <ng-container matColumnDef="quantity">
+              <th mat-header-cell *matHeaderCellDef>Qty</th>
+              <td mat-cell *matCellDef="let r">
+                <span class="cell-qty">{{ r.quantity }}</span>
+              </td>
+            </ng-container>
+
+            <!-- Total Price -->
+            <ng-container matColumnDef="totalPrice">
+              <th mat-header-cell *matHeaderCellDef>Total</th>
+              <td mat-cell *matCellDef="let r">
+                <span class="cell-price">€{{ r.totalPrice.toFixed(2) }}</span>
+              </td>
+            </ng-container>
+
+            <!-- Pickup Time -->
+            <ng-container matColumnDef="pickupTime">
+              <th mat-header-cell *matHeaderCellDef>Pickup</th>
+              <td mat-cell *matCellDef="let r">
+                <div class="cell-date">
+                  <mat-icon>schedule</mat-icon>
+                  <span>{{ formatDate(r.pickupTime) }}</span>
+                </div>
+              </td>
+            </ng-container>
+
+            <!-- Reservation Date -->
+            <ng-container matColumnDef="reservationDate">
+              <th mat-header-cell *matHeaderCellDef>Reserved On</th>
+              <td mat-cell *matCellDef="let r">
+                <span class="cell-text">{{ formatDateShort(r.reservationDate) }}</span>
+              </td>
+            </ng-container>
+
+            <!-- Status -->
+            <ng-container matColumnDef="status">
+              <th mat-header-cell *matHeaderCellDef>Status</th>
+              <td mat-cell *matCellDef="let r">
+                <span class="status-chip" [class]="'status-chip--' + r.status.toLowerCase()">
+                  <mat-icon>{{ getStatusIcon(r.status) }}</mat-icon>
+                  {{ getStatusLabel(r.status) }}
+                </span>
+              </td>
+            </ng-container>
+
+            <!-- ✅ Payment — nouvelle colonne -->
+            <ng-container matColumnDef="payment">
+              <th mat-header-cell *matHeaderCellDef>Payment</th>
+              <td mat-cell *matCellDef="let r">
+                @if (r.paymentStatus) {
+                  <div class="cell-payment">
+                    <!-- Badge statut paiement -->
+                    <span class="payment-chip"
+                          [class]="'payment-chip--' + r.paymentStatus.toLowerCase()">
+                      <mat-icon>{{ getPaymentStatusIcon(r) }}</mat-icon>
+                      {{ getPaymentStatusLabel(r) }}
+                    </span>
+                    <!-- Méthode CARD ou CASH -->
+                    @if (r.paymentMethod) {
+                      <span class="payment-method"
+                            [class]="'payment-method--' + r.paymentMethod.toLowerCase()"
+                            [matTooltip]="r.paymentMethod === 'CARD' ? 'Card payment' : 'Cash payment'">
+                        <mat-icon>{{ getPaymentMethodIcon(r) }}</mat-icon>
+                      </span>
+                    }
+                  </div>
+                } @else {
+                  <span class="no-action">—</span>
+                }
+              </td>
+            </ng-container>
+
+            <!-- Actions -->
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef>Actions</th>
+              <td mat-cell *matCellDef="let r">
+                <div class="cell-actions">
+
+                  <!-- CLIENT actions -->
+                  @if (isClient) {
+
+                    <!-- Bouton PAY — seulement si pas encore payé 
+                    -->
+                    @if (canPay(r)) {
+                      <button mat-icon-button
+                              class="action-icon action-icon--pay"
+                              [disabled]="isActionLoading(r.id)"
+                              (click)="goToPayment(r)"
+                              matTooltip="Pay now">
+                        <mat-icon>payment</mat-icon>
+                      </button>
+                    }
+
+                    @if (canTrackDelivery(r)) {
+                      <button mat-icon-button
+                              class="action-icon action-icon--track"
+                              [disabled]="isActionLoading(r.id)"
+                              (click)="goToDelivery(r)"
+                              matTooltip="Track delivery">
+                        <mat-icon>local_shipping</mat-icon>
+                      </button>
+                    }
+
+                    @if (r.status === 'PENDING') {
+                      <button mat-icon-button
+                              class="action-icon action-icon--edit"
+                              [disabled]="isActionLoading(r.id)"
+                              (click)="openEditDialog(r)"
+                              matTooltip="Edit reservation">
+                        <mat-icon>edit</mat-icon>
+                      </button>
+                      <button mat-icon-button
+                              class="action-icon action-icon--delete"
+                              [disabled]="isActionLoading(r.id)"
+                              (click)="confirmDelete(r)"
+                              matTooltip="Delete reservation">
+                        @if (isActionLoading(r.id)) {
+                          <mat-spinner diameter="18"></mat-spinner>
+                        } @else {
+                          <mat-icon>delete</mat-icon>
+                        }
+                      </button>
+                    }
+
+                    @if (r.status === 'CONFIRMED') {
+                      <button mat-icon-button
+                              class="action-icon action-icon--delete"
+                              [disabled]="isActionLoading(r.id)"
+                              (click)="confirmDelete(r)"
+                              matTooltip="Delete reservation">
+                        @if (isActionLoading(r.id)) {
+                          <mat-spinner diameter="18"></mat-spinner>
+                        } @else {
+                          <mat-icon>delete</mat-icon>
+                        }
+                      </button>
+                    }
+
+                    <!-- Review button — only for COLLECTED orders -->
+                    @if (r.status === 'COLLECTED') {
+                      <button mat-icon-button
+                              class="action-icon action-icon--review"
+                              [disabled]="reviewedIds.has(r.id)"
+                              (click)="openReviewDialog(r)"
+                              [matTooltip]="reviewedIds.has(r.id) ? 'Already reviewed' : 'Leave a review'">
+                        <mat-icon>{{ reviewedIds.has(r.id) ? 'star' : 'star_border' }}</mat-icon>
+                      </button>
+                    }
+
+                    @if (r.status !== 'PENDING' && r.status !== 'CONFIRMED' && r.status !== 'COLLECTED') {
+                      <span class="no-action">—</span>
+                    }
+                  }
+
+                  <!-- VENDOR actions -->
+                  @if (isVendor) {
+                    @if (r.status === 'PENDING') {
+                      <button mat-icon-button
+                              class="action-icon action-icon--confirm"
+                              [disabled]="isActionLoading(r.id)"
+                              (click)="confirm(r)"
+                              matTooltip="Confirm reservation">
+                        @if (isActionLoading(r.id)) {
+                          <mat-spinner diameter="18"></mat-spinner>
+                        } @else {
+                          <mat-icon>check_circle</mat-icon>
+                        }
+                      </button>
+                      <button mat-icon-button
+                              class="action-icon action-icon--cancel-icon"
+                              [disabled]="isActionLoading(r.id)"
+                              (click)="cancel(r)"
+                              matTooltip="Cancel reservation">
+                        <mat-icon>cancel</mat-icon>
+                      </button>
+                    }
+                    @if (r.status === 'CONFIRMED') {
+                      @if (canTrackDelivery(r)) {
+                        <button mat-icon-button
+                                class="action-icon action-icon--track"
+                                [disabled]="isActionLoading(r.id)"
+                                (click)="goToDelivery(r)"
+                                matTooltip="Track delivery">
+                          <mat-icon>local_shipping</mat-icon>
+                        </button>
+                      }
+                      @if (canRetryDeliveryAssignment(r)) {
+                        <button mat-icon-button
+                                class="action-icon action-icon--assign"
+                                [disabled]="isActionLoading(r.id)"
+                                (click)="retryDeliveryAssignment(r)"
+                                matTooltip="Assign delivery">
+                          @if (isActionLoading(r.id)) {
+                            <mat-spinner diameter="18"></mat-spinner>
+                          } @else {
+                            <mat-icon>assignment_ind</mat-icon>
+                          }
+                        </button>
+                      }
+                      <button mat-icon-button
+                              class="action-icon action-icon--collect"
+                              [disabled]="isActionLoading(r.id)"
+                              (click)="collect(r)"
+                              matTooltip="Mark as collected">
+                        @if (isActionLoading(r.id)) {
+                          <mat-spinner diameter="18"></mat-spinner>
+                        } @else {
+                          <mat-icon>shopping_bag</mat-icon>
+                        }
+                      </button>
+                    }
+                    @if (r.status !== 'PENDING' && r.status !== 'CONFIRMED') {
+                      <span class="no-action">—</span>
+                    }
+                  }
+
+                </div>
+              </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="res-row"></tr>
+
+          </table>
+        </div>
+
+        <div class="paginator-wrap">
+          <mat-paginator
+            #paginator
+            [length]="totalElements"
+            [pageSize]="pageSize"
+            [pageSizeOptions]="[9, 18, 27]"
+            [pageIndex]="currentPage"
+            showFirstLastButtons
+            (page)="onPageChange($event)">
+          </mat-paginator>
+        </div>
+
+      </div>
+    }
+
+  </div>
+</div>

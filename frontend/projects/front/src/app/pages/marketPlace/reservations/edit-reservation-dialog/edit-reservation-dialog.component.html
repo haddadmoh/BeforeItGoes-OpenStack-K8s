@@ -1,0 +1,140 @@
+<div class="edit-dialog">
+
+  <!-- ══ HEADER ════════════════════════════════════ -->
+  <div class="dialog-header">
+    <div class="dialog-header__icon">
+      <mat-icon>edit_note</mat-icon>
+    </div>
+    <div class="dialog-header__text">
+      <h2 class="dialog-header__title">Edit Reservation</h2>
+      <p class="dialog-header__subtitle">Update quantity or pickup time</p>
+    </div>
+    <button mat-icon-button class="dialog-header__close" (click)="onCancel()">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <!-- ══ BODY ══════════════════════════════════════ -->
+  <div class="dialog-body" mat-dialog-content>
+
+    <!-- Offer summary -->
+    <div class="offer-summary">
+      <mat-icon class="offer-summary__icon">storefront</mat-icon>
+      <div>
+        <p class="offer-summary__title">{{ reservation.offerTitle }}</p>
+        <p class="offer-summary__price">
+          €{{ reservation.offerDiscountedPrice.toFixed(2) }} / item
+        </p>
+      </div>
+    </div>
+
+    <form [formGroup]="editForm" autocomplete="off">
+
+      <!-- ── Quantity ── -->
+      <div class="form-section">
+        <div class="form-section__label">
+          <mat-icon>production_quantity_limits</mat-icon>
+          Quantity
+        </div>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Quantity</mat-label>
+          <input matInput type="number" formControlName="quantity" min="1" />
+          <mat-icon matSuffix>tag</mat-icon>
+          <mat-error>
+            @if (quantityCtrl.hasError('required')) { Required }
+            @else if (quantityCtrl.hasError('min')) { Minimum 1 }
+          </mat-error>
+        </mat-form-field>
+
+        <!-- Total dynamique -->
+        @if (quantityCtrl.value > 0) {
+          <div class="total-preview">
+            <mat-icon>payments</mat-icon>
+            <span>New total: </span>
+            <strong>€{{ (quantityCtrl.value * reservation.offerDiscountedPrice).toFixed(2) }}</strong>
+          </div>
+        }
+      </div>
+
+      <!-- ── Pickup Date & Time ── -->
+      <div class="form-section">
+        <div class="form-section__label">
+          <mat-icon>event_available</mat-icon>
+          Pickup Date & Time
+        </div>
+
+        <!-- ✅ Info créneau disponible -->
+        <div class="pickup-window-info">
+          <mat-icon>info_outline</mat-icon>
+          <span>
+            Available window:
+            <strong>{{ formatSlot(reservation.offerPickupStartTime) }}</strong>
+            →
+            <strong>{{ formatSlot(reservation.offerPickupEndTime) }}</strong>
+          </span>
+        </div>
+
+        <div class="date-time-row">
+          <!-- Date — limité au créneau de l'offre -->
+          <mat-form-field appearance="outline">
+            <mat-label>Pickup Date</mat-label>
+            <input matInput [matDatepicker]="picker"
+                   [min]="minDate"
+                   [max]="maxDate"
+                   formControlName="pickupDate" readonly />
+            <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+            <mat-datepicker #picker></mat-datepicker>
+            <mat-error>
+              @if (editForm.get('pickupDate')?.hasError('required')) { Required }
+            </mat-error>
+          </mat-form-field>
+
+          <!-- Time -->
+          <mat-form-field appearance="outline">
+            <mat-label>Pickup Time</mat-label>
+            <mat-select formControlName="pickupTime">
+              @for (slot of timeSlots; track slot) {
+                <mat-option [value]="slot">{{ slot }}</mat-option>
+              }
+            </mat-select>
+            <mat-icon matSuffix>schedule</mat-icon>
+            <mat-error>
+              @if (editForm.get('pickupTime')?.hasError('required')) { Required }
+            </mat-error>
+          </mat-form-field>
+        </div>
+
+        <!-- ✅ Erreur si heure hors créneau -->
+        @if (editForm.hasError('outOfRange') && editForm.touched) {
+          <div class="pickup-error">
+            <mat-icon>error_outline</mat-icon>
+            <span>
+              Pickup must be between
+              <strong>{{ formatSlot(reservation.offerPickupStartTime) }}</strong>
+              and
+              <strong>{{ formatSlot(reservation.offerPickupEndTime) }}</strong>
+            </span>
+          </div>
+        }
+
+      </div>
+
+    </form>
+  </div>
+
+  <!-- ══ FOOTER ════════════════════════════════════ -->
+  <div class="dialog-footer" mat-dialog-actions>
+    <button mat-button class="btn-cancel" (click)="onCancel()">
+      Cancel
+    </button>
+    <button mat-raised-button class="btn-save"
+            [disabled]="isLoading || editForm.invalid"
+            (click)="onSubmit()">
+      @if (isLoading) { <mat-spinner diameter="18"></mat-spinner> }
+      @else           { <mat-icon>save</mat-icon> }
+      <span>{{ isLoading ? 'Saving…' : 'Save Changes' }}</span>
+    </button>
+  </div>
+
+</div>

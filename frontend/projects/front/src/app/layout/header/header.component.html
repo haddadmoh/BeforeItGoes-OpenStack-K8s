@@ -1,0 +1,159 @@
+<header class="ltn__header-area ltn__header-5 ltn__header-transparent gradient-color-4---">
+  <!-- ══ TOP BAR ══════════════════════════════════════ -->
+  <div class="ltn__header-top-area">
+    <div class="container">
+      <div class="row">
+        <div class="col-md-7">
+          <div class="ltn__top-bar-menu">
+            <ul>
+              <li>
+                <a href="mailto:contact@beforeitgoes.com">
+                  <i class="icon-mail"></i> contact@beforeitgoes.com
+                </a>
+              </li>
+              <li>
+                <span><i class="icon-placeholder"></i> Tunisia</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div class="col-md-5">
+          <div class="top-bar-right text-end">
+            <div class="ltn__social-media">
+              <ul>
+                <li>
+                  <a href="#" title="Facebook"><i class="fab fa-facebook-f"></i></a>
+                </li>
+                <li>
+                  <a href="#" title="Twitter"><i class="fab fa-twitter"></i></a>
+                </li>
+                <li>
+                  <a href="#" title="Instagram"><i class="fab fa-instagram"></i></a>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ MIDDLE HEADER ════════════════════════════════ -->
+  <div class="ltn__header-middle-area ltn__header-sticky ltn__sticky-bg-white">
+    <div class="container">
+      <div class="row align-items-center">
+        <!-- Logo -->
+        <div class="col">
+          <div class="site-logo">
+            <a routerLink="/home" (click)="closeMobileMenu()">
+              <img src="img/logo.png" alt="BeforeItGoes" />
+            </a>
+          </div>
+        </div>
+
+        <!-- Nav desktop -->
+        <div class="col header-menu-column d-none d-xl-block">
+          <nav>
+            <div class="ltn__main-menu">
+              <ul>
+                <li>
+                  <a
+                    routerLink="/home"
+                    routerLinkActive="active-link"
+                    [routerLinkActiveOptions]="{ exact: true }"
+                    >Home</a
+                  >
+                </li>
+                <li><a routerLink="/about" routerLinkActive="active-link">About</a></li>
+                @if (isLoggedIn) {
+                  <li><a routerLink="/offers" routerLinkActive="active-link">Offers</a></li>
+                  <li>
+                    <a routerLink="/reservations" routerLinkActive="active-link">Reservations</a>
+                  </li>
+                  @if (authService.isVendor()) {
+                    <li>
+                      <a routerLink="/vendor/dashboard" routerLinkActive="active-link">Dashboard</a>
+                    </li>
+                  }
+                }
+                <li><a routerLink="/shop" routerLinkActive="active-link">Shop</a></li>
+                <li><a routerLink="/contact" routerLinkActive="active-link">Contact</a></li>
+                <li class="special-link">
+                  <a routerLink="/contact" routerLinkActive="active-link">GET A QUOTE</a>
+                </li>
+              </ul>
+            </div>
+          </nav>
+        </div>
+
+        <!-- ✅ Actions -->
+        <div class="col-auto header-actions">
+          @if (isLoggedIn) {
+            <app-notification-bell></app-notification-bell>
+            <div class="session-profile d-none d-xl-flex">
+              <div class="session-profile__avatar">
+                {{ currentUser?.fullName?.charAt(0) || 'U' }}
+              </div>
+              <div class="session-profile__meta">
+                <span class="session-profile__name">{{ currentUser?.fullName || 'User' }}</span>
+                <span class="session-profile__role">{{ currentUser?.role }}</span>
+              </div>
+              <button class="session-profile__logout" type="button" (click)="logout()">
+                Logout
+              </button>
+            </div>
+          } @else {
+            <a class="login-link d-none d-xl-inline-flex" routerLink="/login">Login</a>
+          }
+
+          <!-- Mobile menu toggle -->
+          <button class="front-mobile-toggle d-xl-none" type="button" (click)="toggleMobileMenu()">
+            <i class="fas fa-bars"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ MOBILE NAV ════════════════════════════════════ -->
+  <div class="front-mobile-nav d-xl-none" [class.front-mobile-nav--open]="mobileMenuOpen()">
+    <nav>
+      <a
+        routerLink="/home"
+        routerLinkActive="active-link"
+        [routerLinkActiveOptions]="{ exact: true }"
+        (click)="closeMobileMenu()"
+        >Home</a
+      >
+      <a routerLink="/about" routerLinkActive="active-link" (click)="closeMobileMenu()">About</a>
+      @if (isLoggedIn) {
+        <a routerLink="/offers" routerLinkActive="active-link" (click)="closeMobileMenu()"
+          >Offers</a
+        >
+        <a routerLink="/reservations" routerLinkActive="active-link" (click)="closeMobileMenu()"
+          >Reservations</a
+        >
+        @if (authService.isVendor()) {
+          <a routerLink="/vendor/dashboard" routerLinkActive="active-link" (click)="closeMobileMenu()"
+            >Dashboard</a
+          >
+        }
+      }
+      <a routerLink="/shop" routerLinkActive="active-link" (click)="closeMobileMenu()">Shop</a>
+      <a routerLink="/contact" routerLinkActive="active-link" (click)="closeMobileMenu()"
+        >Contact</a
+      >
+
+      @if (isLoggedIn) {
+        <a routerLink="/notifications" routerLinkActive="active-link" (click)="closeMobileMenu()"
+          >Notifications</a
+        >
+        <button class="mobile-logout" type="button" (click)="logout()">
+          Logout
+        </button>
+      } @else {
+        <a routerLink="/login" routerLinkActive="active-link" (click)="closeMobileMenu()">Login</a>
+      }
+    </nav>
+  </div>
+</header>

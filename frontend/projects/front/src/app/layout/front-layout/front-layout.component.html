@@ -1,0 +1,8 @@
+<div class="body-wrapper" [style.--front-header-offset.px]="layoutService.headerHeight()">
+  <app-header></app-header>
+  <div class="front-header-spacer" aria-hidden="true"></div>
+  <main class="front-page-content">
+    <router-outlet></router-outlet>
+  </main>
+  <app-footer></app-footer>
+</div>
