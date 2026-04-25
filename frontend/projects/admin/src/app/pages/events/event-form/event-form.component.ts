@@ -6,10 +6,11 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
-  AbstractControl, FormBuilder, ReactiveFormsModule,
+  AbstractControl, FormBuilder, FormsModule, ReactiveFormsModule,
   ValidationErrors, ValidatorFn, Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 
 import flatpickr from 'flatpickr';
 import * as L from 'leaflet';
@@ -25,9 +26,11 @@ const endAfterStart: ValidatorFn = (g: AbstractControl): ValidationErrors | null
   return new Date(end) > new Date(start) ? null : { endBeforeStart: true };
 };
 
+type AiLanguage = 'EN' | 'FR' | 'AR';
+
 @Component({
   selector: 'app-event-form',
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule,FormsModule, RouterLink],
   templateUrl: './event-form.component.html',
   styleUrl: './event-form.component.scss',
 })
@@ -50,9 +53,18 @@ export class EventFormComponent implements OnInit, AfterViewChecked {
   isSaving   = false;
   errorMessage = '';
 
+  // ── AI Description Generator ──────────────────────────
+  aiExpanded = false;
+  aiLanguage: AiLanguage = 'EN';
+  aiNotes = '';
+  aiGenerating = false;
+  aiError = '';
+  aiHasGenerated = false;
+  aiLastDurationMs: number | null = null;
+  private aiStreamSub: Subscription | null = null;
+
   // Track whether we've already initialized the DOM widgets
   private widgetsInitialized = false;
-  // Loaded event waiting for DOM to be ready
   private pendingEvent: Event | null = null;
 
   private map!: L.Map;
@@ -84,18 +96,12 @@ export class EventFormComponent implements OnInit, AfterViewChecked {
     }
   }
 
-  // AfterViewChecked fires every change detection cycle.
-  // We use it to detect the moment the form becomes visible
-  // (i.e. isLoading = false and refs are in the DOM).
   ngAfterViewChecked(): void {
     if (!this.widgetsInitialized && this.startRef?.nativeElement && this.mapRef?.nativeElement) {
       this.widgetsInitialized = true;
       this.initFlatpickr();
       this.initMap();
-
-      // If data loaded before DOM was ready, patch now
       if (this.pendingEvent) {
-        // Small timeout to let Flatpickr finish internal setup
         setTimeout(() => {
           this.patchForm(this.pendingEvent!);
           this.pendingEvent = null;
@@ -159,6 +165,9 @@ export class EventFormComponent implements OnInit, AfterViewChecked {
       const { lat, lng } = this.marker.getLatLng();
       this.reverseGeocode(lat, lng);
     });
+
+    // Fix Leaflet size calculation after DOM settles
+    setTimeout(() => this.map?.invalidateSize(), 100);
   }
 
   private setMarker(lat: number, lng: number): void {
@@ -221,7 +230,6 @@ export class EventFormComponent implements OnInit, AfterViewChecked {
           if (this.widgetsInitialized) {
             setTimeout(() => this.patchForm(event), 50);
           } else {
-            // DOM not ready yet — store it, ngAfterViewChecked will patch
             this.pendingEvent = event;
           }
         },
@@ -232,7 +240,6 @@ export class EventFormComponent implements OnInit, AfterViewChecked {
       });
   }
 
-  // ── Patch all fields ──────────────────────────────────
   private patchForm(event: Event): void {
     this.form.patchValue({
       title:           event.title,
@@ -246,18 +253,92 @@ export class EventFormComponent implements OnInit, AfterViewChecked {
       latitude:        event.latitude,
       longitude:       event.longitude,
     });
-
-    // Pre-fill Flatpickr visually
     this.startPicker?.setDate(event.startDate, false);
     this.endPicker?.setDate(event.endDate, false);
-
-    // Centre map
     if (event.latitude && event.longitude) {
       this.centreMap(event.latitude, event.longitude);
     }
   }
 
-  // ── Submit ────────────────────────────────────────────
+  // ══ AI Description Generator ══════════════════════════
+  toggleAi(): void {
+    this.aiExpanded = !this.aiExpanded;
+    // Layout changed — tell Leaflet to recompute its size
+    setTimeout(() => this.map?.invalidateSize(), 250);
+  }
+
+  setAiLanguage(lang: AiLanguage): void {
+    this.aiLanguage = lang;
+  }
+
+  canGenerate(): boolean {
+    const titleValid    = !!this.form.controls.title.value
+                          && this.form.controls.title.value.trim().length >= 3;
+    const categoryValid = !!this.form.controls.category.value;
+    return titleValid && categoryValid && !this.aiGenerating;
+  }
+
+  generate(): void {
+    if (!this.canGenerate()) return;
+
+    const startTime = Date.now();
+    this.aiGenerating = true;
+    this.aiError = '';
+    this.aiLastDurationMs = null;
+
+    // Clear existing description so streaming is visually clean
+    this.form.controls.description.setValue('');
+
+    let accumulated = '';
+
+    this.aiStreamSub = this.eventApi.generateDescription({
+      title:    this.form.controls.title.value!.trim(),
+      category: this.form.controls.category.value!,
+      notes:    this.aiNotes.trim(),
+      language: this.aiLanguage,
+    }).subscribe({
+      next: (chunk) => {
+        accumulated += chunk;
+        this.form.controls.description.setValue(accumulated);
+      },
+      error: (err) => {
+        this.aiGenerating = false;
+        this.aiError = this.translateAiError(err);
+      },
+      complete: () => {
+        this.aiGenerating = false;
+        this.aiHasGenerated = true;
+        this.aiLastDurationMs = Date.now() - startTime;
+        // If stream completed but produced nothing, show a message
+        if (!accumulated.trim()) {
+          this.aiError = 'AI returned an empty response. Please try again.';
+        }
+      },
+    });
+  }
+
+  regenerate(): void {
+    this.generate();
+  }
+
+  private translateAiError(err: any): string {
+    const msg = err?.message ?? '';
+    if (msg.includes('429'))  return 'Too many requests. Please wait a minute and try again.';
+    if (msg.includes('401') || msg.includes('403')) return 'Session expired. Please sign in again.';
+    if (msg.includes('500') || msg.includes('503')) return 'AI service is temporarily unavailable.';
+    return 'Could not reach the AI assistant. Please write the description manually.';
+  }
+
+  languageLabel(lang: AiLanguage): string {
+    return { EN: 'English', FR: 'Français', AR: 'العربية' }[lang];
+  }
+
+  durationSeconds(): string {
+    if (!this.aiLastDurationMs) return '';
+    return (this.aiLastDurationMs / 1000).toFixed(1);
+  }
+
+  // ══ Submit ════════════════════════════════════════════
   submit(): void {
     this.form.markAllAsTouched();
     if (this.form.invalid) return;

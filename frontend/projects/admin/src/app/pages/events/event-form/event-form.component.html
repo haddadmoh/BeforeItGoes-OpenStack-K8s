@@ -46,14 +46,6 @@
               <div class="invalid-feedback">Title must be at least 3 characters.</div>
             </div>
 
-            <!-- Description -->
-            <div class="col-12">
-              <label class="form-label">Description</label>
-              <textarea class="form-control" rows="4"
-                        formControlName="description"
-                        placeholder="Describe the event goal, activities and who should attend…"></textarea>
-            </div>
-
             <!-- Category + Max participants -->
             <div class="col-md-6">
               <label class="form-label required">Category</label>
@@ -71,6 +63,114 @@
                      min="1" placeholder="e.g. 50"
                      [class.is-invalid]="isInvalid('maxParticipants')" />
               <div class="invalid-feedback">Must be at least 1.</div>
+            </div>
+
+            <!-- ── AI Description Assistant ── -->
+            <div class="col-12">
+              <div class="ai-block" [class.ai-block--expanded]="aiExpanded">
+
+                <button type="button" class="ai-block__header" (click)="toggleAi()">
+                  <div class="ai-block__header-left">
+                    <div class="ai-block__sparkle">
+                      <i class="bx bxs-magic-wand"></i>
+                    </div>
+                    <div class="text-start">
+                      <div class="ai-block__title">AI Description Assistant</div>
+                      <div class="ai-block__subtitle">
+                        Let AI draft your description — you can edit it after
+                      </div>
+                    </div>
+                  </div>
+                  <i class="bx ai-block__chevron"
+                     [class.bx-chevron-down]="!aiExpanded"
+                     [class.bx-chevron-up]="aiExpanded"></i>
+                </button>
+
+                <div *ngIf="aiExpanded" class="ai-block__body">
+
+                  <!-- Language selector -->
+                  <div class="mb-3">
+                    <label class="form-label mb-2">Language</label>
+                    <div class="ai-lang-group">
+                      <button type="button" class="ai-lang-btn"
+                              [class.ai-lang-btn--active]="aiLanguage === 'EN'"
+                              (click)="setAiLanguage('EN')">
+                        <span>EN</span> English
+                      </button>
+                      <button type="button" class="ai-lang-btn"
+                              [class.ai-lang-btn--active]="aiLanguage === 'FR'"
+                              (click)="setAiLanguage('FR')">
+                        <span>FR</span> Français
+                      </button>
+                      <button type="button" class="ai-lang-btn ai-lang-btn--rtl"
+                              [class.ai-lang-btn--active]="aiLanguage === 'AR'"
+                              (click)="setAiLanguage('AR')">
+                        <span>AR</span> العربية
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Optional notes -->
+                  <div class="mb-3">
+                    <label class="form-label">Any specific details? <span class="text-muted">(optional)</span></label>
+                    <textarea class="form-control" rows="2" maxlength="500"
+                              [(ngModel)]="aiNotes"
+                              [ngModelOptions]="{standalone: true}"
+                              placeholder="e.g. free entry, partnering with 3 local bakeries, bring reusable bags…"></textarea>
+                    <div class="form-text">The AI will weave these details into the description.</div>
+                  </div>
+
+                  <!-- Generate button -->
+                  <div class="d-flex gap-2 align-items-center flex-wrap">
+                    <button type="button" class="btn btn-primary"
+                            [disabled]="!canGenerate()"
+                            (click)="generate()">
+                      <span *ngIf="aiGenerating" class="spinner-border spinner-border-sm me-2"></span>
+                      <i *ngIf="!aiGenerating" class="bx bxs-magic-wand me-1"></i>
+                      {{ aiGenerating ? 'Writing…' : (aiHasGenerated ? 'Generate New' : 'Generate Description') }}
+                    </button>
+
+                    <button *ngIf="aiHasGenerated && !aiGenerating"
+                            type="button" class="btn btn-outline-primary"
+                            (click)="regenerate()">
+                      <i class="bx bx-refresh me-1"></i> Regenerate
+                    </button>
+
+                    <small *ngIf="aiHasGenerated && !aiGenerating && aiLastDurationMs"
+                           class="text-muted ms-auto">
+                      Generated in {{ languageLabel(aiLanguage) }} · {{ durationSeconds() }}s
+                    </small>
+                  </div>
+
+                  <!-- Disabled hint -->
+                  <div *ngIf="!canGenerate() && !aiGenerating" class="form-text mt-2">
+                    <i class="bx bx-info-circle"></i>
+                    Fill in <strong>Title</strong> and <strong>Category</strong> above to enable generation.
+                  </div>
+
+                  <!-- Error -->
+                  <div *ngIf="aiError" class="alert alert-warning mt-3 mb-0 py-2 px-3 d-flex align-items-center gap-2">
+                    <i class="bx bx-error-circle"></i>
+                    <small>{{ aiError }}</small>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+
+            <!-- Description -->
+            <div class="col-12">
+              <label class="form-label">Description</label>
+              <textarea class="form-control ai-target"
+                        [class.ai-target--streaming]="aiGenerating"
+                        rows="5"
+                        formControlName="description"
+                        [dir]="aiLanguage === 'AR' ? 'rtl' : 'ltr'"
+                        placeholder="Describe the event goal, activities and who should attend…"></textarea>
+              <div *ngIf="aiHasGenerated && !aiGenerating" class="form-text">
+                <i class="bx bx-pencil"></i>
+                You can edit this text manually. Click Regenerate for a new version.
+              </div>
             </div>
 
           </div>
@@ -125,7 +225,6 @@
           </div>
           <div class="card-body">
 
-            <!-- Search bar -->
             <div class="mb-3">
               <label class="form-label">Search address</label>
               <div class="input-group">
@@ -138,11 +237,9 @@
               <div class="form-text">Or click anywhere on the map to pin a location.</div>
             </div>
 
-            <!-- Map -->
             <div #mapRef class="event-map mb-3"
                  [class.border-danger]="isInvalid('location')"></div>
 
-            <!-- Selected location display -->
             <div *ngIf="form.value.location" class="alert alert-light d-flex align-items-start gap-2 mb-0 py-2">
               <i class="bx bx-map-pin text-primary mt-1 flex-shrink-0"></i>
               <small class="text-muted">{{ form.value.locationLabel || form.value.location }}</small>

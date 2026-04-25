@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Event, EventRequestDto, EventsStats, PageResponse, Participation, ParticipationStats, UpcomingEvent } from '../models/event.model';
 
+import { AuthService } from '../services/auth.service';
 @Injectable({ providedIn: 'root' })
 export class EventApiService {
   private readonly http     = inject(HttpClient);
@@ -92,5 +93,58 @@ export class EventApiService {
 
   getUpcomingEventsWithCounts(): Observable<UpcomingEvent[]> {
     return this.http.get<UpcomingEvent[]>(`${this.statsBase}/getUpcomingEventsWithCounts`);
+  }
+
+  // ── AI Description Generator (streaming) ──────────────
+  private readonly authService = inject(AuthService);
+
+  generateDescription(req: {
+    title: string;
+    category: string;
+    notes: string;
+    language: 'EN' | 'FR' | 'AR';
+  }): Observable<string> {
+    return new Observable<string>((subscriber) => {
+      const controller = new AbortController();
+      const token = this.authService.getToken();
+
+      fetch(`${environment.apiBaseUrl}/Event/generateDescription`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token ?? ''}`,
+        },
+        body: JSON.stringify(req),
+        signal: controller.signal,
+      })
+        .then(async (response) => {
+          if (!response.ok) {
+            subscriber.error(new Error(`HTTP ${response.status}`));
+            return;
+          }
+          const reader = response.body?.getReader();
+          if (!reader) {
+            subscriber.error(new Error('No response body'));
+            return;
+          }
+          const decoder = new TextDecoder();
+          try {
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              const chunk = decoder.decode(value, { stream: true });
+              if (chunk) subscriber.next(chunk);
+            }
+            subscriber.complete();
+          } catch (e) {
+            subscriber.error(e);
+          }
+        })
+        .catch((err) => {
+          if (err.name !== 'AbortError') subscriber.error(err);
+        });
+
+      return () => controller.abort();
+    });
   }
 }
