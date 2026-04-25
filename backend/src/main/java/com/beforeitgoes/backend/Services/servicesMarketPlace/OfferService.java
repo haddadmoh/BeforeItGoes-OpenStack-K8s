@@ -595,6 +595,61 @@ public class OfferService {
     // AI VALIDATION — ResNet50 + CLIP
     // ──────────────────────────────────────────────
 
+    /**
+     * Extracts a short, clean keyword phrase suitable for CLIP text encoding.
+     *
+     * CLIP's text encoder is trained on short natural-language captions like
+     * "a photo of a pizza". Feeding it markdown, HTML, or long paragraphs causes
+     * the tokenizer to either truncate silently or produce garbage embeddings,
+     * which makes the cosine similarity score meaningless and can crash the model.
+     *
+     * Strategy (in order of preference):
+     *  1. Use the offer title — it is already a short, human-readable label.
+     *  2. If the title is blank, fall back to the first meaningful word of the
+     *     description after stripping all markup.
+     *  3. Hard-cap at 100 characters so the CLIP tokenizer never overflows.
+     */
+    private String buildClipDescription(String title, String description) {
+
+        // ── Step 1: prefer the title ──────────────────────────────────────────
+        if (title != null && !title.isBlank()) {
+            return sanitizeForClip(title);
+        }
+
+        // ── Step 2: fall back to first keyword from description ───────────────
+        if (description != null && !description.isBlank()) {
+            String cleaned = sanitizeForClip(description);
+            // Extract the first word as the primary keyword
+            String[] words = cleaned.split("\\s+");
+            if (words.length > 0 && !words[0].isBlank()) {
+                return words[0].toLowerCase().replaceAll("[^a-z0-9]", "");
+            }
+        }
+
+        // ── Step 3: generic fallback — CLIP still runs, ResNet50 decides ─────
+        return "food";
+    }
+
+    /**
+     * Strips markdown, image tags, HTML entities, and excess whitespace from a
+     * string, then caps it at 100 characters.
+     */
+    private String sanitizeForClip(String input) {
+        if (input == null) return "";
+        return input
+                .replaceAll("!\\[.*?\\]\\(.*?\\)", "")   // ![alt](url) — markdown images
+                .replaceAll("<[^>]+>", "")                 // <any html tag>
+                .replaceAll("#+\\s*", "")                  // ## headers
+                .replaceAll("\\*+", "")                    // **bold** / *italic*
+                .replaceAll("_{1,2}([^_]+)_{1,2}", "$1")  // __underline__ / _italic_
+                .replaceAll("`[^`]*`", "")                 // `inline code`
+                .replaceAll("\\[([^]]+)\\]\\([^)]+\\)", "$1") // [text](url) — keep text
+                .replaceAll("\\n", " ")
+                .replaceAll("\\s+", " ")
+                .trim()
+                .substring(0, Math.min(100, input.length()));
+    }
+
     private AIValidationResult validateImageWithNewAI(MultipartFile image, String title, String description) {
         try {
             byte[] imageBytes = image.getBytes();
@@ -607,9 +662,13 @@ public class OfferService {
                 public String getFilename() { return image.getOriginalFilename(); }
             };
 
+            // Build a clean, short description for CLIP — never send raw markdown
+            String clipDescription = buildClipDescription(title, description);
+            log.info("🤖 CLIP description sent: \"{}\"", clipDescription);
+
             MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
             body.add("image", imageResource);
-            body.add("description", title + " " + description);
+            body.add("description", clipDescription);
 
             HttpEntity<MultiValueMap<String, Object>> request = new HttpEntity<>(body, headers);
             RestTemplate customRestTemplate = createRestTemplateWithTimeouts();

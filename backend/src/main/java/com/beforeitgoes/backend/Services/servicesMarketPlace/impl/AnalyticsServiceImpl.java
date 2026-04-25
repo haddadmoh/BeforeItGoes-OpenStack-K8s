@@ -8,6 +8,7 @@ import com.beforeitgoes.backend.Exceptions.exceptionsMarketPlace.UnauthorizedRol
 import com.beforeitgoes.backend.Repositories.UserRepository;
 import com.beforeitgoes.backend.Repositories.repositoriesMarketPlace.*;
 import com.beforeitgoes.backend.Services.servicesMarketPlace.AnalyticsService;
+import com.beforeitgoes.backend.Repositories.repositoriesMarketPlace.ReviewRepository;
 import com.beforeitgoes.backend.dto.dtoMarketPlace.AdminAnalyticsDTO;
 import com.beforeitgoes.backend.dto.dtoMarketPlace.VendorAnalyticsDTO;
 import lombok.RequiredArgsConstructor;
@@ -31,7 +32,7 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     private final ReservationRepository  reservationRepository;
     private final DeliveryRepository     deliveryRepository;
     private final DeliveryManRepository  deliveryManRepository;
-    private final OfferReviewRepository  reviewRepository;
+    private final ReviewRepository        reviewRepository;
 
     private static final DateTimeFormatter DAY_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 

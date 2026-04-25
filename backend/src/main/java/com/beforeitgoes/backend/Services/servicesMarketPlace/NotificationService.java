@@ -18,6 +18,8 @@ public interface NotificationService {
     /** CLIENT vient de réserver → notif au VENDOR */
     void notifyVendorNewReservation(Reservation reservation);
 
+    void notifyVendorNewReservationById(Long reservationId);
+
     /** VENDOR confirme → notif au CLIENT */
     void notifyClientReservationConfirmed(Reservation reservation);
 

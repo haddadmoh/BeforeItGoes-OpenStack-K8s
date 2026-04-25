@@ -6,6 +6,7 @@ import com.beforeitgoes.backend.Entities.entitiesMarketPlace.PaymentMethod;
 import com.beforeitgoes.backend.Repositories.repositoriesMarketPlace.PaymentRepository;
 import com.beforeitgoes.backend.Services.servicesMarketPlace.EmailService;
 import com.beforeitgoes.backend.Services.servicesMarketPlace.PaymentService;
+import com.beforeitgoes.backend.Services.servicesMarketPlace.ReservationService;
 import com.beforeitgoes.backend.dto.dtoMarketPlace.PaymentIntentResponseDTO;
 import com.beforeitgoes.backend.dto.dtoMarketPlace.PaymentResponseDTO;
 import com.beforeitgoes.backend.security.CustomUserDetails;
@@ -22,43 +23,71 @@ import org.springframework.web.multipart.MultipartFile;
 @RequiredArgsConstructor
 public class PaymentController {
 
-    private final PaymentService    paymentService;
-    private final EmailService      emailService;
-    private final PaymentRepository paymentRepository;
+    private final PaymentService     paymentService;
+    private final ReservationService reservationService;
+    private final EmailService       emailService;
+    private final PaymentRepository  paymentRepository;
 
-    // ── POST /api/payments/create-intent/{reservationId} ─
+    // ── POST /api/payments/create-intent/{reservationId} ─────────────────────
+    // Already secured: PaymentServiceImpl validates ownership via userEmail.
     @PostMapping("/create-intent/{reservationId}")
     public ResponseEntity<PaymentIntentResponseDTO> createPaymentIntent(
             @PathVariable Long reservationId,
             @AuthenticationPrincipal CustomUserDetails currentUser) {
 
         return ResponseEntity.ok(
-                paymentService.createPaymentIntent(reservationId, currentUser.getUsername())
-        );
+                paymentService.createPaymentIntent(reservationId, currentUser.getUsername()));
     }
 
-    // ── PUT /api/payments/confirm-card/{reservationId} ───
+    // ── PUT /api/payments/confirm-card/{reservationId} ────────────────────────
+    // Ownership check added: only the reservation owner can confirm their payment.
     @PutMapping("/confirm-card/{reservationId}")
     public ResponseEntity<PaymentResponseDTO> confirmCardPayment(
-            @PathVariable Long reservationId) {
+            @PathVariable Long reservationId,
+            @AuthenticationPrincipal CustomUserDetails currentUser) {
 
-        log.info("💳 Manual card payment confirmation for reservation #{}", reservationId);
+        reservationService.assertReservationOwnership(reservationId, currentUser.getUsername());
+        log.info("💳 Card payment confirmation for reservation #{} by {}",
+                reservationId, currentUser.getUsername());
         return ResponseEntity.ok(paymentService.confirmCardPaymentManually(reservationId));
     }
 
-    // ✅ POST /api/payments/send-receipt/{reservationId} ──
-    // Reçoit le PDF depuis Angular et l'envoie par email au client
+    // ── POST /api/payments/cash/{reservationId} ───────────────────────────────
+    // Ownership check added: only the reservation owner can register a cash payment.
+    @PostMapping("/cash/{reservationId}")
+    public ResponseEntity<PaymentResponseDTO> createCashPayment(
+            @PathVariable Long reservationId,
+            @AuthenticationPrincipal CustomUserDetails currentUser) {
+
+        reservationService.assertReservationOwnership(reservationId, currentUser.getUsername());
+        return ResponseEntity.ok(paymentService.createCashPayment(reservationId));
+    }
+
+    // ── GET /api/payments/reservation/{reservationId} ─────────────────────────
+    // Ownership check added: only the reservation owner can read their payment.
+    @GetMapping("/reservation/{reservationId}")
+    public ResponseEntity<PaymentResponseDTO> getPaymentByReservation(
+            @PathVariable Long reservationId,
+            @AuthenticationPrincipal CustomUserDetails currentUser) {
+
+        reservationService.assertReservationOwnership(reservationId, currentUser.getUsername());
+        return ResponseEntity.ok(paymentService.getPaymentByReservationId(reservationId));
+    }
+
+    // ── POST /api/payments/send-receipt/{reservationId} ──────────────────────
+    // Ownership check added: only the reservation owner can request their receipt.
     @PostMapping("/send-receipt/{reservationId}")
     public ResponseEntity<String> sendReceiptEmail(
             @PathVariable Long reservationId,
-            @RequestParam("pdf") MultipartFile pdfFile) {
+            @RequestParam("pdf") MultipartFile pdfFile,
+            @AuthenticationPrincipal CustomUserDetails currentUser) {
+
+        reservationService.assertReservationOwnership(reservationId, currentUser.getUsername());
 
         try {
-            // Récupérer le paiement
             Payment payment = paymentRepository.findByReservationId(reservationId)
                     .orElseThrow(() -> new RuntimeException("Payment not found"));
 
-            // ✅ Vérifier que c'est bien un paiement CARD PAID
             if (payment.getPaymentMethod() != PaymentMethod.CARD
                     || payment.getPaymentStatus() != PaymentStatus.PAID) {
                 return ResponseEntity.badRequest()
@@ -71,10 +100,10 @@ public class PaymentController {
             double amount      = payment.getReservation().getTotalPrice();
             byte[] pdfBytes    = pdfFile.getBytes();
 
-            // ✅ Envoi asynchrone — ne bloque pas la réponse
             emailService.sendPaymentReceiptEmail(clientEmail, clientName, offerTitle, amount, pdfBytes);
 
-            log.info("📧 Receipt email triggered for reservation #{} → {}", reservationId, clientEmail);
+            log.info("📧 Receipt email triggered for reservation #{} → {}",
+                    reservationId, clientEmail);
             return ResponseEntity.ok("Receipt email sent to " + clientEmail);
 
         } catch (Exception e) {
@@ -85,23 +114,8 @@ public class PaymentController {
         }
     }
 
-    // ── POST /api/payments/cash/{reservationId} ───────────
-    @PostMapping("/cash/{reservationId}")
-    public ResponseEntity<PaymentResponseDTO> createCashPayment(
-            @PathVariable Long reservationId) {
-
-        return ResponseEntity.ok(paymentService.createCashPayment(reservationId));
-    }
-
-    // ── GET /api/payments/reservation/{reservationId} ────
-    @GetMapping("/reservation/{reservationId}")
-    public ResponseEntity<PaymentResponseDTO> getPaymentByReservation(
-            @PathVariable Long reservationId) {
-
-        return ResponseEntity.ok(paymentService.getPaymentByReservationId(reservationId));
-    }
-
-    // ── POST /api/payments/webhook ────────────────────────
+    // ── POST /api/payments/webhook ────────────────────────────────────────────
+    // Webhook is called by Stripe, not by users — no ownership check needed.
     @PostMapping("/webhook")
     public ResponseEntity<String> handleWebhook(
             @RequestBody String payload,

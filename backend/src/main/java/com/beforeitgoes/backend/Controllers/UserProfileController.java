@@ -3,10 +3,13 @@ package com.beforeitgoes.backend.Controllers;
 import com.beforeitgoes.backend.dto.common.ApiMessageResponse;
 import com.beforeitgoes.backend.dto.users.ChangePasswordRequestDto;
 import com.beforeitgoes.backend.dto.users.UserProfileResponseDto;
+import com.beforeitgoes.backend.dto.users.UserProfileUpdateFormDataDto;
 import com.beforeitgoes.backend.dto.users.UserProfileUpdateRequestDto;
 import com.beforeitgoes.backend.security.CustomUserDetails;
+import com.beforeitgoes.backend.Services.LocalFileStorageService;
 import com.beforeitgoes.backend.Services.UserProfileService;
 import jakarta.validation.Valid;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -16,9 +19,11 @@ import org.springframework.web.bind.annotation.*;
 public class UserProfileController {
 
     private final UserProfileService userProfileService;
+    private final LocalFileStorageService localFileStorageService;
 
-    public UserProfileController(UserProfileService userProfileService) {
+    public UserProfileController(UserProfileService userProfileService, LocalFileStorageService localFileStorageService) {
         this.userProfileService = userProfileService;
+        this.localFileStorageService = localFileStorageService;
     }
 
     @GetMapping
@@ -28,12 +33,24 @@ public class UserProfileController {
         return ResponseEntity.ok(userProfileService.getCurrentUserProfile(currentUser.getUsername()));
     }
 
-    @PutMapping
+    @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<UserProfileResponseDto> updateCurrentUser(
             @AuthenticationPrincipal CustomUserDetails currentUser,
             @Valid @RequestBody UserProfileUpdateRequestDto requestDto
     ) {
         return ResponseEntity.ok(userProfileService.updateCurrentUserProfile(currentUser.getUsername(), requestDto));
+    }
+
+    @PutMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<UserProfileResponseDto> updateCurrentUserWithFile(
+            @AuthenticationPrincipal CustomUserDetails currentUser,
+            @Valid @ModelAttribute UserProfileUpdateFormDataDto dto
+    ) {
+        String resolvedPhotoUrl = localFileStorageService.hasFile(dto.getPhoto())
+                ? localFileStorageService.storeVendorPhoto(dto.getPhoto())
+                : dto.getPhotoUrl();
+        return ResponseEntity.ok(userProfileService.updateCurrentUserProfile(
+                currentUser.getUsername(), dto.toRequestDto(resolvedPhotoUrl)));
     }
 
     @PutMapping("/change-password")

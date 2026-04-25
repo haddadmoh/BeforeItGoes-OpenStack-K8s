@@ -1,5 +1,6 @@
 package com.beforeitgoes.backend.Services.servicesMarketPlace.impl;
 
+import com.beforeitgoes.backend.Repositories.repositoriesMarketPlace.ReservationRepository;
 import com.beforeitgoes.backend.Entities.User;
 import com.beforeitgoes.backend.Entities.entitiesMarketPlace.Delivery;
 import com.beforeitgoes.backend.Entities.entitiesMarketPlace.Notification;
@@ -27,6 +28,7 @@ import java.util.stream.Collectors;
 @Transactional
 public class NotificationServiceImpl implements NotificationService {
 
+    private final ReservationRepository reservationRepository;
     private final NotificationRepository notificationRepository;
     private final UserRepository         userRepository;
     private final SimpMessagingTemplate  messagingTemplate;
@@ -180,6 +182,15 @@ public class NotificationServiceImpl implements NotificationService {
         User user = findUserOrThrow(userEmail);
         notificationRepository.markAllAsReadByUserId(user.getId());
         log.info("All notifications marked as read for user #{}", user.getId());
+    }
+
+    @Override
+    public void notifyVendorNewReservationById(Long reservationId) {
+
+        Reservation reservation = reservationRepository.findById(reservationId)
+                .orElseThrow(() -> new RuntimeException("Reservation not found"));
+
+        notifyVendorNewReservation(reservation);
     }
 
     // ── HELPERS ──────────────────────────────────────────

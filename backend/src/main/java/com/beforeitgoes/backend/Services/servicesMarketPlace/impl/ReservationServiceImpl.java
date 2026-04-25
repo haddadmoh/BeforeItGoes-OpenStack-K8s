@@ -34,6 +34,9 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
+import com.beforeitgoes.backend.events.ReservationCreatedEvent;
+
 
 @Slf4j
 @Service
@@ -51,6 +54,7 @@ public class ReservationServiceImpl implements ReservationService {
     private final SmsService              smsService;
     private final NotificationService     notificationService;
     private final SimpMessagingTemplate   messagingTemplate;
+    private final ApplicationEventPublisher eventPublisher;
 
     private static final DateTimeFormatter SMS_DATE_FMT =
             DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
@@ -133,7 +137,10 @@ public class ReservationServiceImpl implements ReservationService {
         sendReservationSmsToVendor(saved);
 
         // ✅ Notification WebSocket temps réel au VENDOR
-        notificationService.notifyVendorNewReservation(saved);
+        // 🔥 FIX : notification hors transaction
+        eventPublisher.publishEvent(
+                new ReservationCreatedEvent(saved.getId())
+        );
 
         autoAssignDeliveryIfConfirmed(saved);
 
@@ -242,13 +249,25 @@ public class ReservationServiceImpl implements ReservationService {
     }
 
     // ──────────────────────────────────────────────
-    // READ BY ID
+    // READ BY ID — internal (no ownership check)
     // ──────────────────────────────────────────────
 
     @Override
     @Transactional(readOnly = true)
     public ReservationResponseDTO getReservationById(Long id) {
         return mapToResponseDTO(findReservationOrThrow(id));
+    }
+
+    // ──────────────────────────────────────────────
+    // READ BY ID — client-facing (ownership enforced)
+    // ──────────────────────────────────────────────
+
+    @Override
+    @Transactional(readOnly = true)
+    public ReservationResponseDTO getReservationById(Long id, String userEmail) {
+        Reservation reservation = findReservationOrThrow(id);
+        assertOwnership(reservation, userEmail);
+        return mapToResponseDTO(reservation);
     }
 
     // ──────────────────────────────────────────────
@@ -454,8 +473,16 @@ public class ReservationServiceImpl implements ReservationService {
         log.info("Reservation {} confirmed by vendor {}", reservationId, vendorEmail);
 
         sendConfirmationWhatsAppToClient(saved);
-        notificationService.notifyClientReservationConfirmed(saved);
-        broadcastStatusChange(saved, "Your reservation has been confirmed!");
+        try {
+            notificationService.notifyClientReservationConfirmed(saved);
+        } catch (Exception e) {
+            log.warn("Client confirmation notification skipped for reservation #{}: {}", saved.getId(), e.getMessage());
+        }
+        try {
+            broadcastStatusChange(saved, "Your reservation has been confirmed!");
+        } catch (Exception e) {
+            log.warn("WS broadcast skipped for reservation #{}: {}", saved.getId(), e.getMessage());
+        }
         autoAssignDeliveryIfConfirmed(saved);
 
         return mapToResponseDTO(saved);
@@ -499,9 +526,17 @@ public class ReservationServiceImpl implements ReservationService {
         log.info("Reservation {} cancelled by {}", reservationId, userEmail);
 
         if (user.getRole() == Role.VENDOR) {
-            notificationService.notifyClientReservationCancelled(saved);
+            try {
+                notificationService.notifyClientReservationCancelled(saved);
+            } catch (Exception e) {
+                log.warn("Cancellation notification skipped for reservation #{}: {}", saved.getId(), e.getMessage());
+            }
         }
-        broadcastStatusChange(saved, "Your reservation has been cancelled.");
+        try {
+            broadcastStatusChange(saved, "Your reservation has been cancelled.");
+        } catch (Exception e) {
+            log.warn("WS broadcast skipped for reservation #{}: {}", saved.getId(), e.getMessage());
+        }
 
         return mapToResponseDTO(saved);
     }
@@ -549,8 +584,16 @@ public class ReservationServiceImpl implements ReservationService {
 
         log.info("Reservation {} marked as COLLECTED by vendor {}", reservationId, vendorEmail);
 
-        notificationService.notifyClientReservationCollected(saved);
-        broadcastStatusChange(saved, "Your reservation has been collected!");
+        try {
+            notificationService.notifyClientReservationCollected(saved);
+        } catch (Exception e) {
+            log.warn("Collected notification skipped for reservation #{}: {}", saved.getId(), e.getMessage());
+        }
+        try {
+            broadcastStatusChange(saved, "Your reservation has been collected!");
+        } catch (Exception e) {
+            log.warn("WS broadcast skipped for reservation #{}: {}", saved.getId(), e.getMessage());
+        }
 
         return mapToResponseDTO(saved);
     }
@@ -602,6 +645,30 @@ public class ReservationServiceImpl implements ReservationService {
         return userRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "User not found with email: " + email));
+    }
+
+    /**
+     * Verifies that the authenticated user owns the reservation.
+     * Throws UnauthorizedRoleException (→ HTTP 403) if not.
+     * Used by all client-facing endpoints that accept a reservationId.
+     */
+    private void assertOwnership(Reservation reservation, String userEmail) {
+        if (!reservation.getUser().getEmail().equalsIgnoreCase(userEmail)) {
+            log.warn("⛔ Ownership violation: user {} attempted to access reservation #{}",
+                    userEmail, reservation.getId());
+            throw new UnauthorizedRoleException(
+                    "Access denied: reservation #" + reservation.getId() +
+                    " does not belong to you.");
+        }
+    }
+
+    // ── Public ownership guard (used by PaymentController) ──
+
+    @Override
+    @Transactional(readOnly = true)
+    public void assertReservationOwnership(Long reservationId, String userEmail) {
+        Reservation reservation = findReservationOrThrow(reservationId);
+        assertOwnership(reservation, userEmail);
     }
 
     private void restoreStock(Reservation reservation) {

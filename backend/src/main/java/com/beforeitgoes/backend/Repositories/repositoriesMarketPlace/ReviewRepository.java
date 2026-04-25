@@ -34,4 +34,10 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
 
     // Nombre total (toutes)
     long countByOfferId(Long offerId);
+
+    @Query("SELECT AVG(r.rating) FROM Review r WHERE r.offer.vendor.id = :vendorId AND r.status = 'VISIBLE'")
+    Double findAverageRatingByVendorId(@Param("vendorId") Long vendorId);
+
+    @Query("SELECT COUNT(r) FROM Review r WHERE r.offer.vendor.id = :vendorId AND r.status = 'VISIBLE'")
+    Long countByVendorId(@Param("vendorId") Long vendorId);
 }

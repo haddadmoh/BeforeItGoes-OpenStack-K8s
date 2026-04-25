@@ -46,10 +46,14 @@ public class ReservationController {
         }
     }
 
-    // ── GET /reservations/{id} ────────────────────────────
+    // ── GET /reservations/{id} — CLIENT propriétaire uniquement ──
     @GetMapping("/{id}")
-    public ResponseEntity<ReservationResponseDTO> getReservationById(@PathVariable Long id) {
-        return ResponseEntity.ok(reservationService.getReservationById(id));
+    public ResponseEntity<ReservationResponseDTO> getReservationById(
+            @PathVariable Long id,
+            @AuthenticationPrincipal CustomUserDetails currentUser) {
+
+        return ResponseEntity.ok(
+                reservationService.getReservationById(id, currentUser.getUsername()));
     }
 
     // ── ✅ GET /reservations/my-reservations — CLIENT paginé

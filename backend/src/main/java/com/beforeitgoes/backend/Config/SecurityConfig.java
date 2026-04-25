@@ -97,56 +97,40 @@ public class SecurityConfig {
                                 "/api/public/**",
                                 "/uploads/**").permitAll()
 
-                        // ── WebSocket endpoint ──────────────────────────────
+                        // ── WebSocket (auth via STOMP CONNECT frame) ───────
                         .requestMatchers("/ws/**").permitAll()
+
+                        // ── Stripe webhook ─────────────────────────────────
                         .requestMatchers("/api/payments/webhook").permitAll()
                         .requestMatchers("/error").permitAll()
 
-                        // ── Autres règles ───────────────────────────────
-                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/api/users/me/**").authenticated()
-
-                        // ── Delivery endpoints ──────────────────────────────
-                        .requestMatchers(HttpMethod.PUT, "/deliveries/delivery-men/*/position")
-                            .permitAll()
-                        .requestMatchers(HttpMethod.PUT, "/deliveries/livreur/*/position")
-                            .permitAll()
-                        .requestMatchers(HttpMethod.PUT, "/deliveries/delivery-men/*/status")
-                            .permitAll()
-                        .requestMatchers(HttpMethod.PUT, "/deliveries/driver/*/status")
-                            .permitAll()
-                        .requestMatchers(HttpMethod.POST, "/deliveries/*/assign")
-                            .hasAnyRole("VENDOR", "ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/deliveries/*/fail")
-                            .hasAnyRole("VENDOR", "ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/deliveries/*/cancel")
-                            .hasAnyRole("VENDOR", "ADMIN", "CLIENT")
-                        .requestMatchers(HttpMethod.POST, "/deliveries/*/rate")
-                            .hasAnyRole("CLIENT", "ADMIN")
-
-                        // ── OfferReview (B) — /reviews ──────────────────────────
-                        .requestMatchers(HttpMethod.POST, "/reviews")
-                            .hasAnyRole("CLIENT")
-                        .requestMatchers(HttpMethod.GET, "/reviews/**")
-                            .authenticated()
-
-                        // ── Review avec réactions (A) — /api/reviews ────────────
+                        // ── Reviews — GET public, écriture authentifiée ────
                         .requestMatchers(HttpMethod.GET,
                                 "/api/offers/*/reviews",
                                 "/api/offers/*/rating").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/reviews").authenticated()
-                        .requestMatchers(HttpMethod.GET, "/api/offers/*/reviews/me").authenticated()
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/reviews").authenticated()
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/offers/*/reviews/me").authenticated()
 
-                        // ── Delivery driver status + analytics ──────────────────
-                        .requestMatchers(HttpMethod.GET, "/deliveries/analytics")
-                            .hasRole("ADMIN")
+                        // ── Delivery — endpoints livreur sans auth HTTP ────
+                        .requestMatchers(HttpMethod.PUT, "/deliveries/delivery-men/*/position").permitAll()
+                        .requestMatchers(HttpMethod.PUT, "/deliveries/livreur/*/position").permitAll()
+                        .requestMatchers(HttpMethod.PUT, "/deliveries/delivery-men/*/status").permitAll()
+                        .requestMatchers(HttpMethod.PUT, "/deliveries/driver/*/status").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/deliveries/*/assign").hasAnyRole("VENDOR", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/deliveries/*/fail").hasAnyRole("VENDOR", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/deliveries/*/cancel").hasAnyRole("VENDOR", "ADMIN", "CLIENT")
+                        .requestMatchers(HttpMethod.POST, "/deliveries/*/rate").hasAnyRole("CLIENT", "ADMIN")
+                        .requestMatchers(HttpMethod.GET,  "/deliveries/analytics").hasRole("ADMIN")
 
-                        // ── Analytics ───────────────────────────────────────────
-                        .requestMatchers(HttpMethod.GET, "/analytics/vendor")
-                            .hasAnyRole("VENDOR")
-                        .requestMatchers(HttpMethod.GET, "/analytics/admin")
-                            .hasRole("ADMIN")
+                        // ── Analytics ──────────────────────────────────────
+                        .requestMatchers(HttpMethod.GET, "/analytics/vendor").hasAnyRole("VENDOR")
+                        .requestMatchers(HttpMethod.GET, "/analytics/admin").hasRole("ADMIN")
 
+                        // ── Roles ──────────────────────────────────────────
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/users/me/**").authenticated()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
@@ -181,14 +165,20 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
+        // setAllowedOriginPatterns supports wildcards; required with allowCredentials=true
         configuration.setAllowedOriginPatterns(List.of(
-                "http://localhost:*",
-                "http://127.0.0.1:*"
+                "http://localhost:[*]",
+                "http://127.0.0.1:[*]"
         ));
-        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        configuration.setAllowedMethods(List.of(
+                "GET", "POST", "PUT", "DELETE", "OPTIONS"
+        ));
         configuration.setAllowedHeaders(List.of(
-                "Authorization", "Content-Type", "Accept", "Origin",
-                "X-API-Key"   // pour les endpoints n8n automation
+                "Authorization",
+                "Content-Type",
+                "Accept",
+                "Origin",
+                "X-API-Key"
         ));
         configuration.setExposedHeaders(List.of("Authorization"));
         configuration.setAllowCredentials(true);
