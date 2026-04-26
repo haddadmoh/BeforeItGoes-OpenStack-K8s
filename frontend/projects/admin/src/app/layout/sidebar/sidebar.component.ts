@@ -30,10 +30,7 @@ export class SidebarComponent {
     this.currentUrl().startsWith('/admin/reclamations')
   );
   // ✅ Nouveau
-  readonly isDonationsActive = computed(() =>
-    this.currentUrl().startsWith('/admin/donations')
-  );
-
+ 
   constructor() {
     this.router.events
       .pipe(
@@ -54,4 +51,20 @@ export class SidebarComponent {
   isStatsActive(): boolean {
   return this.router.url.includes('/admin/donations/stats');
 }
+
+
+// ── ✅ Donations dépliable ──
+readonly donationsExpanded = signal(false);
+
+toggleDonationsMenu(): void {
+  this.donationsExpanded.update(v => !v);
+}
+
+isDonationsActive(): boolean {
+  return this.router.url.startsWith('/admin/donations')
+      || this.router.url.startsWith('/admin/associations');
+}
+
+
+
 }

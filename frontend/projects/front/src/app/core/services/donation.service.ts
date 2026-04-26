@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
-export type DonationStatus = 'EN_ATTENTE' | 'ACCEPTEE' | 'LIVREE' | 'ANNULEE';
+export type DonationStatus = 'EN_ATTENTE' | 'ACCEPTEE' | 'LIVREE' | 'ANNULEE' | 'EXPIREE';
 
 // ✅ Unité de mesure
 export type DonationUnit = 'KG' | 'PIECES' | 'LITERS' | 'PORTIONS';
@@ -50,6 +50,31 @@ export interface DonationPageResponse {
   size: number;
 }
 
+export interface WeeklyGoalDto {
+  goalKg: number;
+  currentKg: number;
+  remainingKg: number;
+  progressPercent: number;
+  daysRemaining: number;
+  previousWeekKg: number;
+  motivationalMessage: string;
+  goalReached: boolean;
+  isManual: boolean;
+}
+
+export interface ImpactDto {
+  totalKg: number;
+  monthKg: number;
+  totalMeals: number;
+  totalCo2Kg: number;
+  totalWaterLiters: number;
+  equivalentCarKm: number;
+  totalDonations: number;
+  totalAssociationsHelped: number;
+  impactLevel: string;
+  motivationalMessage: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class DonationService {
   private readonly http = inject(HttpClient);
@@ -81,6 +106,13 @@ export class DonationService {
       { params }
     );
   }
+
+  private readonly impactUrl = `${environment.apiBaseUrl}/api/impact`;
+
+// ✅ Récupère l'impact du vendor
+getVendorImpact(vendorId: number): Observable<ImpactDto> {
+  return this.http.get<ImpactDto>(`${this.impactUrl}/vendor/${vendorId}`);
+}
 
   // ✅ Reason optionnel — obligatoire si ANNULEE
   changerStatus(
@@ -154,5 +186,25 @@ searchByVendor(
     `${this.baseUrl}/vendor/${vendorId}/search`,
     { params }
   );
+}
+
+private readonly weeklyGoalUrl = `${environment.apiBaseUrl}/api/vendor-goals`;
+
+// ✅ Widget d'objectif hebdomadaire
+getWeeklyGoalWidget(vendorId: number): Observable<WeeklyGoalDto> {
+  return this.http.get<WeeklyGoalDto>(`${this.weeklyGoalUrl}/${vendorId}/widget`);
+}
+
+// ✅ Mise à jour manuelle de l'objectif
+updateWeeklyGoal(vendorId: number, goalKg: number): Observable<WeeklyGoalDto> {
+  return this.http.put<WeeklyGoalDto>(
+    `${this.weeklyGoalUrl}/${vendorId}/goal`,
+    { goalKg }
+  );
+}
+
+// ✅ Reset vers l'objectif auto-calculé
+resetWeeklyGoal(vendorId: number): Observable<WeeklyGoalDto> {
+  return this.http.post<WeeklyGoalDto>(`${this.weeklyGoalUrl}/${vendorId}/reset`, {});
 }
 }

@@ -65,6 +65,190 @@
         </div>
       </div>
 
+      <!-- ✅ Weekly Goal Widget -->
+      <div *ngIf="weeklyGoal() as goal" class="goal-widget">
+        <div class="goal-widget__header">
+          <div class="goal-widget__title-area">
+            <div class="goal-widget__icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22"
+                   viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <circle cx="12" cy="12" r="6"/>
+                <circle cx="12" cy="12" r="2"/>
+              </svg>
+            </div>
+            <div>
+              <h3 class="goal-widget__title">Weekly Goal</h3>
+              <p class="goal-widget__subtitle">
+                {{ goal.daysRemaining }} day{{ goal.daysRemaining !== 1 ? 's' : '' }} remaining this week
+              </p>
+            </div>
+          </div>
+
+          <div class="goal-widget__actions">
+            <span *ngIf="!goal.isManual" class="goal-widget__badge goal-widget__badge--auto">
+              🤖 Auto-calculated
+            </span>
+            <span *ngIf="goal.isManual" class="goal-widget__badge goal-widget__badge--manual">
+              ✏️ Custom
+            </span>
+            <button type="button" class="goal-widget__edit-btn" (click)="openEditGoalModal()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                   viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+              </svg>
+              Edit
+            </button>
+          </div>
+        </div>
+
+        <div class="goal-widget__stats">
+          <div class="goal-widget__stat">
+            <span class="goal-widget__stat-value">{{ goal.currentKg }}</span>
+            <span class="goal-widget__stat-unit">kg</span>
+            <span class="goal-widget__stat-label">Donated this week</span>
+          </div>
+
+          <div class="goal-widget__divider"></div>
+
+          <div class="goal-widget__stat">
+            <span class="goal-widget__stat-value">{{ goal.goalKg }}</span>
+            <span class="goal-widget__stat-unit">kg</span>
+            <span class="goal-widget__stat-label">Your goal</span>
+          </div>
+
+          <div class="goal-widget__divider"></div>
+
+          <div class="goal-widget__stat">
+            <span class="goal-widget__stat-value">{{ goal.remainingKg }}</span>
+            <span class="goal-widget__stat-unit">kg</span>
+            <span class="goal-widget__stat-label">Remaining</span>
+          </div>
+        </div>
+
+        <div class="goal-widget__progress">
+          <div class="goal-widget__progress-bar-wrap">
+            <div
+              class="goal-widget__progress-bar"
+              [class.goal-bar--success]="goal.progressPercent >= 100"
+              [class.goal-bar--high]="goal.progressPercent >= 70 && goal.progressPercent < 100"
+              [class.goal-bar--medium]="goal.progressPercent >= 40 && goal.progressPercent < 70"
+              [class.goal-bar--low]="goal.progressPercent < 40"
+              [style.width.%]="goal.progressPercent">
+            </div>
+          </div>
+          <span class="goal-widget__progress-percent">{{ goal.progressPercent }}%</span>
+        </div>
+
+        <div class="goal-widget__footer">
+          <p class="goal-widget__message">{{ goal.motivationalMessage }}</p>
+
+          <div *ngIf="goal.previousWeekKg > 0" class="goal-widget__comparison">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline *ngIf="goal.currentKg >= goal.previousWeekKg" points="17 11 12 6 7 11"/>
+              <polyline *ngIf="goal.currentKg < goal.previousWeekKg" points="17 13 12 18 7 13"/>
+            </svg>
+            <span *ngIf="goal.currentKg >= goal.previousWeekKg">
+              +{{ (goal.currentKg - goal.previousWeekKg) | number:'1.0-1' }} kg vs last week
+            </span>
+            <span *ngIf="goal.currentKg < goal.previousWeekKg">
+              {{ (goal.currentKg - goal.previousWeekKg) | number:'1.0-1' }} kg vs last week
+            </span>
+          </div>
+        </div>
+      </div>
+      <!-- FIN Weekly Goal Widget -->
+
+      <!-- ✅ Impact Widget (ML-powered) -->
+<div *ngIf="impactData() as impact" class="impact-widget">
+  <div class="impact-widget__header">
+    <div class="impact-widget__title-area">
+      <div class="impact-widget__icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22"
+             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+          <path d="M2 17l10 5 10-5"/>
+          <path d="M2 12l10 5 10-5"/>
+        </svg>
+      </div>
+      <div>
+        <h3 class="impact-widget__title">🌍 Your Anti-Waste Impact</h3>
+        <p class="impact-widget__subtitle">
+          {{ getLevelEmoji(impact.impactLevel) }} {{ impact.impactLevel }} Level
+          · {{ impact.totalDonations }} donation{{ impact.totalDonations !== 1 ? 's' : '' }} delivered
+        </p>
+      </div>
+    </div>
+    <div class="impact-widget__actions">
+      <span class="impact-widget__badge impact-widget__badge--ml">
+        🧠 ML-powered
+      </span>
+      <span class="impact-widget__badge">
+        📅 {{ impact.monthKg }} kg this month
+      </span>
+    </div>
+  </div>
+
+  <!-- Stats principales -->
+  <div class="impact-widget__main-stats">
+    <div class="impact-stat impact-stat--primary">
+      <div class="impact-stat__emoji">📦</div>
+      <div class="impact-stat__value">{{ impact.totalKg }}</div>
+      <div class="impact-stat__unit">kg saved</div>
+    </div>
+
+    <div class="impact-stat">
+      <div class="impact-stat__emoji">🍽️</div>
+      <div class="impact-stat__value">{{ impact.totalMeals }}</div>
+      <div class="impact-stat__unit">meals</div>
+    </div>
+
+    <div class="impact-stat">
+      <div class="impact-stat__emoji">🌍</div>
+      <div class="impact-stat__value">{{ impact.totalCo2Kg }}</div>
+      <div class="impact-stat__unit">kg CO2 avoided</div>
+    </div>
+
+    <div class="impact-stat">
+      <div class="impact-stat__emoji">🤝</div>
+      <div class="impact-stat__value">{{ impact.totalAssociationsHelped }}</div>
+      <div class="impact-stat__unit">associations</div>
+    </div>
+  </div>
+
+  <!-- Équivalences concrètes -->
+  <div class="impact-widget__equivalents">
+    <div class="impact-equiv">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+           viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2"/>
+        <circle cx="6.5" cy="16.5" r="2.5"/>
+        <circle cx="16.5" cy="16.5" r="2.5"/>
+      </svg>
+      <span>
+        ≈ <strong>{{ impact.equivalentCarKm }} km</strong> avoided by car
+      </span>
+    </div>
+
+    <div class="impact-equiv">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+           viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 2v6M12 22v-6M4.93 4.93l4.24 4.24M14.83 14.83l4.24 4.24M2 12h6M16 12h6"/>
+      </svg>
+      <span>
+        ≈ <strong>{{ impact.totalWaterLiters }} L</strong> of water saved
+      </span>
+    </div>
+  </div>
+
+  <!-- Message motivationnel -->
+  <div class="impact-widget__message">
+    {{ impact.motivationalMessage }}
+  </div>
+</div>
+<!-- FIN Impact Widget -->
       <!-- ✅ Filters Panel -->
       <div class="don-filters">
         <div class="don-filters__bar">
@@ -136,6 +320,7 @@
                   <option value="ACCEPTEE">Accepted</option>
                   <option value="LIVREE">Delivered</option>
                   <option value="ANNULEE">Cancelled</option>
+                  <option value="EXPIREE">Expired</option>
                 </select>
               </div>
             </div>
@@ -507,6 +692,21 @@
                 <strong>Cancelled:</strong> {{ d.cancellationReason }}
               </p>
 
+              <!-- ✅ Badge "Awaiting pickup" si en attente depuis 6h+ -->
+              <span *ngIf="isAwaitingPickup(d)" class="don-item__awaiting-badge">
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"
+                     viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"/>
+                  <polyline points="12 6 12 12 16 14"/>
+                </svg>
+                Awaiting pickup since 6h+ — reminder sent to association
+              </span>
+
+              <!-- ✅ Badge expirée -->
+              <p *ngIf="d.status === 'EXPIREE'" class="don-item__expired-reason">
+                <strong>Expired:</strong> This donation was not collected within 24h and has been automatically expired.
+              </p>
+
               <div *ngIf="d.status === 'EN_ATTENTE'" class="don-item__actions">
                 <button class="don-action-btn don-action-btn--edit" (click)="startEdit(d)">
                   <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13"
@@ -683,5 +883,49 @@
       </div>
     </div>
   </div>
+  <!-- ✅ Modale d'édition objectif -->
+  <div *ngIf="editGoalModalOpen()" class="don-modal-backdrop" (click)="closeEditGoalModal()">
+    <div class="don-modal" (click)="$event.stopPropagation()">
+      <div class="don-modal__header">
+        <h4>Edit Your Weekly Goal</h4>
+        <button type="button" class="don-modal__close" (click)="closeEditGoalModal()">×</button>
+      </div>
+
+      <div class="don-modal__body">
+        <p>Set your personal weekly goal in kilograms. This helps you track your anti-waste progress.</p>
+
+        <div class="don-field">
+          <label class="don-label">Weekly Goal (kg)</label>
+          <input
+            type="number"
+            class="don-input"
+            [(ngModel)]="editGoalValue"
+            min="1"
+            step="0.5"
+            placeholder="e.g. 20"
+          />
+          <small class="don-hint">
+            💡 Tip: Start with a realistic goal you can achieve, then increase it progressively.
+          </small>
+        </div>
+
+        <div *ngIf="editGoalError()" class="don-alert don-alert--danger">
+          {{ editGoalError() }}
+        </div>
+      </div>
+
+      <div class="don-modal__footer">
+        <button type="button" class="don-action-btn don-action-btn--cancel-edit"
+                (click)="resetGoalToAuto()" [disabled]="isSavingGoal()">
+          🤖 Reset to auto
+        </button>
+        <button type="button" class="don-action-btn don-action-btn--save"
+                (click)="saveGoal()" [disabled]="isSavingGoal()">
+          {{ isSavingGoal() ? 'Saving...' : '💾 Save Goal' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
 
 </section>

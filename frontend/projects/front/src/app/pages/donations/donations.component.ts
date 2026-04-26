@@ -21,13 +21,7 @@ import { Instance } from 'flatpickr/dist/types/instance';
 
 import { AuthService } from '../../core/services/auth.service';
 import { OfferService } from '../../core/services/offer.service';
-import {
-  DonationService,
-  DonationDto,
-  CreateDonationDto,
-  DonationUnit,
-  AssociationDto,
-} from '../../core/services/donation.service';
+import { DonationService, DonationDto, CreateDonationDto, DonationUnit, AssociationDto, WeeklyGoalDto, ImpactDto } from '../../core/services/donation.service';
 import { OfferDto } from '../../core/models/offer.model';
 import { environment } from '../../../environments/environment';
 
@@ -53,6 +47,21 @@ export class DonationsComponent implements OnInit, OnDestroy {
     { value: 'LITERS',   label: 'Liters (L)' },
     { value: 'PORTIONS', label: 'Portions / meals' },
   ];
+
+  // ── ✅ Weekly Goal Widget ──
+weeklyGoal = signal<WeeklyGoalDto | null>(null);
+isLoadingGoal = signal(false);
+goalError = signal('');
+
+
+// ── ✅ Impact Widget ──
+impactData = signal<ImpactDto | null>(null);
+isLoadingImpact = signal(false);
+// Modal édition objectif
+editGoalModalOpen = signal(false);
+editGoalValue = 0;
+isSavingGoal = signal(false);
+editGoalError = signal('');
 
   // ── Liste ──
   donations = signal<DonationDto[]>([]);
@@ -183,6 +192,10 @@ private editPickupDatePickerInstance?: Instance;
     this.loadDonations();
     this.loadOffers();
     this.loadAssociations();
+    this.loadWeeklyGoal();  // ✅
+    this.loadImpact();  // ✅ AJOUTE CETTE LIGNE
+
+
 
     // ✅ Debounce sur la recherche
     this.searchSubject
@@ -330,6 +343,116 @@ private toIsoDateTime(d: Date): string {
         },
       });
   }
+
+  // ── ✅ Weekly Goal ──
+loadWeeklyGoal(): void {
+  const vendorId = this.authService.session()?.userId;
+  if (!vendorId) return;
+
+  this.isLoadingGoal.set(true);
+  this.goalError.set('');
+
+  this.donationService.getWeeklyGoalWidget(vendorId).subscribe({
+    next: (data) => {
+      this.weeklyGoal.set(data);
+      this.isLoadingGoal.set(false);
+    },
+    error: () => {
+      this.goalError.set('Unable to load weekly goal.');
+      this.isLoadingGoal.set(false);
+    }
+  });
+}
+loadImpact(): void {
+  const vendorId = this.authService.session()?.userId;
+  if (!vendorId) return;
+
+  this.isLoadingImpact.set(true);
+  this.donationService.getVendorImpact(vendorId).subscribe({
+    next: (data) => {
+      this.impactData.set(data);
+      this.isLoadingImpact.set(false);
+    },
+    error: () => this.isLoadingImpact.set(false)
+  });
+}
+
+// ✅ Helper pour l'emoji du niveau
+getLevelEmoji(level: string): string {
+  switch (level) {
+    case 'Hero':      return '🦸';
+    case 'Champion':  return '🏆';
+    case 'Regular':   return '🌱';
+    case 'Starter':   return '🌿';
+    default:          return '👋';
+  }
+}
+
+openEditGoalModal(): void {
+  const goal = this.weeklyGoal();
+  if (!goal) return;
+  this.editGoalValue = goal.goalKg;
+  this.editGoalError.set('');
+  this.editGoalModalOpen.set(true);
+}
+
+closeEditGoalModal(): void {
+  this.editGoalModalOpen.set(false);
+  this.editGoalError.set('');
+}
+
+saveGoal(): void {
+  const vendorId = this.authService.session()?.userId;
+  if (!vendorId) return;
+
+  if (!this.editGoalValue || this.editGoalValue <= 0) {
+    this.editGoalError.set('Goal must be greater than 0 kg.');
+    return;
+  }
+
+  this.isSavingGoal.set(true);
+  this.editGoalError.set('');
+
+  this.donationService.updateWeeklyGoal(vendorId, this.editGoalValue).subscribe({
+    next: (data) => {
+      this.weeklyGoal.set(data);
+      this.isSavingGoal.set(false);
+      this.closeEditGoalModal();
+    },
+    error: () => {
+      this.editGoalError.set('Unable to save goal.');
+      this.isSavingGoal.set(false);
+    }
+  });
+}
+
+resetGoalToAuto(): void {
+  const vendorId = this.authService.session()?.userId;
+  if (!vendorId) return;
+
+  if (!confirm('Reset to the auto-calculated goal?')) return;
+
+  this.isSavingGoal.set(true);
+
+  this.donationService.resetWeeklyGoal(vendorId).subscribe({
+    next: (data) => {
+      this.weeklyGoal.set(data);
+      this.isSavingGoal.set(false);
+      this.closeEditGoalModal();
+    },
+    error: () => {
+      this.isSavingGoal.set(false);
+    }
+  });
+}
+
+// ✅ Helper pour la couleur de la barre selon le progrès
+getProgressBarClass(percent: number): string {
+  if (percent >= 100) return 'goal-bar--success';
+  if (percent >= 70) return 'goal-bar--high';
+  if (percent >= 40) return 'goal-bar--medium';
+  return 'goal-bar--low';
+}
 
   loadOffers(): void {
     this.isOffersLoading.set(true);
@@ -560,14 +683,24 @@ private toIsoDateTime(d: Date): string {
 
   // ── Helpers ──
   getStatusClass(status: string): string {
-    switch (status) {
-      case 'EN_ATTENTE': return 'status-pending';
-      case 'ACCEPTEE':   return 'status-accepted';
-      case 'LIVREE':     return 'status-delivered';
-      case 'ANNULEE':    return 'status-cancelled';
-      default: return '';
-    }
+  switch (status) {
+    case 'EN_ATTENTE': return 'status-pending';
+    case 'ACCEPTEE':   return 'status-accepted';
+    case 'LIVREE':     return 'status-delivered';
+    case 'ANNULEE':    return 'status-cancelled';
+    case 'EXPIREE':    return 'status-expired';    // ✅ NEW
+    default: return '';
   }
+}
+
+/** ✅ Vérifie si la donation est en attente depuis plus de 6h */
+isAwaitingPickup(d: DonationDto): boolean {
+  if (d.status !== 'EN_ATTENTE') return false;
+  const created = new Date(d.createdAt).getTime();
+  const now = Date.now();
+  const sixHours = 6 * 60 * 60 * 1000;
+  return (now - created) > sixHours;
+}
 
   getAssociationName(d: DonationDto): string {
     return (d as any).association?.name ?? (d as any).associationName ?? 'N/A';
