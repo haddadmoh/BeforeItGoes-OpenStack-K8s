@@ -4,6 +4,7 @@ import com.beforeitgoes.backend.Entities.entitiesMarketPlace.*;
 import com.beforeitgoes.backend.Repositories.repositoriesMarketPlace.DeliveryManRepository;
 import com.beforeitgoes.backend.Repositories.repositoriesMarketPlace.DeliveryRepository;
 import com.beforeitgoes.backend.dto.dtoMarketPlace.LivreurPositionDTO;
+import com.beforeitgoes.backend.dto.dtoMarketPlace.SimulationLocationDTO;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -100,6 +101,43 @@ public class DeliverySimulationService {
             route.totalDistanceKm(), route.totalDurationSeconds());
 
         scheduleStep(deliveryId, livreurId, state, initialDelayMs);
+    }
+
+    /**
+     * Returns the current driver position from the live simulation state.
+     * Returns a DTO with simulationActive=false if no simulation is running for this delivery.
+     */
+    public SimulationLocationDTO getSimulationSnapshot(Long deliveryId) {
+        SimState state = activeSimulations.get(deliveryId);
+        if (state == null) {
+            return SimulationLocationDTO.builder()
+                    .deliveryId(deliveryId)
+                    .simulationActive(false)
+                    .build();
+        }
+
+        int idx   = state.currentIndex.get();
+        int total = state.path.size();
+        int safeIdx = Math.min(idx, total - 1);
+
+        PolylineDecoder.LatLng pos = state.path.get(safeIdx);
+
+        int  progress  = (total > 1) ? (int) Math.min(100, Math.round((double) safeIdx / (total - 1) * 100)) : 100;
+        int  remaining = total - 1 - safeIdx;
+        long etaMins   = (total > 1)
+            ? Math.round(((double) remaining / (total - 1)) * state.totalDurationSeconds / 60.0)
+            : 0L;
+
+        return SimulationLocationDTO.builder()
+                .deliveryId(deliveryId)
+                .latitude(pos.lat())
+                .longitude(pos.lng())
+                .currentStep(safeIdx)
+                .totalSteps(total)
+                .progressPercent(progress)
+                .etaMinutes(etaMins)
+                .simulationActive(true)
+                .build();
     }
 
     /** Stops a running simulation immediately (called on cancel/fail). */

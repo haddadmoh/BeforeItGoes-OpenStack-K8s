@@ -1,0 +1,263 @@
+<section class="profile-shell section-bg-1">
+  <div class="container">
+    <div class="section-title-area text-center mb-40">
+      <h2 class="section-title">My Profile</h2>
+      <p>Switch between reading, editing and password management without mixing multiple actions at once.</p>
+    </div>
+
+    <div *ngIf="successMessage" class="alert alert-success mb-20">{{ successMessage }}</div>
+    <div *ngIf="errorMessage" class="alert alert-danger mb-20">{{ errorMessage }}</div>
+    <div *ngIf="isLoading" class="alert alert-info">Loading your profile...</div>
+
+    <ng-container *ngIf="!isLoading && profile">
+      <div *ngIf="showReadOnlyView" class="profile-layout">
+        <article class="profile-hero" [ngClass]="heroThemeClass">
+          <div class="profile-hero__media">
+            <ng-container *ngIf="isVendor && profile.photoUrl; else profileFallbackVisual">
+              <img [src]="profile.photoUrl" [alt]="profile.fullName" class="profile-hero__image" />
+            </ng-container>
+            <ng-template #profileFallbackVisual>
+              <div class="profile-hero__avatar">{{ profileInitial }}</div>
+            </ng-template>
+          </div>
+
+          <div class="profile-hero__content">
+            <span class="profile-pill">{{ profileTypeLabel }}</span>
+            <h3>{{ profile.fullName }}</h3>
+            <p>{{ roleDescription }}</p>
+
+            <div *ngIf="profileBadges.length > 0" class="profile-badges">
+              <span *ngFor="let badge of profileBadges" class="profile-badge-chip">
+                <i class="bx bx-badge-check"></i>
+                {{ badge }}
+              </span>
+            </div>
+
+            <div class="profile-hero__facts">
+              <div class="profile-fact">
+                <span>Email</span>
+                <strong>{{ profile.email }}</strong>
+              </div>
+              <div class="profile-fact">
+                <span>{{ isClient ? 'Location' : 'Address' }}</span>
+                <strong>{{ displayValue(locationSummary, 'No address added yet') }}</strong>
+              </div>
+              <div *ngIf="showBusinessProfileFields" class="profile-fact">
+                <span>{{ isVendor ? 'Store Hours' : 'Opening Hours' }}</span>
+                <strong>{{ displayValue(formattedSchedule, 'Not shared yet') }}</strong>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="profile-actions-card">
+          <div>
+            <h3>Profile Actions</h3>
+            <p>Choose one action. The page will focus only on that workflow until you save or cancel.</p>
+          </div>
+
+          <div class="profile-actions">
+            <button class="theme-btn-1 btn btn-effect-1 profile-action" type="button" (click)="enterEditMode()">Edit Profile</button>
+            <button class="profile-action profile-action--secondary" type="button" (click)="enterPasswordMode()">Change Password</button>
+          </div>
+        </article>
+
+        <div class="profile-grid">
+          <article class="profile-card">
+            <h3>{{ isVendor ? 'Store Overview' : isRecyclePartner ? 'Partner Overview' : 'Profile Overview' }}</h3>
+            <div class="profile-info-grid">
+              <div *ngFor="let field of overviewFields" class="profile-info-item">
+                <span>{{ field.label }}</span>
+                <strong>{{ displayValue(field.value) }}</strong>
+              </div>
+            </div>
+          </article>
+
+          <article *ngIf="roleSpecificFields.length > 0" class="profile-card">
+            <h3>{{ isVendor ? 'Store Details' : 'Partner Details' }}</h3>
+            <div class="profile-info-grid">
+              <div *ngFor="let field of roleSpecificFields" class="profile-info-item">
+                <span>{{ field.label }}</span>
+                <strong>{{ displayValue(field.value) }}</strong>
+              </div>
+            </div>
+          </article>
+
+          <article *ngIf="showBusinessProfileFields" class="profile-card">
+            <h3>{{ isVendor ? 'Store Description' : 'Partner Description' }}</h3>
+            <p class="profile-copy">{{ displayValue(profile.description, 'Add a short introduction to make this profile easier to understand.') }}</p>
+          </article>
+
+          <article class="profile-card">
+            <h3>Account Snapshot</h3>
+            <div class="profile-info-grid">
+              <div *ngFor="let field of accountFields" class="profile-info-item">
+                <span>{{ field.label }}</span>
+                <strong>{{ displayValue(field.value) }}</strong>
+              </div>
+            </div>
+          </article>
+
+          <article *ngIf="linkedProviders.length > 0 || !hasLocalPassword" class="profile-card">
+            <h3>Sign-In Methods</h3>
+            <p class="profile-copy" *ngIf="!hasLocalPassword">This account currently uses external sign-in only.</p>
+            <div *ngIf="linkedProviders.length > 0" class="profile-provider-list">
+              <div *ngFor="let provider of linkedProviders" class="profile-provider-pill">
+                {{ provider.provider | titlecase }}<span *ngIf="provider.providerEmail"> | {{ provider.providerEmail }}</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="profile-card profile-card--danger">
+            <h3>Danger Zone</h3>
+            <p class="profile-copy">Account removal is handled as a logical block. Your session will end immediately.</p>
+            <button class="btn btn-danger" type="button" [disabled]="isDeactivating" (click)="deactivateAccount()">
+              {{ isDeactivating ? 'Blocking Account...' : 'Block My Account' }}
+            </button>
+          </article>
+        </div>
+      </div>
+
+      <article *ngIf="showEditForm" class="profile-panel">
+        <div class="profile-panel__head">
+          <div>
+            <span class="profile-pill">{{ profileTypeLabel }}</span>
+            <h3>Edit Profile</h3>
+            <p>Update your details, then save to return to the read-only profile view.</p>
+          </div>
+        </div>
+
+        <form [formGroup]="profileForm" (ngSubmit)="submitProfile()" class="profile-form">
+          <div class="profile-field">
+            <label for="profile-fullName">Full Name</label>
+            <input id="profile-fullName" type="text" formControlName="fullName" />
+          </div>
+
+          <div class="profile-field">
+            <label for="profile-email">Email</label>
+            <input id="profile-email" type="email" formControlName="email" />
+          </div>
+
+          <div class="profile-field">
+            <label for="profile-phone">Phone</label>
+            <input id="profile-phone" type="text" formControlName="phone" />
+          </div>
+
+          <div class="profile-field profile-field--full">
+            <label for="profile-address">Address</label>
+            <input id="profile-address" type="text" formControlName="address" />
+          </div>
+
+          <div class="profile-field">
+            <label for="profile-city">City</label>
+            <input id="profile-city" type="text" formControlName="city" />
+          </div>
+
+          <div class="profile-field">
+            <label for="profile-postalCode">Postal Code</label>
+            <input id="profile-postalCode" type="text" formControlName="postalCode" />
+          </div>
+
+          <ng-container *ngIf="showBusinessProfileFields">
+            <div class="profile-field">
+              <label for="profile-openingTime">Opening Time</label>
+              <input id="profile-openingTime" type="time" formControlName="openingTime" />
+              <small *ngIf="profileForm.controls.openingTime.touched && profileForm.controls.openingTime.hasError('pattern')">Use the HH:mm format.</small>
+              <small *ngIf="profileForm.controls.openingTime.touched && profileForm.hasError('businessHoursRequired')">Opening time is required.</small>
+            </div>
+
+            <div class="profile-field">
+              <label for="profile-closingTime">Closing Time</label>
+              <input id="profile-closingTime" type="time" formControlName="closingTime" />
+              <small *ngIf="profileForm.controls.closingTime.touched && profileForm.controls.closingTime.hasError('pattern')">Use the HH:mm format.</small>
+              <small *ngIf="profileForm.controls.closingTime.touched && profileForm.hasError('businessHoursRequired')">Closing time is required.</small>
+              <small *ngIf="(profileForm.controls.openingTime.touched || profileForm.controls.closingTime.touched) && profileForm.hasError('invalidBusinessHours')">
+                Closing time must be later than opening time.
+              </small>
+            </div>
+
+            <div class="profile-field profile-field--full">
+              <label for="profile-description">Description</label>
+              <textarea id="profile-description" rows="5" formControlName="description"></textarea>
+            </div>
+          </ng-container>
+
+          <div *ngIf="isVendor" class="profile-field profile-field--full">
+            <app-image-upload-field
+              label="Store Photo"
+              hint="Upload a local image to replace the storefront visual shown on your vendor profile."
+              [previewUrl]="editPhotoPreview"
+              [isBusy]="isSavingProfile"
+              previewAlt="Vendor store image preview"
+              emptyTitle="Drop a store image here"
+              emptyDescription="or click to select a new local file"
+              buttonLabel="Choose store image"
+              (fileSelected)="handlePhotoSelection($event)"
+            />
+            <small *ngIf="photoMessage">{{ photoMessage }}</small>
+          </div>
+
+          <div class="profile-form__actions">
+            <button class="theme-btn-1 btn btn-effect-1" type="submit" [disabled]="isSavingProfile || profileForm.invalid">
+              {{ isSavingProfile ? 'Saving...' : 'Save' }}
+            </button>
+            <button class="profile-action profile-action--ghost" type="button" (click)="cancelCurrentMode()">Cancel</button>
+          </div>
+        </form>
+      </article>
+
+      <article *ngIf="showPasswordForm" class="profile-panel">
+        <div class="profile-panel__head">
+          <div>
+            <span class="profile-pill">Security</span>
+            <h3>Change Password</h3>
+            <p>Keep password changes isolated from the rest of your account details.</p>
+          </div>
+        </div>
+
+        <ng-container *ngIf="hasLocalPassword; else externalOnlyPassword">
+          <form [formGroup]="passwordForm" (ngSubmit)="submitPasswordChange()" class="profile-form profile-form--single">
+            <div class="profile-field">
+              <label for="oldPassword">Current Password</label>
+              <input id="oldPassword" type="password" formControlName="oldPassword" />
+            </div>
+
+            <div class="profile-field">
+              <label for="newPassword">New Password</label>
+              <input id="newPassword" type="password" formControlName="newPassword" />
+            </div>
+
+            <div class="profile-field">
+              <label for="confirmPassword">Confirm Password</label>
+              <input id="confirmPassword" type="password" formControlName="confirmPassword" />
+            </div>
+
+            <small *ngIf="passwordForm.hasError('passwordMismatch') && passwordForm.touched">Password confirmation does not match.</small>
+            <small *ngIf="passwordForm.hasError('samePassword') && passwordForm.touched">New password must be different from the current one.</small>
+
+            <div class="profile-form__actions">
+              <button class="theme-btn-1 btn btn-effect-1" type="submit" [disabled]="isChangingPassword || passwordForm.invalid">
+                {{ isChangingPassword ? 'Updating...' : 'Update Password' }}
+              </button>
+              <button class="profile-action profile-action--ghost" type="button" (click)="cancelCurrentMode()">Cancel</button>
+            </div>
+          </form>
+        </ng-container>
+
+        <ng-template #externalOnlyPassword>
+          <p class="profile-copy">This account currently uses external sign-in only, so a local password cannot be changed here.</p>
+          <div *ngIf="linkedProviders.length > 0" class="profile-provider-list">
+            <div *ngFor="let provider of linkedProviders" class="profile-provider-pill">
+              {{ provider.provider | titlecase }}<span *ngIf="provider.providerEmail"> | {{ provider.providerEmail }}</span>
+            </div>
+          </div>
+          <div class="profile-form__actions">
+            <button class="profile-action profile-action--ghost" type="button" (click)="cancelCurrentMode()">Cancel</button>
+          </div>
+        </ng-template>
+      </article>
+    </ng-container>
+  </div>
+</section>
+
+

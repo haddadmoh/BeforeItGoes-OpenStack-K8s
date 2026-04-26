@@ -1,15 +1,18 @@
-import { Component, ChangeDetectorRef, AfterViewInit } from '@angular/core';
-import { CommonModule }                   from '@angular/common';
-import { RouterModule }                   from '@angular/router';
+import { Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { MatFormFieldModule }             from '@angular/material/form-field';
-import { MatInputModule }                 from '@angular/material/input';
-import { MatButtonModule }                from '@angular/material/button';
-import { MatIconModule }                  from '@angular/material/icon';
-import { MatProgressSpinnerModule }       from '@angular/material/progress-spinner';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { AuthService }                    from '../services/auth.service';
-import { NotificationService }            from '../../pages/marketPlace/notifications/services/notification.service';
+import { HttpErrorResponse } from '@angular/common/http';
+import { finalize } from 'rxjs';
+
+import { AuthService } from 'src/app/core/services/auth.service';
+import { NotificationService } from '../../pages/marketPlace/notifications/services/notification.service';
 
 @Component({
   selector: 'app-login',
@@ -26,20 +29,23 @@ import { NotificationService }            from '../../pages/marketPlace/notifica
     MatSnackBarModule,
   ],
   templateUrl: './login.component.html',
-  styleUrls:   ['./login.component.scss'],
+  styleUrls: ['./login.component.scss'],
 })
-export class LoginComponent implements AfterViewInit {
+export class LoginComponent implements OnInit {
 
-  loginForm:    FormGroup;
-  isLoading     = false;
-  hidePassword  = true;
+  readonly loginForm: FormGroup;
+  isLoading = false;
+  hidePassword = true;
+  bannerMessage: string | null = null;
+  bannerType: 'info' | 'warn' = 'info';
 
   constructor(
-    private fb:                  FormBuilder,
-    private authService:         AuthService,
-    private notificationService: NotificationService,
-    private snackBar:            MatSnackBar,
-    private cdr:                 ChangeDetectorRef,
+    private readonly fb: FormBuilder,
+    private readonly authService: AuthService,
+    private readonly notificationService: NotificationService,
+    private readonly snackBar: MatSnackBar,
+    private readonly router: Router,
+    private readonly route: ActivatedRoute,
   ) {
     this.loginForm = this.fb.group({
       email:    ['', [Validators.required, Validators.email]],
@@ -47,13 +53,23 @@ export class LoginComponent implements AfterViewInit {
     });
   }
 
+  ngOnInit(): void {
+    const reason = this.route.snapshot.queryParamMap.get('reason');
+    if (reason === 'expired') {
+      this.bannerMessage = 'Your session has expired. Please sign in again.';
+      this.bannerType = 'warn';
+    } else if (reason === 'blocked') {
+      this.bannerMessage = 'Your account has been blocked. Please contact an administrator.';
+      this.bannerType = 'warn';
+    } else if (reason === 'pending-verification') {
+      this.bannerMessage = this.route.snapshot.queryParamMap.get('message')
+        ?? 'Account created. Please check your email to confirm your account.';
+      this.bannerType = 'info';
+    }
+  }
+
   get emailCtrl()    { return this.loginForm.get('email')!; }
   get passwordCtrl() { return this.loginForm.get('password')!; }
-
-  // ✅ Fix NG0100
-  ngAfterViewInit(): void {
-    this.cdr.detectChanges();
-  }
 
   onSubmit(): void {
     if (this.loginForm.invalid) {
@@ -62,38 +78,38 @@ export class LoginComponent implements AfterViewInit {
     }
 
     this.isLoading = true;
+    this.bannerMessage = null;
 
-    this.authService.signIn(this.loginForm.value).subscribe({
+    this.authService.signIn({
+      email:    this.emailCtrl.value as string,
+      password: this.passwordCtrl.value as string,
+    }).pipe(
+      finalize(() => { this.isLoading = false; }),
+    ).subscribe({
       next: () => {
-        this.isLoading = false;
-
-        this.snackBar.open('✅ Welcome back!', 'Close', {
-          duration: 3000,
-          panelClass: ['snack-success'],
-          horizontalPosition: 'right',
-          verticalPosition: 'bottom',
-        });
-
-        // ✅ Connecter le WebSocket AVANT la redirection
         this.notificationService.connect();
-
-        // ✅ Attendre 800ms que le WebSocket soit établi
-        // puis rediriger — évite que la notification arrive
-        // avant que l'abonnement soit actif
-        setTimeout(() => {
-          this.authService.redirectAfterLogin();
-        }, 800);
+        void this.router.navigate(['/marketPlace']);
       },
-      error: err => {
-        this.isLoading = false;
-        const msg = err?.error?.message ?? '❌ Invalid email or password.';
+      error: (err: unknown) => {
+        const msg = this.extractMessage(err);
         this.snackBar.open(msg, 'Close', {
-          duration: 5000,
-          panelClass: ['snack-error'],
+          duration: 6000,
+          panelClass: [this.isPendingVerification(err) ? 'snack-info' : 'snack-error'],
           horizontalPosition: 'right',
           verticalPosition: 'bottom',
         });
       },
     });
+  }
+
+  private isPendingVerification(err: unknown): boolean {
+    return err instanceof HttpErrorResponse && err.status === 403;
+  }
+
+  private extractMessage(err: unknown): string {
+    if (err instanceof HttpErrorResponse && err.error?.message) {
+      return err.error.message as string;
+    }
+    return '❌ Invalid email or password.';
   }
 }

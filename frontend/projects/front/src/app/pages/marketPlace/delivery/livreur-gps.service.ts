@@ -1,7 +1,7 @@
 import { Injectable, NgZone, OnDestroy } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { Client } from '@stomp/stompjs';
-import { AuthService } from '../../../auth/services/auth.service';
+import { AuthService } from 'src/app/core/services/auth.service';
 import { environment } from '../../../../environments/environment';
 
 export interface GpsCoords {

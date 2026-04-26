@@ -12,35 +12,61 @@ export interface PendingReservationData {
   destLng?:     number | null;
 }
 
+const SESSION_KEY = 'beforeitgoes_pending_reservation';
+
+/**
+ * Stores pending reservation data across the booking flow.
+ *
+ * Uses sessionStorage as the source of truth so data survives:
+ *  - Angular component reuse (same instance, new ngOnInit)
+ *  - Page refreshes within the same tab
+ *  - Navigation between /payment and /payment/:id routes
+ *
+ * Data is cleared explicitly after a successful payment or cancellation.
+ */
 @Injectable({ providedIn: 'root' })
 export class ReservationTempService {
 
-  private data: PendingReservationData | null = null;
+  // ── Write ─────────────────────────────────────────────
 
   set(data: PendingReservationData): void {
-    this.data = data;
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(data));
   }
+
+  // ── Read ──────────────────────────────────────────────
 
   get(): PendingReservationData | null {
-    return this.data;
+    const raw = sessionStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw) as PendingReservationData;
+    } catch {
+      sessionStorage.removeItem(SESSION_KEY);
+      return null;
+    }
   }
+
+  // ── Clear ─────────────────────────────────────────────
 
   clear(): void {
-    this.data = null;
+    sessionStorage.removeItem(SESSION_KEY);
   }
 
+  // ── Guards ────────────────────────────────────────────
+
   hasData(): boolean {
-    return this.data !== null;
+    return this.get() !== null;
   }
 
   toReservationRequest(): ReservationRequestDTO | null {
-    if (!this.data) return null;
+    const data = this.get();
+    if (!data) return null;
     return {
-      offerId:    this.data.offerId,
-      quantity:   this.data.quantity,
-      pickupTime: this.data.pickupTime,
-      destLat:    this.data.destLat ?? null,
-      destLng:    this.data.destLng ?? null,
+      offerId:    data.offerId,
+      quantity:   data.quantity,
+      pickupTime: data.pickupTime,
+      destLat:    data.destLat ?? null,
+      destLng:    data.destLng ?? null,
     };
   }
 }

@@ -4,7 +4,7 @@ import {
 } from '@angular/core';
 import { CommonModule }       from '@angular/common';
 import { Client, IMessage }   from '@stomp/stompjs';
-import { AuthService }        from '../../../auth/services/auth.service';
+import { AuthService }        from 'src/app/core/services/auth.service';
 import { LivreurGpsService }  from './livreur-gps.service';
 import { environment }        from '../../../../environments/environment';
 

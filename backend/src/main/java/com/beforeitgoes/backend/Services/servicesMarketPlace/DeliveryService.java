@@ -5,6 +5,7 @@ import com.beforeitgoes.backend.Entities.entitiesMarketPlace.DeliveryManStatus;
 import com.beforeitgoes.backend.Entities.entitiesMarketPlace.FailedReason;
 import com.beforeitgoes.backend.dto.dtoMarketPlace.DeliveryAnalyticsDTO;
 import com.beforeitgoes.backend.dto.dtoMarketPlace.DeliveryResponseDTO;
+import com.beforeitgoes.backend.dto.dtoMarketPlace.SimulationLocationDTO;
 import com.beforeitgoes.backend.dto.dtoMarketPlace.TrackingResponseDTO;
 
 import java.util.Optional;
@@ -51,6 +52,14 @@ public interface DeliveryService {
     /** Driver transitions to a new online/offline state. */
     void updateDriverStatus(Long driverId, DeliveryManStatus newStatus,
                             Double latitude, Double longitude);
+
+    // ── Simulation ────────────────────────────────────────────────────────────
+
+    /** Starts (or restarts) the smooth route simulation for a delivery. */
+    DeliveryResponseDTO startSimulation(Long deliveryId);
+
+    /** Returns the current driver GPS position from the live simulation state. */
+    SimulationLocationDTO getSimulationLocation(Long deliveryId);
 
     // ── Analytics ─────────────────────────────────────────────────────────────
 

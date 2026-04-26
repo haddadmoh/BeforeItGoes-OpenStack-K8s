@@ -1,0 +1,41 @@
+<div class="authentication-wrapper authentication-basic container-p-y">
+  <div class="authentication-inner">
+    <div class="card px-sm-6 px-0">
+      <div class="card-body">
+        <div class="app-brand justify-content-center mb-5">
+          <a class="app-brand-link gap-2">
+            <span class="app-brand-text demo text-heading fw-bold">BeforeItGoes Admin</span>
+          </a>
+        </div>
+
+        <h4 class="mb-1">Admin Sign In</h4>
+        <p class="mb-6">Access the protected admin console with your admin account.</p>
+
+        <div *ngIf="infoMessage" class="alert alert-info">{{ infoMessage }}</div>
+        <div *ngIf="errorMessage" class="alert alert-danger">{{ errorMessage }}</div>
+
+        <form [formGroup]="signInForm" (ngSubmit)="submit()" class="mb-4">
+          <div class="mb-4">
+            <label class="form-label" for="email">Email</label>
+            <input id="email" type="email" class="form-control" formControlName="email" />
+            <div *ngIf="signInForm.controls.email.touched && signInForm.controls.email.invalid" class="form-text text-danger">
+              Please enter a valid email address.
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label" for="password">Password</label>
+            <input id="password" type="password" class="form-control" formControlName="password" />
+            <div *ngIf="signInForm.controls.password.touched && signInForm.controls.password.hasError('required')" class="form-text text-danger">
+              Password is required.
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary d-grid w-100" [disabled]="isSubmitting || signInForm.invalid">
+            {{ isSubmitting ? 'Signing In...' : 'Sign In' }}
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

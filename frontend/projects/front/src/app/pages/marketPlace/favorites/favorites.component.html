@@ -1,0 +1,127 @@
+<div class="favorites-page">
+  <div class="offer-hero">
+    <div class="offer-hero__inner">
+      <div class="offer-hero__left">
+        <div class="offer-hero__badge">
+          <mat-icon>favorite</mat-icon>
+          My Favorites
+        </div>
+        <h1 class="offer-hero__title">Your <span>Saved</span> Offers</h1>
+        <p class="offer-hero__subtitle">All the offers you've saved in one place</p>
+      </div>
+      <div class="offer-hero__stats">
+        <div class="offer-hero__stat">
+          <span class="offer-hero__stat-number">{{ favoritesService.favoritesCount() }}</span>
+          <span class="offer-hero__stat-label">Favorites</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-container">
+    <div class="toolbar">
+      <div class="toolbar__left">
+        <h2 class="toolbar__title">
+          <mat-icon>favorite</mat-icon>
+          Saved Offers
+          <span class="toolbar__count">{{ favoritesService.favoritesCount() }}</span>
+        </h2>
+      </div>
+
+      <div class="toolbar__right">
+        <a routerLink="/offers" class="btn-browse">
+          <mat-icon>storefront</mat-icon>
+          Browse Offers
+        </a>
+      </div>
+    </div>
+
+    @if (loading) {
+      <div class="state-box">
+        <mat-spinner diameter="48"></mat-spinner>
+        <p>Loading your favorites...</p>
+      </div>
+    } @else if (favoritesService.favorites().length === 0) {
+      <div class="state-box">
+        <mat-icon>favorite_border</mat-icon>
+        <p>You have no favorite offers yet.</p>
+        <a mat-raised-button routerLink="/offers" class="btn-primary">
+          <mat-icon>search</mat-icon>
+          Browse Offers
+        </a>
+      </div>
+    } @else {
+      <div class="offers-grid">
+        @for (fav of favoritesService.favorites(); track fav.id) {
+          <article class="offer-card">
+            <div class="offer-card__image-wrap">
+              @if (fav.imageUrl) {
+                <img
+                  [src]="fav.imageUrl"
+                  [alt]="fav.offerTitle"
+                  class="offer-card__image"
+                  loading="lazy"
+                />
+              } @else {
+                <div class="offer-card__image-placeholder">
+                  <mat-icon>image_not_supported</mat-icon>
+                </div>
+              }
+
+              <span class="offer-card__discount">-{{ getDiscount(fav) }}%</span>
+
+              <button
+                class="favorite-btn favorite-btn--active"
+                type="button"
+                (click)="onRemove(fav.offerId)"
+              >
+                <mat-icon class="favorite-btn__icon">favorite</mat-icon>
+              </button>
+            </div>
+
+            <div class="offer-card__body">
+              <div class="offer-card__category">
+                <mat-icon>{{ getCategoryIcon(fav.category) }}</mat-icon>
+                <span>{{ fav.category | titlecase }}</span>
+              </div>
+
+              <h3 class="offer-card__title">{{ fav.offerTitle }}</h3>
+              <p class="offer-card__desc">{{ fav.offerDescription }}</p>
+
+              <div class="offer-card__price">
+                <span class="price-discounted">{{ formatTnd(fav.discountedPrice) }}</span>
+                <span class="price-original">{{ formatTnd(fav.originalPrice) }}</span>
+              </div>
+
+              <div class="offer-card__meta">
+                <div class="meta-item">
+                  <mat-icon>inventory_2</mat-icon>
+                  <span>{{ fav.favoriteCount }} saved</span>
+                </div>
+                <div class="meta-item">
+                  <mat-icon>schedule</mat-icon>
+                  <span>{{ fav.pickupStartTime | date: 'dd MMM, HH:mm' }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="offer-card__actions">
+              <a
+                mat-icon-button
+                class="action-btn action-btn--view"
+                [routerLink]="['/offers/details', fav.offerId]"
+              >
+                <mat-icon>visibility</mat-icon>
+              </a>
+
+              <a mat-raised-button class="btn-reserve" [routerLink]="['/payment', fav.offerId]">
+                <mat-icon>shopping_cart</mat-icon>
+                Reserve
+              </a>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </div>
+</div>

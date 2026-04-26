@@ -6,6 +6,7 @@ import com.beforeitgoes.backend.dto.dtoMarketPlace.DeliveryFailRequestDTO;
 import com.beforeitgoes.backend.dto.dtoMarketPlace.DeliveryRatingRequestDTO;
 import com.beforeitgoes.backend.dto.dtoMarketPlace.DeliveryResponseDTO;
 import com.beforeitgoes.backend.dto.dtoMarketPlace.DriverStatusRequestDTO;
+import com.beforeitgoes.backend.dto.dtoMarketPlace.SimulationLocationDTO;
 import com.beforeitgoes.backend.dto.dtoMarketPlace.TrackingResponseDTO;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -128,6 +129,26 @@ public class DeliveryController {
         deliveryService.updateDriverStatus(
                 resolvedDeliveryManId, request.getStatus(), request.getLatitude(), request.getLongitude());
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * POST /deliveries/{id}/simulate/start
+     * Manually starts (or restarts) the smooth route simulation for a delivery.
+     * Fetches a real route from Google Maps and begins step-by-step driver movement.
+     */
+    @PostMapping("/{id}/simulate/start")
+    public ResponseEntity<DeliveryResponseDTO> startSimulation(@PathVariable Long id) {
+        return ResponseEntity.ok(deliveryService.startSimulation(id));
+    }
+
+    /**
+     * GET /deliveries/{id}/simulate/location
+     * Returns the current driver GPS position from the live simulation state.
+     * Includes progress %, ETA, step index, and simulationActive flag.
+     */
+    @GetMapping("/{id}/simulate/location")
+    public ResponseEntity<SimulationLocationDTO> getSimulationLocation(@PathVariable Long id) {
+        return ResponseEntity.ok(deliveryService.getSimulationLocation(id));
     }
 
     /**

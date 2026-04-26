@@ -9,28 +9,18 @@
   </div>
 
   <div class="navbar-nav-right d-flex align-items-center" id="navbar-collapse">
-    <div class="navbar-nav align-items-center">
-      <div class="nav-item d-flex align-items-center">
-        <i class="bx bx-search fs-4 lh-0"></i>
-        <input
-          type="text"
-          class="form-control border-0 shadow-none"
-          placeholder="Search dashboard..."
-          aria-label="Search dashboard"
-        />
-      </div>
-    </div>
-
     <ul class="navbar-nav flex-row align-items-center ms-auto">
-      <li class="nav-item lh-1 me-3">
-        <span class="badge bg-label-success">Admin</span>
+      <li class="nav-item lh-1 me-3 d-none d-md-block">
+        <span class="badge bg-label-success">Admin Session</span>
       </li>
-      <li class="nav-item navbar-dropdown dropdown-user dropdown">
-        <button class="nav-link dropdown-toggle hide-arrow btn btn-link p-0" type="button">
-          <div class="avatar avatar-online">
-            <img src="assets/img/avatars/1.png" alt="Admin avatar" class="w-px-40 h-auto rounded-circle" />
-          </div>
-        </button>
+      <li class="nav-item me-3 d-none d-md-flex align-items-center text-muted">
+        {{ currentUserName() || 'Admin' }}
+      </li>
+      <li class="nav-item me-2">
+        <button class="btn btn-sm btn-outline-primary" type="button" (click)="openFrontPortal()">Open Storefront</button>
+      </li>
+      <li class="nav-item">
+        <button class="btn btn-sm btn-outline-danger" type="button" (click)="logout()">Logout</button>
       </li>
     </ul>
   </div>

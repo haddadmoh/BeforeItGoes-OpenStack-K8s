@@ -124,6 +124,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/deliveries/*/rate").hasAnyRole("CLIENT", "ADMIN")
                         .requestMatchers(HttpMethod.GET,  "/deliveries/analytics").hasRole("ADMIN")
 
+                        // ── AI endpoints ───────────────────────────────────
+                        .requestMatchers("/ai/**").authenticated()
+
                         // ── Analytics ──────────────────────────────────────
                         .requestMatchers(HttpMethod.GET, "/analytics/vendor").hasAnyRole("VENDOR")
                         .requestMatchers(HttpMethod.GET, "/analytics/admin").hasRole("ADMIN")

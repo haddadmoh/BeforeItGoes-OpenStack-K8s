@@ -1,0 +1,93 @@
+<div class="container-xxl flex-grow-1 container-p-y">
+  @if (errorMessage()) {
+    <div class="alert alert-danger" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (isLoading()) {
+    <div class="card">
+      <div class="card-body d-flex align-items-center gap-2 text-muted">
+        <div class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></div>
+        <span>Loading offer details...</span>
+      </div>
+    </div>
+  } @else if (offer(); as currentOffer) {
+    <div class="card mb-4">
+      <div class="card-header d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+        <div>
+          <h4 class="mb-1">{{ currentOffer.title }}</h4>
+          <p class="text-muted mb-0">Created {{ currentOffer.createdAt | date: 'medium' }}</p>
+        </div>
+
+        <div class="d-flex gap-2 align-items-center">
+          <span class="badge" [class]="statusBadgeClass(currentOffer.status)">{{ currentOffer.status }}</span>
+          <a class="btn btn-outline-secondary" routerLink="/admin/offers">Back</a>
+          @if (canManage()) {
+            <a class="btn btn-primary" [routerLink]="['/admin/offers', currentOffer.id, 'edit']">Edit Offer</a>
+          }
+        </div>
+      </div>
+
+      <div class="card-body">
+        <div class="row g-4">
+          <div class="col-lg-8">
+            <h6>Description</h6>
+            <p class="mb-4">{{ currentOffer.description }}</p>
+
+            <div class="row g-3">
+              <div class="col-md-6">
+                <div class="detail-card">
+                  <span class="text-muted">Original Price</span>
+                  <h6 class="mb-0">{{ formatTnd(currentOffer.originalPrice) }}</h6>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="detail-card">
+                  <span class="text-muted">Discounted Price</span>
+                  <h6 class="mb-0">{{ formatTnd(currentOffer.discountedPrice) }}</h6>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="detail-card">
+                  <span class="text-muted">Quantity Available</span>
+                  <h6 class="mb-0">{{ currentOffer.quantityAvailable }}</h6>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="detail-card">
+                  <span class="text-muted">Category</span>
+                  <h6 class="mb-0">{{ currentOffer.category }}</h6>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="detail-card">
+                  <span class="text-muted">Pickup Start</span>
+                  <h6 class="mb-0">{{ currentOffer.pickupStartTime | date: 'medium' }}</h6>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="detail-card">
+                  <span class="text-muted">Pickup End</span>
+                  <h6 class="mb-0">{{ currentOffer.pickupEndTime | date: 'medium' }}</h6>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-4">
+            <div class="image-panel h-100">
+              @if (currentOffer.imageUrl) {
+                <img [src]="currentOffer.imageUrl" class="img-fluid rounded" alt="Offer image" />
+              } @else {
+                <div class="empty-image d-flex align-items-center justify-content-center rounded">
+                  <span class="text-muted">No image</span>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <app-item-list [offerId]="currentOffer.id" [canManage]="canManage()"></app-item-list>
+  }
+</div>

@@ -280,11 +280,11 @@
   }
 
   &__discount {
-    position: absolute; top: 12px; right: 12px;
     background: var(--primary); color: var(--white);
-    font-size: .78rem; font-weight: 800;
-    padding: 4px 10px; border-radius: 100px;
-    box-shadow: var(--shadow-primary);
+    font-size: .72rem; font-weight: 800;
+    padding: 3px 9px; border-radius: 100px;
+    box-shadow: 0 2px 6px rgba(128,181,0,.30);
+    white-space: nowrap; align-self: center;
   }
 
   &__body {
@@ -339,6 +339,37 @@
   display: flex; align-items: center; gap: 4px;
   font-size: .78rem; color: var(--text-light);
   mat-icon { font-size: 14px; width: 14px; height: 14px; }
+}
+
+// ── Favorite button — top-right of image ────────────────
+.favorite-btn {
+  position: absolute; top: 10px; right: 10px;
+  width: 36px; height: 36px;
+  background: rgba(255,255,255,.92);
+  border: none; border-radius: 50%; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,.18);
+  transition: transform .2s, background .2s, box-shadow .2s;
+  z-index: 2;
+
+  .favorite-btn__icon {
+    font-size: 18px; width: 18px; height: 18px;
+    color: var(--text-light);
+    transition: color .2s, transform .2s;
+  }
+
+  &:hover {
+    transform: scale(1.12);
+    box-shadow: 0 4px 14px rgba(0,0,0,.22);
+    background: var(--white);
+    .favorite-btn__icon { color: #e53935; transform: scale(1.1); }
+  }
+
+  &--active {
+    background: rgba(229,57,53,.10);
+    .favorite-btn__icon { color: #e53935; }
+    &:hover { background: rgba(229,57,53,.18); }
+  }
 }
 
 // ── Action icon buttons ──────────────────────────────────

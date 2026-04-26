@@ -1,0 +1,187 @@
+<section class="auth-shell section-bg-1">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-xl-8 col-lg-9">
+        <div class="auth-card">
+          <div class="section-title-area text-center mb-30">
+            <h2 class="section-title">Create Your Account</h2>
+            <p>Choose your role first, then complete only the fields that matter for that account type.</p>
+          </div>
+
+          <div *ngIf="errorMessage" class="alert alert-danger mb-20">{{ errorMessage }}</div>
+
+          <app-external-auth-options
+            heading="Get started with a provider"
+            actionPrefix="Continue with"
+            dividerText="or create your account manually"
+          />
+
+          <form [formGroup]="signUpForm" (ngSubmit)="submit()" class="auth-grid">
+            <div class="auth-field auth-field--full">
+              <label>Account Type</label>
+              <div class="account-type-grid">
+                <label
+                  *ngFor="let accountType of accountTypes"
+                  class="account-type-card"
+                  [class.is-selected]="signUpForm.controls.role.value === accountType.value"
+                >
+                  <input type="radio" formControlName="role" [value]="accountType.value" />
+                  <span class="account-type-card__title">{{ accountType.label }}</span>
+                  <span class="account-type-card__description">{{ accountType.description }}</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="auth-role-banner auth-field--full" [class.auth-role-banner--business]="showBusinessFields">
+              <h3>{{ isVendor ? 'Vendor store setup' : isRecyclePartner ? 'Recycle partner setup' : 'Client account setup' }}</h3>
+              <p>
+                {{
+                  isVendor
+                    ? 'Add your store schedule, description and a strong visual so your vendor card feels complete from day one.'
+                    : isRecyclePartner
+                      ? 'Share your opening hours and a short description so users understand your recycling point immediately.'
+                      : 'Keep the essentials only for a clean client onboarding experience.'
+                }}
+              </p>
+            </div>
+
+            <div class="auth-field">
+              <label for="fullName">Full Name</label>
+              <input id="fullName" type="text" formControlName="fullName" />
+              <small *ngIf="signUpForm.controls.fullName.touched && signUpForm.controls.fullName.hasError('required')">Full name is required.</small>
+              <small *ngIf="signUpForm.controls.fullName.touched && signUpForm.controls.fullName.hasError('minlength')">Full name is too short.</small>
+              <small *ngIf="signUpForm.controls.fullName.touched && signUpForm.controls.fullName.hasError('maxlength')">Full name is too long.</small>
+            </div>
+
+            <div class="auth-field">
+              <label for="email">Email</label>
+              <input id="email" type="email" formControlName="email" />
+              <small *ngIf="signUpForm.controls.email.touched && signUpForm.controls.email.hasError('required')">Email is required.</small>
+              <small *ngIf="signUpForm.controls.email.touched && signUpForm.controls.email.hasError('email')">Please enter a valid email.</small>
+            </div>
+
+            <div class="auth-field">
+              <label for="phone">Phone</label>
+              <input id="phone" type="text" formControlName="phone" />
+              <small *ngIf="signUpForm.controls.phone.touched && signUpForm.controls.phone.hasError('pattern')">Please enter a valid phone number.</small>
+            </div>
+
+            <div class="auth-field">
+              <label for="city">City</label>
+              <input id="city" type="text" formControlName="city" />
+              <small *ngIf="signUpForm.controls.city.touched && signUpForm.controls.city.hasError('maxlength')">City is too long.</small>
+            </div>
+
+            <div class="auth-field auth-field--full">
+              <label for="address">Address</label>
+              <input id="address" type="text" formControlName="address" />
+              <small *ngIf="signUpForm.controls.address.touched && signUpForm.controls.address.hasError('maxlength')">Address is too long.</small>
+            </div>
+
+            <div class="auth-field">
+              <label for="postalCode">Postal Code</label>
+              <input id="postalCode" type="text" formControlName="postalCode" />
+              <small *ngIf="signUpForm.controls.postalCode.touched && signUpForm.controls.postalCode.hasError('pattern')">Postal code format is invalid.</small>
+            </div>
+
+            <ng-container *ngIf="showBusinessFields">
+              <div class="auth-field">
+                <label for="openingTime">Opening Time</label>
+                <input id="openingTime" type="time" formControlName="openingTime" />
+                <small *ngIf="signUpForm.controls.openingTime.touched && signUpForm.controls.openingTime.hasError('pattern')">
+                  Use the HH:mm format.
+                </small>
+                <small *ngIf="signUpForm.controls.openingTime.touched && signUpForm.hasError('businessHoursRequired')">
+                  Opening time is required.
+                </small>
+              </div>
+
+              <div class="auth-field">
+                <label for="closingTime">Closing Time</label>
+                <input id="closingTime" type="time" formControlName="closingTime" />
+                <small *ngIf="signUpForm.controls.closingTime.touched && signUpForm.controls.closingTime.hasError('pattern')">
+                  Use the HH:mm format.
+                </small>
+                <small *ngIf="signUpForm.controls.closingTime.touched && signUpForm.hasError('businessHoursRequired')">
+                  Closing time is required.
+                </small>
+                <small *ngIf="(signUpForm.controls.openingTime.touched || signUpForm.controls.closingTime.touched) && signUpForm.hasError('invalidBusinessHours')">
+                  Closing time must be later than opening time.
+                </small>
+              </div>
+
+              <div class="auth-field auth-field--full">
+                <label for="description">{{ isVendor ? 'Store Description' : 'Partner Description' }}</label>
+                <textarea
+                  id="description"
+                  rows="5"
+                  formControlName="description"
+                  [placeholder]="
+                    isVendor
+                      ? 'Tell customers what your store offers and what makes it worth visiting.'
+                      : 'Describe the services or materials your collection point handles.'
+                  "
+                ></textarea>
+                <small *ngIf="signUpForm.controls.description.touched && signUpForm.controls.description.hasError('maxlength')">
+                  Description is too long.
+                </small>
+              </div>
+            </ng-container>
+
+            <div *ngIf="isVendor" class="auth-field auth-field--full">
+              <app-image-upload-field
+                label="Store Photo"
+                hint="Add a JPG, PNG or WEBP image to represent your storefront."
+                [previewUrl]="selectedPhotoPreview"
+                [isBusy]="isSubmitting"
+                previewAlt="Vendor store preview"
+                emptyTitle="Drop your store image here"
+                emptyDescription="or click to select a local file"
+                buttonLabel="Choose store image"
+                (fileSelected)="handlePhotoSelection($event)"
+              />
+              <small *ngIf="photoMessage">{{ photoMessage }}</small>
+            </div>
+
+            <div class="auth-field">
+              <label for="password">Password</label>
+              <input id="password" type="password" formControlName="password" />
+              <small *ngIf="signUpForm.controls.password.touched && signUpForm.controls.password.hasError('required')">Password is required.</small>
+              <small *ngIf="signUpForm.controls.password.touched && signUpForm.controls.password.hasError('minlength')">Password must contain at least 8 characters.</small>
+              <small *ngIf="signUpForm.controls.password.touched && signUpForm.controls.password.hasError('pattern')">Use uppercase, lowercase and a number.</small>
+            </div>
+
+            <div class="auth-field">
+              <label for="confirmPassword">Confirm Password</label>
+              <input id="confirmPassword" type="password" formControlName="confirmPassword" />
+              <small *ngIf="signUpForm.controls.confirmPassword.touched && signUpForm.controls.confirmPassword.hasError('required')">Please confirm your password.</small>
+              <small *ngIf="signUpForm.touched && signUpForm.hasError('passwordMismatch')">Password confirmation does not match.</small>
+            </div>
+
+            <div class="auth-actions auth-field--full">
+              <app-recaptcha-widget
+                *ngIf="recaptchaSiteKey"
+                [siteKey]="recaptchaSiteKey"
+                (tokenChange)="handleCaptchaToken($event)"
+              />
+              <small *ngIf="captchaMessage" class="captcha-feedback">{{ captchaMessage }}</small>
+
+              <button
+                class="theme-btn-1 btn btn-effect-1"
+                type="submit"
+                [disabled]="isSubmitting || signUpForm.invalid || isCaptchaLoading || !recaptchaSiteKey || !recaptchaToken"
+              >
+                {{ isSubmitting ? 'Creating Account...' : 'Create Account' }}
+              </button>
+            </div>
+          </form>
+
+          <p class="auth-switch">
+            Already registered?
+            <a routerLink="/sign-in">Sign in here</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

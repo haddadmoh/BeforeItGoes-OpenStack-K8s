@@ -2,7 +2,7 @@ import { Injectable, OnDestroy } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, Subscription } from 'rxjs';
 import { NotificationDTO } from '../../../../pages/marketPlace/offers/models/Notification.model';
-import { AuthService } from '../../../../auth/services/auth.service';
+import { AuthService } from 'src/app/core/services/auth.service';
 import { environment } from '../../../../../environments/environment';
 
 // ── SockJS + STOMP (installés via npm) ──────────────────

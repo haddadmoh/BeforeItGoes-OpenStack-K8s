@@ -2,7 +2,7 @@ import { Injectable, NgZone, OnDestroy } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { NotificationDTO } from '../models/notification.model';
-import { AuthService } from '../../../../auth/services/auth.service';
+import { AuthService } from 'src/app/core/services/auth.service';
 import { environment } from '../../../../../environments/environment';
 import { Client, IMessage } from '@stomp/stompjs';
 

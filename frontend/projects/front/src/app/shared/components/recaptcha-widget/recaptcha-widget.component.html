@@ -1,0 +1,5 @@
+<div class="recaptcha-shell">
+  <div #recaptchaHost class="recaptcha-host"></div>
+  <small *ngIf="isLoading" class="recaptcha-info">Loading captcha challenge...</small>
+  <small *ngIf="loadError" class="recaptcha-error">{{ loadError }}</small>
+</div>

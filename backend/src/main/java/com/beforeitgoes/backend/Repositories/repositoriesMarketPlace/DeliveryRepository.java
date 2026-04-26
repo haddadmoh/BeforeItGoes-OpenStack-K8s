@@ -101,6 +101,18 @@ public interface DeliveryRepository extends JpaRepository<Delivery, Long> {
             """)
     List<Delivery> findAllActiveWithDetails();
 
+    /** Single delivery with all associations eagerly loaded — avoids N+1 in simulation start */
+    @Query("""
+            SELECT d FROM Delivery d
+            JOIN FETCH d.livreur
+            JOIN FETCH d.reservation r
+            JOIN FETCH r.offer o
+            JOIN FETCH o.vendor
+            JOIN FETCH r.user
+            WHERE d.id = :id
+            """)
+    Optional<Delivery> findByIdWithDetails(@Param("id") Long id);
+
     // ── Analytics ──────────────────────────────────────────────────────────────
 
     List<Delivery> findByLivreurIdAndStatus(Long livreurId, DeliveryStatus status);

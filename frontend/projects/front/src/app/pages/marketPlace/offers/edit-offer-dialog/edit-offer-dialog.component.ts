@@ -266,7 +266,7 @@ export class EditOfferDialogComponent implements OnInit {
           this.isLoading = false;
           this.snackBar.open('✅ Offer updated successfully!', 'Close', {
             duration: 4000, panelClass: ['snack-success'],
-            horizontalPosition: 'right', verticalPosition: 'bottom',
+            horizontalPosition: 'right', verticalPosition: 'top',
           });
           this.dialogRef.close(updated);
         },
@@ -275,7 +275,7 @@ export class EditOfferDialogComponent implements OnInit {
           const msg = err?.error?.message ?? '❌ Error updating offer. Please try again.';
           this.snackBar.open(msg, 'Close', {
             duration: 5000, panelClass: ['snack-error'],
-            horizontalPosition: 'right', verticalPosition: 'bottom',
+            horizontalPosition: 'right', verticalPosition: 'top',
           });
           console.error(err);
           this.cdr.detectChanges();

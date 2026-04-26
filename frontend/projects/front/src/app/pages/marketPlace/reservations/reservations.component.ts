@@ -25,7 +25,7 @@ import {
   ReservationResponseDTO,
   ReservationPageResponseDTO,
 } from '../offers/models/reservation.model';
-import { AuthService }              from '../../../auth/services/auth.service';
+import { AuthService }              from 'src/app/core/services/auth.service';
 import { DeliveryService }          from '../delivery/delivery.service';
 import {
   ReservationStatusWsService,
@@ -35,6 +35,8 @@ import { EditReservationDialogComponent } from './edit-reservation-dialog/edit-r
 import { ConfirmDialogComponent }   from '../offers/confirm-dialog/confirm-dialog.component';
 import { ReviewDialogComponent, ReviewDialogData } from '../reviews/review-dialog/review-dialog.component';
 import { ReviewService }            from '../reviews/review.service';
+import { AiPanelComponent }         from '../offers/ai-panel/ai-panel.component';
+import { AiEtaRequest }             from '../offers/services/ai.service';
 
 @Component({
   selector: 'app-reservations',
@@ -46,6 +48,7 @@ import { ReviewService }            from '../reviews/review.service';
     MatPaginatorModule, MatProgressSpinnerModule,
     MatSnackBarModule, MatTooltipModule, MatDividerModule,
     MatDialogModule, MatNativeDateModule,
+    AiPanelComponent,
   ],
   templateUrl: './reservations.component.html',
   styleUrls:   ['./reservations.component.scss'],
@@ -103,6 +106,24 @@ export class ReservationsComponent implements OnInit, OnDestroy {
 
   get isVendor(): boolean { return this.authService.isVendor(); }
   get isClient(): boolean { return this.authService.isClient(); }
+  get currentUserId(): number | null { return this.authService.session()?.userId ?? null; }
+
+  get firstConfirmedReservationId(): number | null {
+    const confirmed = this.reservations.find(r => r.status === 'CONFIRMED');
+    return confirmed?.id ?? null;
+  }
+
+  get defaultEtaRequest(): AiEtaRequest | null {
+    const r = this.reservations.find(r => r.status === 'CONFIRMED' || r.status === 'PENDING');
+    if (!r) return null;
+    return {
+      originLat: 36.8190,
+      originLng: 10.1658,
+      destinationLat: 36.8190,
+      destinationLng: 10.1658,
+      preparationMinutes: 15,
+    };
+  }
   get displayedColumns(): string[] {
     return this.isVendor ? this.vendorColumns : this.clientColumns;
   }

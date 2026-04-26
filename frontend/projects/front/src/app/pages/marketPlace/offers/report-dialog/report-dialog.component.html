@@ -1,0 +1,47 @@
+<div class="report-dialog">
+  <!-- Close Button (Top-Right) -->
+  <button mat-icon-button class="close-btn" (click)="onCancel()" aria-label="Close dialog">
+    <mat-icon>close</mat-icon>
+  </button>
+
+  <!-- Icon & Title -->
+  <div class="dialog-header">
+    <div class="icon-circle">
+      <mat-icon>flag</mat-icon>
+    </div>
+    <h1 class="title">Report Review 🚩</h1>
+    <p class="subtitle">Help keep the community safe by reporting inappropriate content.</p>
+  </div>
+
+  <!-- Divider -->
+  <div class="divider"></div>
+
+  <!-- Form -->
+  <form [formGroup]="reportForm" class="form-section">
+    <!-- Radio Group -->
+    <mat-radio-group formControlName="reason" class="radio-group">
+      @for (option of reasons; track option.value) {
+        <mat-radio-button [value]="option.value" class="radio-option">
+          <div class="radio-content">
+            <span class="radio-label">{{ option.label }}</span>
+            <span class="radio-description">{{ option.description }}</span>
+          </div>
+        </mat-radio-button>
+      }
+    </mat-radio-group>
+  </form>
+
+  <!-- Action Buttons -->
+  <div class="dialog-actions">
+    <button mat-stroked-button (click)="onCancel()" class="btn-cancel">Cancel</button>
+    <button
+      mat-raised-button
+      color="warn"
+      (click)="onReport()"
+      [disabled]="reportForm.invalid"
+      class="btn-report"
+    >
+      Report →
+    </button>
+  </div>
+</div>

@@ -1,0 +1,16 @@
+.recaptcha-shell {
+  display: grid;
+  gap: 8px;
+}
+
+.recaptcha-host {
+  min-height: 78px;
+}
+
+.recaptcha-info {
+  color: #5f7472;
+}
+
+.recaptcha-error {
+  color: #c0392b;
+}

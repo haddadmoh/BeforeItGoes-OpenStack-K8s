@@ -10,7 +10,7 @@ import { Subscription }         from 'rxjs';
 import { DeliveryTrackingComponent }  from './delivery-tracking.component';
 import { DeliveryMapComponent }       from './delivery-map.component';
 import { LivreurGpsService }          from './livreur-gps.service';
-import { AuthService }                from '../../../auth/services/auth.service';
+import { AuthService }                from 'src/app/core/services/auth.service';
 
 /**
  * Page de démonstration du tracking GPS.

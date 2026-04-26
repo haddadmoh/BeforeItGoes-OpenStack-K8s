@@ -1,0 +1,159 @@
+<div class="basket-items">
+
+  <!-- ══ HEADER ══════════════════════════════════════════ -->
+  <div class="basket-items__header">
+    <div class="basket-items__title">
+      <div class="basket-items__title-icon">
+        <mat-icon>inventory_2</mat-icon>
+      </div>
+      <div>
+        <h3>Basket Items</h3>
+        <p>{{ items.length }} item{{ items.length !== 1 ? 's' : '' }} in this basket</p>
+      </div>
+    </div>
+
+    @if (!readOnly && !showForm) {
+      <button class="btn-add" (click)="openAddForm()">
+        <mat-icon>add</mat-icon>
+        Add Item
+      </button>
+    }
+  </div>
+
+  <!-- ══ LOADING ══════════════════════════════════════════ -->
+  @if (isLoading) {
+    <div class="basket-items__loading">
+      <mat-spinner diameter="28"></mat-spinner>
+      <span>Loading items…</span>
+    </div>
+  }
+
+  <!-- ══ EMPTY ════════════════════════════════════════════ -->
+  @else if (items.length === 0 && !showForm) {
+    <div class="basket-items__empty">
+      <mat-icon>shopping_basket</mat-icon>
+      <p>No items yet. Add products to describe your basket contents.</p>
+    </div>
+  }
+
+  <!-- ══ ITEM LIST ════════════════════════════════════════ -->
+  @else if (!showForm) {
+    <div class="item-list">
+      @for (item of items; track trackById($index, item)) {
+        <div class="item-row" [class.item-row--deleting]="isDeleting(item.id)">
+
+          <!-- Icon + Info -->
+          <div class="item-row__left">
+            <div class="item-row__icon">
+              <mat-icon>fastfood</mat-icon>
+            </div>
+            <div class="item-row__info">
+              <span class="item-row__name">{{ item.name }}</span>
+              <span class="item-row__qty">
+                <mat-icon>tag</mat-icon>
+                × {{ item.quantity }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Actions -->
+          @if (!readOnly) {
+            <div class="item-row__actions">
+              <button class="action-btn action-btn--edit"
+                      (click)="openEditForm(item)"
+                      matTooltip="Edit item">
+                <mat-icon>edit</mat-icon>
+              </button>
+
+              <button class="action-btn action-btn--delete"
+                      (click)="deleteItem(item)"
+                      [disabled]="isDeleting(item.id)"
+                      matTooltip="Delete item">
+                @if (isDeleting(item.id)) {
+                  <mat-spinner diameter="16"></mat-spinner>
+                } @else {
+                  <mat-icon>delete</mat-icon>
+                }
+              </button>
+            </div>
+          }
+
+        </div>
+      }
+    </div>
+
+    <!-- Add more button after list -->
+    @if (!readOnly) {
+      <button class="btn-add-inline" (click)="openAddForm()">
+        <mat-icon>add_circle_outline</mat-icon>
+        Add another item
+      </button>
+    }
+  }
+
+  <!-- ══ FORM — ADD / EDIT ═════════════════════════════════ -->
+  @if (showForm) {
+    <div class="item-form">
+      <div class="item-form__header">
+        <mat-icon>{{ editingItem ? 'edit' : 'add_circle' }}</mat-icon>
+        <span>{{ editingItem ? 'Edit Item' : 'New Item' }}</span>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" autocomplete="off">
+
+        <!-- Name -->
+        <div class="form-field">
+          <label class="form-field__label">
+            <mat-icon>label</mat-icon>
+            Product Name <span class="required">*</span>
+          </label>
+          <input class="form-field__input"
+                 formControlName="name"
+                 placeholder="e.g. Croissant, Sandwich, Juice…"
+                 [class.form-field__input--error]="nameCtrl.invalid && nameCtrl.touched" />
+          @if (nameCtrl.invalid && nameCtrl.touched) {
+            <span class="form-field__error">
+              <mat-icon>error_outline</mat-icon>
+              @if (nameCtrl.hasError('required')) { Name is required }
+              @else if (nameCtrl.hasError('minlength')) { Minimum 2 characters }
+            </span>
+          }
+        </div>
+
+        <!-- Quantity -->
+        <div class="form-field">
+          <label class="form-field__label">
+            <mat-icon>tag</mat-icon>
+            Quantity <span class="required">*</span>
+          </label>
+          <input class="form-field__input form-field__input--qty"
+                 type="number"
+                 formControlName="quantity"
+                 min="1"
+                 [class.form-field__input--error]="quantityCtrl.invalid && quantityCtrl.touched" />
+          @if (quantityCtrl.invalid && quantityCtrl.touched) {
+            <span class="form-field__error">
+              <mat-icon>error_outline</mat-icon>
+              @if (quantityCtrl.hasError('required')) { Quantity is required }
+              @else if (quantityCtrl.hasError('min')) { Minimum quantity is 1 }
+            </span>
+          }
+        </div>
+
+        <!-- Buttons -->
+        <div class="item-form__actions">
+          <button type="button" class="btn-cancel" (click)="cancelForm()">
+            Cancel
+          </button>
+          <button type="submit" class="btn-save"
+                  [disabled]="form.invalid">
+            <mat-icon>{{ editingItem ? 'save' : 'add' }}</mat-icon>
+            {{ editingItem ? 'Save Changes' : 'Add Item' }}
+          </button>
+        </div>
+
+      </form>
+    </div>
+  }
+
+</div>

@@ -1,0 +1,23 @@
+:host {
+  display: block;
+}
+
+.card {
+  border: 1px solid rgba(67, 89, 113, 0.12);
+  border-radius: 0.85rem;
+  box-shadow: 0 10px 24px rgba(67, 89, 113, 0.06);
+}
+
+.card-header {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.card-header h5 {
+  font-weight: 700;
+  color: #314a68;
+}
+
+apx-chart {
+  width: 100%;
+}

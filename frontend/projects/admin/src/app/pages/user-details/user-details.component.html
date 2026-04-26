@@ -1,0 +1,127 @@
+<div class="container-xxl flex-grow-1 container-p-y">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h4 class="mb-1">User Details</h4>
+      <p class="text-muted mb-0">Structured account overview with role-specific profile information.</p>
+    </div>
+    <a class="btn btn-outline-secondary" routerLink="/admin/users">Back to Users</a>
+  </div>
+
+  <div *ngIf="successMessage" class="alert alert-success">{{ successMessage }}</div>
+  <div *ngIf="errorMessage" class="alert alert-danger">{{ errorMessage }}</div>
+  <div *ngIf="isLoading" class="alert alert-info">Loading user details...</div>
+
+  <div *ngIf="!isLoading && user" class="admin-user-layout">
+    <section class="admin-user-hero">
+      <div class="admin-user-hero__media">
+        <ng-container *ngIf="isVendor && user.photoUrl; else userFallback">
+          <img [src]="user.photoUrl" [alt]="user.fullName" class="admin-user-hero__image" />
+        </ng-container>
+        <ng-template #userFallback>
+          <div class="admin-user-hero__avatar">{{ profileInitial }}</div>
+        </ng-template>
+      </div>
+
+      <div class="admin-user-hero__content">
+        <div class="admin-user-badges">
+          <span class="admin-user-badge admin-user-badge--role">{{ user.role.replace('_', ' ') }}</span>
+          <span class="admin-user-badge" [class.admin-user-badge--blocked]="user.status !== 'ACTIVE'">{{ user.status }}</span>
+        </div>
+        <h2>{{ user.fullName }}</h2>
+        <p>{{ heroTitle }}</p>
+
+        <div class="admin-user-highlights">
+          <div>
+            <span>Email</span>
+            <strong>{{ user.email }}</strong>
+          </div>
+          <div>
+            <span>Address</span>
+            <strong>{{ displayValue(locationLabel) }}</strong>
+          </div>
+          <div *ngIf="!isClient">
+            <span>{{ isVendor ? 'Store Hours' : 'Opening Hours' }}</span>
+            <strong>{{ displayValue(formattedSchedule) }}</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="admin-user-grid">
+      <section class="card admin-user-card">
+        <div class="card-body">
+          <h5>General Information</h5>
+          <div class="admin-user-info-grid">
+            <div *ngFor="let field of generalFields" class="admin-user-info-item">
+              <span>{{ field.label }}</span>
+              <strong>{{ displayValue(field.value) }}</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card admin-user-card">
+        <div class="card-body">
+          <h5>Contact Information</h5>
+          <div class="admin-user-info-grid">
+            <div *ngFor="let field of contactFields" class="admin-user-info-item">
+              <span>{{ field.label }}</span>
+              <strong>{{ displayValue(field.value) }}</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section *ngIf="roleFields.length > 0" class="card admin-user-card">
+        <div class="card-body">
+          <h5>{{ isVendor ? 'Store Information' : 'Partner Information' }}</h5>
+          <div class="admin-user-info-grid">
+            <div *ngFor="let field of roleFields" class="admin-user-info-item admin-user-info-item--wide">
+              <span>{{ field.label }}</span>
+              <strong>{{ displayValue(field.value) }}</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card admin-user-card">
+        <div class="card-body">
+          <h5>Account Metadata</h5>
+          <div class="admin-user-info-grid">
+            <div *ngFor="let field of metadataFields" class="admin-user-info-item">
+              <span>{{ field.label }}</span>
+              <strong>{{ displayValue(field.value) }}</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="card admin-user-card admin-user-card--actions">
+        <div class="card-body">
+          <h5>Account Actions</h5>
+          <p class="text-muted">Keep account moderation actions separate from the profile content.</p>
+          <div class="d-grid gap-3">
+            <button
+              *ngIf="user.status === 'ACTIVE'"
+              class="btn btn-danger"
+              type="button"
+              [disabled]="isSubmitting"
+              (click)="blockUser()"
+            >
+              Block User
+            </button>
+            <button
+              *ngIf="user.status !== 'ACTIVE'"
+              class="btn btn-success"
+              type="button"
+              [disabled]="isSubmitting"
+              (click)="unblockUser()"
+            >
+              Unblock User
+            </button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>

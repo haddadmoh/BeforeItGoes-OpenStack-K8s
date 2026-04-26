@@ -167,11 +167,17 @@ export class ReservationDialogComponent implements OnInit {
 
     locationRef.afterClosed().subscribe((result: LocationResult | null) => {
       if (result) {
-        // 3. Mettre à jour les données avec les coordonnées choisies
-        const current = this.reservationTempService.get()!;
-        this.reservationTempService.set({ ...current, destLat: result.lat, destLng: result.lng });
+        // 3. Merge delivery coordinates into the existing temp data.
+        // Guard against a null read — if sessionStorage was somehow cleared
+        // between set() and here, re-write the full data with coordinates.
+        const current = this.reservationTempService.get();
+        if (current) {
+          this.reservationTempService.set({ ...current, destLat: result.lat, destLng: result.lng });
+        }
+        // If current is null here, the base data was lost — navigate anyway
+        // and PaymentComponent will redirect to /offers with a clear message.
       }
-      // 4. Naviguer vers le paiement (avec ou sans coordonnées)
+      // 4. Navigate to payment (with or without delivery coordinates)
       this.router.navigate(['/payment']);
     });
   }

@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard, vendorGuard } from './auth/guards/auth.guard';
+import { paymentGuard } from './pages/marketPlace/payments/guards/payment.guard';
 
 export const routes: Routes = [
   {
@@ -83,7 +84,7 @@ export const routes: Routes = [
       // ✅ /payment — nouvelle réservation (données temporaires du dialog)
       {
         path: 'payment',
-        canActivate: [authGuard],
+        canActivate: [authGuard, paymentGuard],
         loadComponent: () =>
           import('./pages/marketPlace/payments/components/payment/payment.component').then(
             (m) => m.PaymentComponent,
@@ -92,7 +93,7 @@ export const routes: Routes = [
       // ✅ /payment/:id — paiement d'une réservation existante
       {
         path: 'payment/:id',
-        canActivate: [authGuard],
+        canActivate: [authGuard, paymentGuard],
         loadComponent: () =>
           import('./pages/marketPlace/payments/components/payment/payment.component').then(
             (m) => m.PaymentComponent,
@@ -121,6 +122,47 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/marketPlace/analytics/vendor-dashboard/vendor-dashboard.component').then(
             (m) => m.VendorDashboardComponent,
+          ),
+      },
+      {
+        path: 'sign-up',
+        canActivate: [guestGuard],
+        loadComponent: () =>
+          import('./auth/signup/signup.component').then((m) => m.SignupComponent),
+      },
+      {
+        path: 'auth/verify-email',
+        loadComponent: () =>
+          import('./pages/verify-email/verify-email.component').then(
+            (m) => m.VerifyEmailComponent,
+          ),
+      },
+      {
+        path: 'auth/external/callback',
+        loadComponent: () =>
+          import('./pages/external-auth-callback/external-auth-callback.component').then(
+            (m) => m.ExternalAuthCallbackComponent,
+          ),
+      },
+      {
+        path: 'profile',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/profile/profile.component').then((m) => m.ProfileComponent),
+      },
+      {
+        path: 'favorites',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/marketPlace/favorites/favorites.component').then(
+            (m) => m.FavoritesComponent,
+          ),
+      },
+      {
+        path: 'recycle-partners',
+        loadComponent: () =>
+          import('./pages/recycle-partners/recycle-partners.component').then(
+            (m) => m.RecyclePartnersComponent,
           ),
       },
       { path: '**', redirectTo: 'home' },

@@ -406,5 +406,14 @@
       </div>
     }
 
+    <!-- ── AI Insights Panel ────────────���────────── -->
+    @if (reservations.length > 0) {
+      <app-ai-panel
+        [userId]="currentUserId"
+        [reservationId]="firstConfirmedReservationId"
+        [etaRequest]="defaultEtaRequest">
+      </app-ai-panel>
+    }
+
   </div>
 </div>

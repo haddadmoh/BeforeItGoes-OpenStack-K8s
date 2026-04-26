@@ -12,7 +12,7 @@ import {
 } from 'rxjs';
 import { catchError, map, shareReplay, throttleTime } from 'rxjs/operators';
 
-import { AuthService }  from '../../../auth/services/auth.service';
+import { AuthService }  from 'src/app/core/services/auth.service';
 import { environment }  from '../../../../environments/environment';
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -253,11 +253,8 @@ export class DeliveryMapComponent implements OnInit, OnDestroy {
   @Input() clientName  = 'Client';
   @Input() mapHeight: string | number = '420px';
 
-  /** Minimum displacement (metres) before re-querying Directions API. */
-  @Input() routeThresholdM = 50;
-
-  /** Minimum bearing change (degrees) before re-querying Directions API. */
-  @Input() headingThresholdDeg = 30;
+  /** When true, route is fetched once on first position and never recalculated. */
+  @Input() fixedRoute = true;
 
   /** Emits whenever the delivery status changes (received via WebSocket). */
   @Output() statusChange = new EventEmitter<string>();
@@ -328,12 +325,10 @@ export class DeliveryMapComponent implements OnInit, OnDestroy {
   private _animFrameId: number | null = null;
   private readonly ANIM_DURATION_MS   = 3_500;
 
-  // ── Route optimisation ────────────────────────────────────────────────────
+  // ── Route state ───────────────────────────────────────────────────────────
 
-  private _lastRouteCalcPos: google.maps.LatLngLiteral | null = null;
-
-  // Bearing (0–360°) at the last Directions API call — used to detect turns.
-  private _lastRouteBearing: number | null = null;
+  /** True after the route has been fetched once; prevents re-fetching. */
+  private _routeFetched = false;
 
   // ── Position stream ───────────────────────────────────────────────────────
 
@@ -373,6 +368,19 @@ export class DeliveryMapComponent implements OnInit, OnDestroy {
     } else {
       console.warn('[DeliveryMap] livreurLat/Lng are null — driver marker will not show until WebSocket update');
     }
+
+    // Pre-calculate the fixed route once the Maps API is ready
+    this._subs.add(
+      this.mapsApiLoaded?.subscribe(loaded => {
+        if (loaded && this.livreurLat != null && this.livreurLng != null && !this._routeFetched) {
+          this._routeFetched = true;
+          this._calculateRoute(
+            { lat: this.livreurLat, lng: this.livreurLng },
+            this.clientPosition,
+          );
+        }
+      }),
+    );
 
     /*
      * Throttle the position stream so that a burst of messages after a
@@ -578,9 +586,10 @@ export class DeliveryMapComponent implements OnInit, OnDestroy {
 
       this._recentreMap(newPos);
 
-      if (this._shouldRecalculateRoute(newPos)) {
-        this._lastRouteCalcPos  = newPos;
-        this._lastRouteBearing  = this._bearing(from, newPos);
+      // Fetch route only ONCE — on first position received.
+      // fixedRoute=true prevents re-querying the Directions API as the driver moves.
+      if (!this._routeFetched) {
+        this._routeFetched = true;
         this._calculateRoute(newPos, this.clientPosition);
       }
 
@@ -626,36 +635,12 @@ export class DeliveryMapComponent implements OnInit, OnDestroy {
   // ── Route recalculation gate ──────────────────────────────────────────────
 
   /*
-   * BEFORE: only checked displacement distance.
-   *
-   * AFTER:  also checks bearing change.
-   *
-   *   Why bearing? A delivery driver turning at a junction moves only a few
-   *   metres but may need a completely different route. Checking bearing
-   *   catches this case without lowering the distance threshold
-   *   (which would increase Directions API quota usage on straight roads).
-   *
-   *   Threshold: routeThresholdM (default 50 m) and
-   *              headingThresholdDeg (default 30°) — both configurable via @Input.
+   * Route is fetched exactly once (_routeFetched flag).
+   * This method is intentionally a no-op stub kept for reference only.
+   * With fixedRoute = true the Directions API is never called again after
+   * the first successful response.
    */
-  private _shouldRecalculateRoute(newPos: google.maps.LatLngLiteral): boolean {
-    if (!this._lastRouteCalcPos) return true;  // always calculate first route
-
-    // Distance check
-    const distM = this._haversineMeters(this._lastRouteCalcPos, newPos);
-    if (distM >= this.routeThresholdM) return true;
-
-    // Bearing change check (only meaningful if driver has moved at all)
-    if (distM > 5 && this._lastRouteBearing !== null) {
-      const currentBearing = this._bearing(this._lastRouteCalcPos, newPos);
-      const delta = Math.abs(currentBearing - this._lastRouteBearing);
-      // Normalise to 0–180° (a 350° change is the same as a 10° change)
-      const normalised = delta > 180 ? 360 - delta : delta;
-      if (normalised >= this.headingThresholdDeg) return true;
-    }
-
-    return false;
-  }
+  // (removed — _shouldRecalculateRoute is not used when fixedRoute = true)
 
   // ── Map recentering ───────────────────────────────────────────────────────
 

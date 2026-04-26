@@ -9,6 +9,7 @@ import { MatButtonModule }     from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { loadStripe, Stripe, StripeCardElement } from '@stripe/stripe-js';
+import { Subscription } from 'rxjs';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
@@ -48,9 +49,15 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
   mode: 'new' | 'existing' = 'new';
   reservationId?: number;
 
-  private stripe:      Stripe           | null = null;
+  private stripe:      Stripe            | null = null;
   private cardElement: StripeCardElement | null = null;
   private clientSecret = '';
+
+  // Holds the paramMap subscription so we can unsubscribe on destroy.
+  // Using a live subscription (not snapshot) ensures the component reacts
+  // correctly when Angular reuses the same instance across route changes
+  // (e.g. /payment/13 → /payment).
+  private routeSub?: Subscription;
 
   constructor(
     private route:                  ActivatedRoute,
@@ -62,22 +69,102 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
     private cdr:                    ChangeDetectorRef,
   ) {}
 
+  // ── Lifecycle ─────────────────────────────────────────
+
   ngOnInit(): void {
-    const idParam = this.route.snapshot.paramMap.get('id');
-    if (idParam) {
-      this.mode          = 'existing';
-      this.reservationId = +idParam;
-      this.loadExistingReservation();
-    } else {
-      this.mode = 'new';
-      if (!this.reservationTempService.hasData()) {
-        this.router.navigate(['/offers']);
-      }
-    }
+    // Unsubscribe any previous paramMap subscription before creating a new one.
+    // This handles the case where ngOnInit is called multiple times on a reused
+    // component instance (Angular's default RouteReuseStrategy).
+    this.routeSub?.unsubscribe();
+
+    // Subscribe to the live paramMap observable instead of using snapshot.
+    // snapshot.paramMap is captured once at component creation and does NOT
+    // update when Angular reuses the component for a different route.
+    // The live observable fires immediately with the current params, and again
+    // on every subsequent navigation that reuses this component instance.
+    this.routeSub = this.route.paramMap.subscribe(params => {
+      // Reset all mutable state on every route change so stale values from a
+      // previous navigation (e.g. reservationId = 13) can never bleed through.
+      this.resetState();
+      this.resolveMode(params.get('id'));
+    });
   }
 
   ngAfterViewInit(): void {}
-  ngOnDestroy(): void { this.cardElement?.destroy(); }
+
+  ngOnDestroy(): void {
+    this.routeSub?.unsubscribe();
+    this.cardElement?.destroy();
+  }
+
+  // ── Mode resolution ───────────────────────────────────
+
+  /**
+   * Determines whether we are in "new reservation" or "existing reservation" mode.
+   *
+   * Called from the live paramMap subscription — never from snapshot — so it
+   * always reflects the current URL, even when the component is reused.
+   *
+   * Priority (strict, non-negotiable):
+   *  1. Pending temp data in sessionStorage → ALWAYS "new" mode.
+   *     tempData is the canonical proof that the user just came from the booking
+   *     dialog. It takes absolute priority over any route param, preventing a
+   *     stale /payment/:id URL from hijacking a fresh booking flow.
+   *  2. Route param :id present AND no temp data → "existing" mode.
+   *  3. Neither → redirect to /offers.
+   *
+   * The reservationId is explicitly cleared in the "new" branch so that even if
+   * resetState() somehow ran before a stale value was written, it is guaranteed
+   * to be undefined when payWithCard/payWithCash run.
+   */
+  private resolveMode(idParam: string | null): void {
+    const tempData = this.reservationTempService.get();
+
+    // ── Branch 1: fresh booking flow ─────────────────────────────────────────
+    if (tempData?.offerId) {
+      this.mode         = 'new';
+      this.reservationId = undefined; // explicit — never carry a stale ID
+      console.log('[PaymentComponent] mode=new | offerId=%d | title=%s',
+        tempData.offerId, tempData.offerTitle);
+      return;
+    }
+
+    // ── Branch 2: existing reservation (Pay button from reservations list) ───
+    if (idParam && !tempData) {
+      const parsedId = Number(idParam);
+      if (!isNaN(parsedId) && parsedId > 0) {
+        this.mode          = 'existing';
+        this.reservationId = parsedId;
+        console.log('[PaymentComponent] mode=existing | reservationId=%d', parsedId);
+        this.loadExistingReservation();
+        return;
+      }
+    }
+
+    // ── Branch 3: invalid entry point ────────────────────────────────────────
+    console.warn('[PaymentComponent] No temp data and no valid :id — redirecting to /offers');
+    this.router.navigate(['/offers']);
+  }
+
+  /**
+   * Resets all mutable component state.
+   * Called at the start of every paramMap emission so stale state from a
+   * previous navigation can never bleed into the new flow.
+   */
+  private resetState(): void {
+    this.reservation    = null;
+    this.payment        = null;
+    this.selectedMethod = null;
+    this.isLoadingPage  = false;
+    this.isProcessing   = false;
+    this.paymentSuccess = false;
+    this.errorMessage   = '';
+    this.mode           = 'new';
+    this.reservationId  = undefined;
+    this.clientSecret   = '';
+    this.cardElement?.destroy();
+    this.cardElement    = null;
+  }
 
   // ── Getters ───────────────────────────────────────────
 
@@ -137,29 +224,46 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  // ── Load ──────────────────────────────────────────────
-
-  private handleCashSuccess(message: string): void {
-    this.isProcessing = false;
-    this.paymentSuccess = false;
-    this.reservationTempService.clear();
-    this.snackBar.open(message, 'Close', {
-      duration: 5000, panelClass: ['snack-success'],
-      horizontalPosition: 'right', verticalPosition: 'top',
-    });
-    this.router.navigate(['/reservations']);
-    this.cdr.detectChanges();
-  }
+  // ── Load existing reservation ─────────────────────────
 
   private loadExistingReservation(): void {
+    if (!this.reservationId || this.reservationId <= 0) {
+      console.error('[PaymentComponent] loadExistingReservation called with invalid id=%d',
+        this.reservationId);
+      this.snackBar.open('Invalid reservation ID.', 'Close', {
+        duration: 4000, panelClass: ['snack-error'],
+        horizontalPosition: 'right', verticalPosition: 'top',
+      });
+      this.router.navigate(['/reservations']);
+      return;
+    }
+
     this.isLoadingPage = true;
-    this.reservationService.getReservationById(this.reservationId!).subscribe({
-      next: res => { this.reservation = res; this.loadPayment(); },
-      error: () => {
+    this.reservationService.getReservationById(this.reservationId).subscribe({
+      next: res => {
+        this.reservation = res;
+        this.loadPayment();
+      },
+      error: (err) => {
         this.isLoadingPage = false;
-        this.errorMessage  = 'Reservation not found.';
-        this.cdr.detectChanges();
-      }
+        const status = err?.status;
+        console.warn('[PaymentComponent] loadExistingReservation error | id=%d | status=%d',
+          this.reservationId, status);
+
+        if (status === 404) {
+          // Reservation doesn't exist — redirect rather than showing a dead screen
+          this.snackBar.open(
+            `Reservation #${this.reservationId} was not found.`,
+            'Close',
+            { duration: 5000, panelClass: ['snack-error'],
+              horizontalPosition: 'right', verticalPosition: 'top' }
+          );
+          this.router.navigate(['/reservations']);
+        } else {
+          this.errorMessage = 'Failed to load reservation. Please try again.';
+          this.cdr.detectChanges();
+        }
+      },
     });
   }
 
@@ -171,17 +275,20 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
         if (p.paymentStatus === 'PAID') this.paymentSuccess = true;
         this.cdr.detectChanges();
       },
-      error: () => { this.isLoadingPage = false; this.cdr.detectChanges(); }
+      error: () => {
+        this.isLoadingPage = false;
+        this.cdr.detectChanges();
+      },
     });
   }
 
-  // ── Stripe ────────────────────────────────────────────
+  // ── Stripe setup ──────────────────────────────────────
 
   selectMethod(method: 'CARD' | 'CASH'): void {
     this.selectedMethod = method;
     this.errorMessage   = '';
     this.cardElement?.destroy();
-    this.cardElement = null;
+    this.cardElement    = null;
     if (method === 'CARD') setTimeout(() => this.initStripe(), 100);
     this.cdr.detectChanges();
   }
@@ -205,116 +312,189 @@ export class PaymentComponent implements OnInit, AfterViewInit, OnDestroy {
     this.cardElement.mount(this.cardElementRef.nativeElement);
   }
 
-// ── ✅ CARD (FIXED) ───────────────────────────────────────────
+  // ── CARD payment ──────────────────────────────────────
 
-async payWithCard(): Promise<void> {
-  if (!this.stripe || !this.cardElement) return;
+  async payWithCard(): Promise<void> {
+    if (!this.stripe || !this.cardElement) return;
 
-  this.isProcessing = true;
-  this.errorMessage = '';
-  this.cdr.detectChanges();
+    this.isProcessing = true;
+    this.errorMessage = '';
+    this.cdr.detectChanges();
 
-  try {
-    // 🔥 STEP 1 — CREATE RESERVATION (FIX PRINCIPAL)
+    try {
+      // STEP 1 — Create reservation (new flow only)
+      if (this.mode === 'new') {
+        const dto = this.reservationTempService.toReservationRequest();
+
+        if (!dto) {
+          this.errorMessage = 'Booking data has expired. Please start over.';
+          this.isProcessing = false;
+          this.cdr.detectChanges();
+          return;
+        }
+
+        const reservation = await new Promise<ReservationResponseDTO>((resolve, reject) => {
+          this.reservationService
+            .createReservation({ ...dto, paymentMethod: 'CARD' })
+            .subscribe({ next: resolve, error: reject });
+        });
+
+        console.log('[PaymentComponent] Reservation created | id=%d', reservation.id);
+        this.reservationId = reservation.id;
+        this.reservation   = reservation;
+      }
+
+      // Guard: reservationId must be set and valid before proceeding
+      if (!this.reservationId || this.reservationId <= 0) {
+        throw new Error('Reservation ID is missing. Cannot proceed with payment.');
+      }
+
+      // STEP 2 — Create Stripe PaymentIntent
+      const intent = await new Promise<any>((resolve, reject) => {
+        this.paymentService
+          .createPaymentIntent(this.reservationId!)
+          .subscribe({ next: resolve, error: reject });
+      });
+
+      if (!intent?.clientSecret) {
+        throw new Error('Failed to create payment intent — no client secret returned.');
+      }
+      this.clientSecret = intent.clientSecret;
+
+      // STEP 3 — Confirm card payment with Stripe
+      const result = await this.stripe!.confirmCardPayment(this.clientSecret, {
+        payment_method: { card: this.cardElement! },
+      });
+
+      if (result.error) {
+        this.errorMessage = result.error.message || 'Payment failed.';
+        return;
+      }
+
+      // STEP 4 — Confirm payment on backend
+      if (result.paymentIntent?.status === 'succeeded') {
+        const confirmedPayment = await new Promise<PaymentResponseDTO>((resolve, reject) => {
+          this.paymentService
+            .confirmCardPaymentManually(this.reservationId!)
+            .subscribe({ next: resolve, error: reject });
+        });
+
+        this.payment        = confirmedPayment;
+        this.paymentSuccess = true;
+        this.reservationTempService.clear();
+
+        await this.generateAndSendReceiptEmail();
+
+        this.snackBar.open(
+          '✅ Payment successful! Receipt sent to your email.',
+          'Close',
+          { duration: 6000, panelClass: ['snack-success'],
+            horizontalPosition: 'right', verticalPosition: 'top' },
+        );
+      }
+
+    } catch (err: any) {
+      console.error('[PaymentComponent] payWithCard error:', err);
+      this.errorMessage = err?.error?.message || err?.message || 'An error occurred.';
+    } finally {
+      this.isProcessing = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  // ── CASH payment ──────────────────────────────────────
+
+  payWithCash(): void {
+    this.isProcessing = true;
+    this.errorMessage = '';
+    this.cdr.detectChanges();
+
     if (this.mode === 'new') {
       const dto = this.reservationTempService.toReservationRequest();
-      if (!dto) throw new Error('No reservation data found.');
 
-      const reservation = await new Promise<any>((resolve, reject) => {
-        this.reservationService
-          .createReservation({ ...dto, paymentMethod: 'CARD' })
-          .subscribe({
-            next: resolve,
-            error: reject
-          });
-      });
+      if (!dto) {
+        this.errorMessage = 'Booking data has expired. Please start over.';
+        this.isProcessing = false;
+        this.cdr.detectChanges();
+        return;
+      }
 
-      this.reservationId = reservation.id;
-      this.reservation   = reservation;
-    }
-
-    // 🔥 STEP 2 — CREATE PAYMENT INTENT
-    const intent = await new Promise<any>((resolve, reject) => {
-      this.paymentService
-        .createPaymentIntent(this.reservationId!)
+      this.reservationService
+        .createReservation({ ...dto, paymentMethod: 'CASH' })
         .subscribe({
-          next: resolve,
-          error: reject
+          next: reservation => {
+            this.reservation   = reservation;
+            this.reservationId = reservation.id;
+
+            this.paymentService.createCashPayment(reservation.id).subscribe({
+              next: p => {
+                this.payment = p;
+                this.handleCashSuccess('💵 Reservation created! Pay at pickup.');
+              },
+              error: err => {
+                this.isProcessing = false;
+                this.errorMessage = err?.error?.message || 'Failed to register cash payment.';
+                this.cdr.detectChanges();
+              },
+            });
+          },
+          error: err => {
+            this.isProcessing = false;
+            this.errorMessage = err?.error?.message || 'Failed to create reservation.';
+            this.cdr.detectChanges();
+          },
         });
-    });
 
-    if (!intent) throw new Error('Failed to create payment intent.');
-    this.clientSecret = intent.clientSecret;
+    } else {
+      // Existing reservation — just register the cash payment
+      if (!this.reservationId || this.reservationId <= 0) {
+        this.errorMessage = 'Invalid reservation ID.';
+        this.isProcessing = false;
+        this.cdr.detectChanges();
+        return;
+      }
 
-    // 🔥 STEP 3 — STRIPE PAYMENT
-    const result = await this.stripe.confirmCardPayment(this.clientSecret, {
-      payment_method: { card: this.cardElement },
-    });
-
-    if (result.error) {
-      this.errorMessage = result.error.message || 'Payment failed.';
-      return;
-    }
-
-    // 🔥 STEP 4 — CONFIRM BACKEND
-    if (result.paymentIntent?.status === 'succeeded') {
-
-      const confirmedPayment = await new Promise<any>((resolve, reject) => {
-        this.paymentService
-          .confirmCardPaymentManually(this.reservationId!)
-          .subscribe({
-            next: resolve,
-            error: reject
-          });
+      this.paymentService.createCashPayment(this.reservationId).subscribe({
+        next: p => {
+          this.payment = p;
+          this.handleCashSuccess('💵 Cash payment registered. Pay at pickup!');
+        },
+        error: err => {
+          this.isProcessing = false;
+          this.errorMessage = err?.error?.message || 'Failed to register cash payment.';
+          this.cdr.detectChanges();
+        },
       });
-
-      this.payment = confirmedPayment;
-      this.paymentSuccess = true;
-      this.reservationTempService.clear();
-
-      // ✅ PDF + EMAIL (inchangé)
-      await this.generateAndSendReceiptEmail();
-
-      this.snackBar.open(
-        '✅ Payment successful! Receipt sent to your email.',
-        'Close',
-        {
-          duration: 6000,
-          panelClass: ['snack-success'],
-          horizontalPosition: 'right',
-          verticalPosition: 'top',
-        }
-      );
     }
+  }
 
-  } catch (err: any) {
-    this.errorMessage = err?.message || 'An error occurred.';
-  } finally {
+  // ── Helpers ───────────────────────────────────────────
+
+  private handleCashSuccess(message: string): void {
     this.isProcessing = false;
+    this.paymentSuccess = false;
+    this.reservationTempService.clear();
+    this.snackBar.open(message, 'Close', {
+      duration: 5000, panelClass: ['snack-success'],
+      horizontalPosition: 'right', verticalPosition: 'top',
+    });
+    this.router.navigate(['/reservations']);
     this.cdr.detectChanges();
   }
-}
-
-  // ── ✅ Générer PDF + envoyer email ─────────────────────
 
   private async generateAndSendReceiptEmail(): Promise<void> {
     try {
       const pdfBlob = this.generatePdfBlob();
-
       this.paymentService
         .sendReceiptEmail(this.reservationId!, pdfBlob)
         .subscribe({
-          next: () => log('📧 Receipt email sent successfully'),
-          error: err => console.warn('⚠️ Email send failed (non-blocking):', err?.message),
+          next: () => console.log('[PaymentComponent] Receipt email sent'),
+          error: err => console.warn('[PaymentComponent] Email send failed (non-blocking):', err?.message),
         });
-
     } catch (err) {
-      // Ne pas bloquer le flux principal si l'email échoue
-      console.warn('⚠️ Failed to generate/send receipt email:', err);
+      console.warn('[PaymentComponent] Failed to generate/send receipt email:', err);
     }
   }
-
-  // ── ✅ Télécharger le reçu manuellement ───────────────
 
   downloadReceipt(): void {
     if (!this.canDownloadReceipt || !this.reservation) {
@@ -324,17 +504,13 @@ async payWithCard(): Promise<void> {
       });
       return;
     }
-
-    const doc = this.buildPdfDoc();
+    const doc      = this.buildPdfDoc();
     const filename = `beforeitgoes-receipt-${Date.now()}.pdf`;
     doc.save(filename);
   }
 
-  // ── ✅ Construire le PDF (réutilisable) ───────────────
-
   private generatePdfBlob(): Blob {
-    const doc = this.buildPdfDoc();
-    return doc.output('blob');
+    return this.buildPdfDoc().output('blob');
   }
 
   private buildPdfDoc(): jsPDF {
@@ -343,36 +519,32 @@ async payWithCard(): Promise<void> {
     const pickupDateRaw  = this.reservation?.pickupTime ?? null;
     const generatedAt    = new Date();
 
-    const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+    const doc       = new jsPDF({ unit: 'pt', format: 'a4' });
     const pageWidth = doc.internal.pageSize.getWidth();
 
-    // ── Header ──────────────────────────────────────────
+    // Header
     doc.setFillColor(26, 26, 46);
     doc.rect(0, 0, pageWidth, 100, 'F');
-
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(22);
     doc.setFont('helvetica', 'bold');
     doc.text('BeforeItGoes', 40, 44);
-
     doc.setFontSize(11);
     doc.setFont('helvetica', 'normal');
     doc.text('Payment Receipt', 40, 66);
-
     doc.setFont('helvetica', 'bold');
     doc.text('Official Receipt', pageWidth - 40, 44, { align: 'right' });
-
     doc.setFont('helvetica', 'normal');
     doc.text(`Generated: ${this.formatDateTime(generatedAt.toISOString())}`,
       pageWidth - 40, 66, { align: 'right' });
 
-    // ── Section title ────────────────────────────────────
+    // Section title
     doc.setTextColor(26, 26, 46);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(12);
     doc.text('Receipt Summary', 40, 130);
 
-    // ── Table ─────────────────────────────────────────────
+    // Table
     autoTable(doc, {
       startY: 146,
       theme: 'grid',
@@ -404,10 +576,9 @@ async payWithCard(): Promise<void> {
     const finalY =
       (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 420;
 
-    // ── Footer ────────────────────────────────────────────
+    // Footer
     doc.setDrawColor(232, 232, 240);
     doc.line(40, finalY + 24, pageWidth - 40, finalY + 24);
-
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(10);
     doc.setTextColor(90, 90, 110);
@@ -417,58 +588,6 @@ async payWithCard(): Promise<void> {
     return doc;
   }
 
-  // ── CASH ──────────────────────────────────────────────
-
-  payWithCash(): void {
-    this.isProcessing = true;
-    this.errorMessage = '';
-    this.cdr.detectChanges();
-
-    if (this.mode === 'new') {
-      const dto = this.reservationTempService.toReservationRequest();
-      if (!dto) {
-        this.errorMessage = 'No reservation data found.';
-        this.isProcessing = false;
-        this.cdr.detectChanges();
-        return;
-      }
-
-      this.reservationService.createReservation({ ...dto, paymentMethod: 'CASH' }).subscribe({
-        next: reservation => {
-          this.reservation   = reservation;
-          this.reservationId = reservation.id;
-          this.paymentService.createCashPayment(reservation.id).subscribe({
-            next: p => { this.payment = p; this.handleCashSuccess('💵 Reservation created! Pay at pickup.'); },
-            error: err => {
-              this.isProcessing = false;
-              this.errorMessage = err?.error?.message || 'Failed to register cash payment.';
-              this.cdr.detectChanges();
-            }
-          });
-        },
-        error: err => {
-          this.isProcessing = false;
-          this.errorMessage = err?.error?.message || 'Failed to create reservation.';
-          this.cdr.detectChanges();
-        }
-      });
-    } else {
-      this.paymentService.createCashPayment(this.reservationId!).subscribe({
-        next: p => { this.payment = p; this.handleCashSuccess('💵 Cash payment registered. Pay at pickup!'); },
-        error: err => {
-          this.isProcessing = false;
-          this.errorMessage = err?.error?.message || 'Failed to register cash payment.';
-          this.cdr.detectChanges();
-        }
-      });
-    }
-  }
-
-  goToMyReservations(): void { this.router.navigate(['/reservations']); }
-  goBack(): void { this.router.navigate(['/offers']); }
-
-  // ── Helpers ───────────────────────────────────────────
-
   private formatDateTime(dateInput: string): string {
     const date = new Date(dateInput);
     if (Number.isNaN(date.getTime())) return '—';
@@ -477,6 +596,7 @@ async payWithCard(): Promise<void> {
       hour: '2-digit', minute: '2-digit', hour12: false,
     }).format(date);
   }
-}
 
-function log(msg: string): void { console.log(msg); }
+  goToMyReservations(): void { this.router.navigate(['/reservations']); }
+  goBack(): void             { this.router.navigate(['/offers']); }
+}

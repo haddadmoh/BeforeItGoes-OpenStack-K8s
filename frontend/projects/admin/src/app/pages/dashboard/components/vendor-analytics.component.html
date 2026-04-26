@@ -1,0 +1,110 @@
+<section class="vendor-analytics mt-4" aria-labelledby="vendor-analytics-title">
+  <div class="vendor-header d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+    <div>
+      <h5 id="vendor-analytics-title" class="mb-1">Vendor Analytics</h5>
+      <p class="mb-0 text-muted">Performance insights aligned with your offers statistics.</p>
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-sm btn-primary"
+      (click)="loadVendors()"
+      [disabled]="loading()"
+    >
+      <i class="bx bx-refresh me-1" [class.bx-spin]="loading()"></i>
+      Reload
+    </button>
+  </div>
+
+  @if (error()) {
+    <div class="alert alert-warning mt-3 mb-0" role="alert">{{ error() }}</div>
+  }
+
+  <div class="vendor-body mt-3">
+    @if (loading()) {
+      <div class="vendor-loading" role="status" aria-live="polite">
+        <mat-progress-spinner mode="indeterminate" diameter="40" />
+        <span>Loading vendor analytics...</span>
+      </div>
+    } @else if (vendors().length === 0) {
+      <div class="vendor-empty">
+        <p class="mb-0">No vendor analytics data available yet.</p>
+      </div>
+    } @else {
+      <div class="row g-3 vendor-kpis">
+        <div class="col-xl-3 col-md-6">
+          <article class="vendor-kpi-card border-primary-subtle">
+            <small>Total Vendors</small>
+            <h4>{{ totalVendors() }}</h4>
+          </article>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+          <article class="vendor-kpi-card border-success-subtle">
+            <small>Top Vendors</small>
+            <h4>{{ topVendors() }}</h4>
+          </article>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+          <article class="vendor-kpi-card border-danger-subtle">
+            <small>Low Performers</small>
+            <h4>{{ lowPerformers() }}</h4>
+          </article>
+        </div>
+
+        <div class="col-xl-3 col-md-6">
+          <article class="vendor-kpi-card border-info-subtle">
+            <small>Avg Success Rate</small>
+            <h4>{{ averageSuccessRate().toFixed(1) }}%</h4>
+          </article>
+        </div>
+      </div>
+
+      <div class="row g-3 mt-1">
+        <div class="col-xl-4 col-lg-6">
+          <div class="card vendor-chart-card h-100">
+            <div class="card-body">
+              <h6 class="chart-title">Vendor Distribution</h6>
+              <div class="chart-scroll">
+                <apx-chart
+                  [series]="donutSeries()"
+                  [chart]="donutOptions().chart"
+                  [labels]="donutOptions().labels"
+                  [colors]="donutOptions().colors"
+                  [legend]="donutOptions().legend"
+                  [dataLabels]="donutOptions().dataLabels"
+                  [stroke]="donutOptions().stroke"
+                  [tooltip]="donutOptions().tooltip"
+                  [responsive]="donutOptions().responsive"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-xl-8 col-lg-6">
+          <div class="card vendor-chart-card h-100">
+            <div class="card-body">
+              <h6 class="chart-title">Success Rate Per Vendor</h6>
+              <div class="chart-scroll chart-wide">
+                <apx-chart
+                  [series]="successRateSeries()"
+                  [chart]="successRateOptions().chart"
+                  [colors]="successRateOptions().colors"
+                  [plotOptions]="successRateOptions().plotOptions"
+                  [dataLabels]="successRateOptions().dataLabels"
+                  [xaxis]="successRateOptions().xaxis"
+                  [yaxis]="successRateOptions().yaxis"
+                  [grid]="successRateOptions().grid"
+                  [tooltip]="successRateOptions().tooltip"
+                  [annotations]="successRateOptions().annotations"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</section>

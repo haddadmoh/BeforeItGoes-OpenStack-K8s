@@ -511,6 +511,48 @@ public class DeliveryServiceImpl implements DeliveryService {
                 .build();
     }
 
+    // ── startSimulation ───────────────────────────────────────────────────────
+
+    @Override
+    public DeliveryResponseDTO startSimulation(Long deliveryId) {
+        Delivery delivery = deliveryRepository.findByIdWithDetails(deliveryId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Delivery not found: " + deliveryId));
+
+        DeliveryStatus status = delivery.getStatus();
+        if (status == DeliveryStatus.DELIVERED
+                || status == DeliveryStatus.FAILED
+                || status == DeliveryStatus.CANCELLED) {
+            throw new IllegalStateException(
+                    "Cannot simulate a terminal delivery: " + status);
+        }
+
+        simulationService.stopSimulation(deliveryId);
+
+        Reservation reservation = delivery.getReservation();
+        User vendor = reservation.getOffer().getVendor();
+        double vendorLat = vendor.getLatitude()  != null ? vendor.getLatitude()  : DEFAULT_LAT;
+        double vendorLng = vendor.getLongitude() != null ? vendor.getLongitude() : DEFAULT_LNG;
+        double[] dest = resolveDestination(reservation);
+
+        simulationService.simulerMouvement(deliveryId, delivery.getLivreur().getId(),
+                vendorLat, vendorLng, dest[0], dest[1]);
+
+        log.info("Manual simulation (re)started for delivery #{}", deliveryId);
+        return mapToDTO(delivery);
+    }
+
+    // ── getSimulationLocation ─────────────────────────────────────────────────
+
+    @Override
+    @Transactional(readOnly = true)
+    public SimulationLocationDTO getSimulationLocation(Long deliveryId) {
+        if (!deliveryRepository.existsById(deliveryId)) {
+            throw new ResourceNotFoundException("Delivery not found: " + deliveryId);
+        }
+        return simulationService.getSimulationSnapshot(deliveryId);
+    }
+
     // ── Internal helpers ──────────────────────────────────────────────────────
 
     private DeliveryResponseDTO reassignDelivery(Delivery failed, Long excludeDriverId) {

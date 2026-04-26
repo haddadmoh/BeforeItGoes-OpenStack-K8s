@@ -5,9 +5,9 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed }        from '@angular/core/rxjs-interop';
 import { auditTime, fromEvent }      from 'rxjs';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { FrontLayoutService }        from '../../core/services/front-layout.service';
-import { AuthService }               from '../../auth/services/auth.service';
+import { AuthService }               from 'src/app/core/services/auth.service';
 import { NotificationBellComponent } from '../../pages/marketPlace/notifications/components/notification-bell/notification-bell.component';
 
 const STICKY_THRESHOLD = 445;
@@ -30,6 +30,7 @@ export class HeaderComponent implements AfterViewInit {
   private readonly destroyRef = inject(DestroyRef);
   readonly layoutService      = inject(FrontLayoutService);
   readonly authService        = inject(AuthService);
+  private  readonly router    = inject(Router);
 
   readonly mobileMenuOpen = computed(() => this.layoutService.mobileMenuOpen());
   @HostBinding('class.is-sticky') isSticky = false;
@@ -51,7 +52,10 @@ export class HeaderComponent implements AfterViewInit {
 
   logout(): void {
     this.closeMobileMenu();
-    this.authService.logout();
+    this.authService.logout().subscribe({
+      next: () => this.router.navigate(['/login']),
+      error: ()  => this.router.navigate(['/login']),
+    });
   }
 
   private bindHeaderResize(headerElement: HTMLElement): void {

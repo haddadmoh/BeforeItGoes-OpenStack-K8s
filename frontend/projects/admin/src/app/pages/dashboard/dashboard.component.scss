@@ -1,3 +1,84 @@
 :host {
   display: block;
 }
+
+.dashboard-shell {
+  --surface: #ffffff;
+  --line: rgba(67, 89, 113, 0.12);
+  --headline: #2f4562;
+}
+
+.dashboard-hero {
+  background: linear-gradient(135deg, rgba(84, 92, 230, 0.08), rgba(21, 197, 224, 0.1));
+  border: 1px solid rgba(84, 92, 230, 0.14);
+  border-radius: 1rem;
+  padding: 1rem 1.2rem;
+}
+
+.section-kicker {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background-color: rgba(84, 92, 230, 0.14);
+  color: #4f58dd;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.card {
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  box-shadow: 0 12px 28px rgba(67, 89, 113, 0.06);
+  background-color: var(--surface);
+}
+
+.user-metric-card {
+  border: 1px solid;
+  border-radius: 0.85rem;
+  padding: 0.85rem 0.95rem;
+  background-color: #fbfcff;
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.user-metric-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 20px rgba(67, 89, 113, 0.08);
+}
+
+.metric-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.metric-icon {
+  width: 1.55rem;
+  height: 1.55rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.4rem;
+  background-color: #eef3ff;
+  font-size: 1rem;
+}
+
+.user-metric-card h4 {
+  margin: 0.4rem 0 0;
+  font-weight: 700;
+  color: var(--headline);
+}
+
+.offers-title-wrap h5 {
+  color: var(--headline);
+}
+
+@media (max-width: 768px) {
+  .dashboard-hero {
+    padding: 0.9rem;
+  }
+}
