@@ -6,11 +6,10 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FrontLayoutService } from '../../core/services/front-layout.service';
 import { FooterComponent } from '../footer/footer.component';
 import { HeaderComponent } from '../header/header.component';
-import { ChatWidgetComponent } from '../../shared/components/chat-widget/chat-widget.component';
 
 @Component({
   selector: 'app-front-layout',
-  imports: [HeaderComponent, FooterComponent, ChatWidgetComponent, RouterOutlet],
+  imports: [HeaderComponent, FooterComponent, RouterOutlet],
   templateUrl: './front-layout.component.html',
   styleUrl: './front-layout.component.scss',
 })

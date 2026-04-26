@@ -1,0 +1,353 @@
+<div class="offers-page">
+  <!-- ══════════════════════════════════════════════
+       HERO BANNER
+  ══════════════════════════════════════════════ -->
+  <div class="offer-hero">
+    <div class="offer-hero__inner">
+      <div class="offer-hero__left">
+        <div class="offer-hero__badge">
+          @if (isVendor) {
+            <mat-icon>storefront</mat-icon> Vendor Dashboard
+          } @else {
+            <mat-icon>local_grocery_store</mat-icon> Marketplace
+          }
+        </div>
+        <h1 class="offer-hero__title">
+          @if (isVendor) {
+            My <span>Food Offers</span>
+          } @else {
+            Available <span>Offers</span>
+          }
+        </h1>
+        <p class="offer-hero__subtitle">
+          @if (isVendor) {
+            Manage all your published offers — edit, track and remove them in one place.
+          } @else {
+            Discover great deals on surplus food and help reduce food waste.
+          }
+        </p>
+      </div>
+
+      <div class="offer-hero__stats">
+        <div class="offer-hero__stat">
+          <span class="offer-hero__stat-number">{{ totalOffers }}</span>
+          <span class="offer-hero__stat-label">Total Offers</span>
+        </div>
+        @if (isVendor) {
+          <div class="offer-hero__stat">
+            <span class="offer-hero__stat-number">{{ activeOffers }}</span>
+            <span class="offer-hero__stat-label">Active</span>
+          </div>
+        }
+        <div class="offer-hero__stat">
+          <span class="offer-hero__stat-number">{{ avgDiscount }}%</span>
+          <span class="offer-hero__stat-label">Avg Discount</span>
+        </div>
+        <!-- ✅ Stat favoris — CLIENT uniquement -->
+        @if (isClient) {
+          <div class="offer-hero__stat">
+            <span class="offer-hero__stat-number">
+              {{ favoritesService.favoritesCount() }}
+            </span>
+            <span class="offer-hero__stat-label">Favorites</span>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       CONTENT
+  ══════════════════════════════════════════════ -->
+  <div class="page-container">
+    <!-- ── Toolbar ──────────────────────────────── -->
+    <div class="toolbar">
+      <div class="toolbar__left">
+        <h2 class="toolbar__title">
+          <mat-icon>list_alt</mat-icon>
+          @if (isVendor) {
+            My Offers
+          } @else {
+            All Offers
+          }
+          <span class="toolbar__count">{{ totalElements }}</span>
+        </h2>
+      </div>
+      <div class="toolbar__right" style="display: flex; gap: 8px; align-items: center">
+        <!-- ✅ Lien vers mes favoris — CLIENT uniquement -->
+        @if (isClient) {
+          <a routerLink="/favorites" class="btn-favorites">
+            <mat-icon>favorite</mat-icon>
+            My Favorites
+            @if (favoritesService.favoritesCount() > 0) {
+              <span class="favorites-badge">
+                {{ favoritesService.favoritesCount() }}
+              </span>
+            }
+          </a>
+        }
+        @if (isVendor) {
+          <a routerLink="/add-offer" class="btn-add">
+            <mat-icon>add</mat-icon>
+            New Offer
+          </a>
+        }
+      </div>
+    </div>
+
+    <!-- ✅ Search + Filter bar ──────────────────── -->
+    <div class="search-bar">
+      <!-- Search input — tous les rôles -->
+      <mat-form-field appearance="outline" class="search-field">
+        <mat-label>Search offers by title…</mat-label>
+        <input matInput [formControl]="searchCtrl" placeholder="e.g. bread, sushi, pastry" />
+        <mat-icon matSuffix>search</mat-icon>
+      </mat-form-field>
+
+      <!-- ✅ Status filter — VENDOR uniquement -->
+      @if (isVendor) {
+        <mat-form-field appearance="outline" class="filter-field">
+          <mat-label>Status</mat-label>
+          <mat-select [formControl]="statusCtrl">
+            @for (opt of statusOptions; track opt.value) {
+              <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
+            }
+          </mat-select>
+          <mat-icon matSuffix>filter_list</mat-icon>
+        </mat-form-field>
+      }
+
+      <!-- Reset — VENDOR uniquement (car filtre status masqué pour CLIENT) -->
+      @if (isVendor && (searchCtrl.value || statusCtrl.value !== 'ALL')) {
+        <button
+          mat-stroked-button
+          class="btn-reset"
+          (click)="searchCtrl.reset(''); statusCtrl.reset('ALL')"
+        >
+          <mat-icon>close</mat-icon>
+          Reset
+        </button>
+      }
+
+      <!-- Reset search only — CLIENT -->
+      @if (isClient && searchCtrl.value) {
+        <button mat-stroked-button class="btn-reset" (click)="searchCtrl.reset('')">
+          <mat-icon>close</mat-icon>
+          Reset
+        </button>
+      }
+    </div>
+
+    <!-- ── Loading ──────────────────────────────── -->
+    @if (isLoading) {
+      <div class="state-box">
+        <mat-spinner diameter="48"></mat-spinner>
+        <p>Loading offers…</p>
+      </div>
+    }
+
+    <!-- ── Error ────────────────────────────────── -->
+    @else if (hasError) {
+      <div class="state-box state-box--error">
+        <mat-icon>error_outline</mat-icon>
+        <p>Failed to load offers.</p>
+        <button mat-raised-button class="btn-retry" (click)="loadOffers()">
+          <mat-icon>refresh</mat-icon> Retry
+        </button>
+      </div>
+    }
+
+    <!-- ── Empty ────────────────────────────────── -->
+    @else if (offers.length === 0) {
+      <div class="state-box">
+        <mat-icon>search_off</mat-icon>
+        @if (searchCtrl.value || (isVendor && statusCtrl.value !== 'ALL')) {
+          <p>No offers match your search or filter.</p>
+          <button
+            mat-stroked-button
+            class="btn-clear"
+            (click)="searchCtrl.reset(''); statusCtrl.reset('ALL')"
+          >
+            <mat-icon>close</mat-icon> Clear filters
+          </button>
+        } @else if (isVendor) {
+          <p>No offers yet. Start by creating your first one!</p>
+          <a routerLink="/add-offer" class="btn-add"> <mat-icon>add</mat-icon> Create Offer </a>
+        } @else {
+          <p>No offers available at the moment. Check back later!</p>
+        }
+      </div>
+    }
+
+    <!-- ── Offers Grid ──────────────────────────── -->
+    @else {
+      <div class="offers-grid">
+        @for (offer of offers; track offer.id) {
+          <div class="offer-card">
+            <!-- ── Image ──────────────────────── -->
+            <div class="offer-card__image-wrap">
+              @if (offer.imageUrl) {
+                <img
+                  [src]="offer.imageUrl"
+                  [alt]="offer.title"
+                  class="offer-card__image"
+                  loading="lazy"
+                />
+              } @else {
+                <div class="offer-card__image-placeholder">
+                  <mat-icon>image_not_supported</mat-icon>
+                </div>
+              }
+
+              <!-- ✅ Status badge — VENDOR uniquement -->
+              @if (isVendor) {
+                <span class="offer-card__status" [class]="'status--' + offer.status.toLowerCase()">
+                  {{ getStatusLabel(offer.status) }}
+                </span>
+              }
+
+              <!-- ✅ Favorite button — CLIENT + offres ACTIVE uniquement -->
+              @if (isClient && offer.status === 'ACTIVE') {
+                <button
+                  class="favorite-btn"
+                  [class.favorite-btn--active]="favoritesService.isFavorite(offer.id)"
+                  (click)="onToggleFavorite($event, offer.id)"
+                  [matTooltip]="
+                    favoritesService.isFavorite(offer.id)
+                      ? 'Remove from favorites'
+                      : 'Add to favorites'
+                  "
+                >
+                  <mat-icon class="favorite-btn__icon">
+                    {{ favoritesService.isFavorite(offer.id) ? 'favorite' : 'favorite_border' }}
+                  </mat-icon>
+                </button>
+              }
+            </div>
+
+            <!-- ── Body ───────────────────────── -->
+            <div class="offer-card__body">
+              <div class="offer-card__category">
+                <mat-icon>{{ getCategoryIcon(offer.category) }}</mat-icon>
+                <span>{{ offer.category | titlecase }}</span>
+              </div>
+
+              @if (isVendor && getOfferVendorBadges(offer).length > 0) {
+                <div class="offer-card__vendor-badges">
+                  @for (badge of getOfferVendorBadges(offer); track badge) {
+                    <span
+                      class="offer-card__vendor-badge"
+                      [class]="'offer-card__vendor-badge offer-card__vendor-badge--' + getVendorBadgeTone(badge)"
+                    >
+                      <mat-icon>{{ getVendorBadgeIcon(badge) }}</mat-icon>
+                      <span>{{ formatVendorBadge(badge) }}</span>
+                    </span>
+                  }
+                </div>
+              }
+
+              <h3 class="offer-card__title">{{ offer.title }}</h3>
+              <p class="offer-card__desc">{{ offer.description }}</p>
+
+              @if ((offer.items?.length ?? 0) > 0) {
+                <div class="offer-card__contents">
+                  <p class="offer-card__contents-label">Possible contents</p>
+                  <div class="offer-card__contents-chips">
+                    @for (item of (offer.items ?? []).slice(0, 4); track item.id) {
+                      <span class="offer-card__content-chip">
+                        {{ item.name }} ×{{ item.quantity }}
+                      </span>
+                    }
+                    @if ((offer.items?.length ?? 0) > 4) {
+                      <span class="offer-card__content-more">
+                        +{{ (offer.items?.length ?? 0) - 4 }} more
+                      </span>
+                    }
+                  </div>
+                </div>
+              }
+
+              <div class="offer-card__price">
+                <span class="price-discounted">{{ formatTnd(offer.discountedPrice) }}</span>
+                <span class="price-original">{{ formatTnd(offer.originalPrice) }}</span>
+                <span class="offer-card__discount">-{{ getDiscount(offer) }}%</span>
+              </div>
+
+              <div class="offer-card__meta">
+                <div class="meta-item">
+                  <mat-icon>inventory_2</mat-icon>
+                  <span>{{ offer.quantityAvailable }} left</span>
+                </div>
+                <div class="meta-item">
+                  <mat-icon>schedule</mat-icon>
+                  <span>{{ formatTime(offer.pickupStartTime) }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- ── Actions ────────────────────── -->
+            <div class="offer-card__actions">
+              <!-- View — tous -->
+              <button
+                mat-icon-button
+                class="action-btn action-btn--view"
+                [routerLink]="['/offers/details', offer.id]"
+                matTooltip="View details"
+              >
+                <mat-icon>visibility</mat-icon>
+              </button>
+
+              <!-- Reserve — CLIENT -->
+              @if (isClient) {
+                <button
+                  mat-raised-button
+                  class="btn-reserve"
+                  [disabled]="offer.status !== 'ACTIVE'"
+                  (click)="openReservationDialog(offer)"
+                >
+                  <mat-icon>shopping_cart</mat-icon>
+                  Reserve
+                </button>
+              }
+
+              <!-- Edit + Delete — VENDOR -->
+              @if (isVendor) {
+                <button
+                  mat-icon-button
+                  class="action-btn action-btn--edit"
+                  (click)="openEditDialog(offer)"
+                  matTooltip="Edit offer"
+                >
+                  <mat-icon>edit</mat-icon>
+                </button>
+                <button
+                  mat-icon-button
+                  class="action-btn action-btn--delete"
+                  (click)="confirmDelete(offer)"
+                  matTooltip="Delete offer"
+                >
+                  <mat-icon>delete</mat-icon>
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- ✅ Paginator -->
+      <div class="paginator-wrap">
+        <mat-paginator
+          #paginator
+          [length]="totalElements"
+          [pageSize]="pageSize"
+          [pageSizeOptions]="[9, 18, 27]"
+          [pageIndex]="currentPage"
+          showFirstLastButtons
+          (page)="onPageChange($event)"
+        ></mat-paginator>
+      </div>
+    }
+  </div>
+</div>
+
+

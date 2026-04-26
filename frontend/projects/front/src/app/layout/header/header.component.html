@@ -1,26 +1,35 @@
 <header class="ltn__header-area ltn__header-5 ltn__header-transparent gradient-color-4---">
+  <!-- ══ TOP BAR ══════════════════════════════════════ -->
   <div class="ltn__header-top-area">
     <div class="container">
       <div class="row">
         <div class="col-md-7">
           <div class="ltn__top-bar-menu">
             <ul>
-              <li><a href="mailto:contact@beforeitgoes.com" data-no-translate><i class="icon-mail"></i> contact@beforeitgoes.com</a></li>
-              <li><i class="icon-placeholder"></i> <span data-i18n>Tunisia</span></li>
+              <li>
+                <a href="mailto:contact@beforeitgoes.com">
+                  <i class="icon-mail"></i> contact@beforeitgoes.com
+                </a>
+              </li>
+              <li>
+                <span><i class="icon-placeholder"></i> Tunisia</span>
+              </li>
             </ul>
           </div>
         </div>
         <div class="col-md-5">
           <div class="top-bar-right text-end">
-            <div *ngIf="currentUserWeather() as userWeather" class="header-weather-chip" data-no-translate>
-              <strong>{{ userWeatherLabel() }}</strong>
-              <span>{{ userWeatherHint() }}</span>
-            </div>
             <div class="ltn__social-media">
               <ul>
-                <li><a href="#" title="Facebook"><i class="fab fa-facebook-f"></i></a></li>
-                <li><a href="#" title="Twitter"><i class="fab fa-twitter"></i></a></li>
-                <li><a href="#" title="Instagram"><i class="fab fa-instagram"></i></a></li>
+                <li>
+                  <a href="#" title="Facebook"><i class="fab fa-facebook-f"></i></a>
+                </li>
+                <li>
+                  <a href="#" title="Twitter"><i class="fab fa-twitter"></i></a>
+                </li>
+                <li>
+                  <a href="#" title="Instagram"><i class="fab fa-instagram"></i></a>
+                </li>
               </ul>
             </div>
           </div>
@@ -29,79 +38,75 @@
     </div>
   </div>
 
+  <!-- ══ MIDDLE HEADER ════════════════════════════════ -->
   <div class="ltn__header-middle-area ltn__header-sticky ltn__sticky-bg-white">
     <div class="container">
       <div class="row align-items-center">
+        <!-- Logo -->
         <div class="col">
           <div class="site-logo">
             <a routerLink="/home" (click)="closeMobileMenu()">
-              <img src="img/logo.png" alt="BeforeItGoes" height="90" />
+              <img src="img/logo.png" alt="BeforeItGoes" />
             </a>
           </div>
         </div>
 
+        <!-- Nav desktop -->
         <div class="col header-menu-column d-none d-xl-block">
           <nav>
             <div class="ltn__main-menu">
               <ul>
-                <li><a data-i18n routerLink="/home" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: true }">Home</a></li>
-                <li><a data-i18n routerLink="/about" routerLinkActive="active-link">About</a></li>
-                <li><a data-i18n routerLink="/events" routerLinkActive="active-link">Events</a></li>
-                <li><a data-i18n routerLink="/shop" routerLinkActive="active-link">Shop</a></li>
-                <li><a data-i18n routerLink="/recycle-partners" routerLinkActive="active-link">Recycle Partners</a></li>
-                <li><a data-i18n routerLink="/recyclage" routerLinkActive="active-link">Recyclage</a></li>
-                <li><a data-i18n routerLink="/subscriptions" routerLinkActive="active-link">Abonnements</a></li>
-                <li><a data-i18n routerLink="/contact" routerLinkActive="active-link">Contact</a></li>
-                <li *ngIf="!isAuthenticated()"><a data-i18n routerLink="/sign-in" routerLinkActive="active-link">Sign In</a></li>
-                <li *ngIf="!isAuthenticated()"><a data-i18n routerLink="/sign-up" routerLinkActive="active-link">Sign Up</a></li>
-                <li *ngIf="isAuthenticated()"><a data-i18n routerLink="/profile" routerLinkActive="active-link">Profile</a></li>
-                <li *ngIf="isAuthenticated()"><a data-i18n routerLink="/my-registrations" routerLinkActive="active-link">My Registrations</a></li>
-                <li *ngIf="canAccessAdmin()">
-                  <button data-i18n type="button" class="header-action-button" (click)="openAdminPortal()">Admin Portal</button>
+                <li>
+                  <a
+                    routerLink="/home"
+                    routerLinkActive="active-link"
+                    [routerLinkActiveOptions]="{ exact: true }"
+                    >Home</a
+                  >
+                </li>
+                <li><a routerLink="/about" routerLinkActive="active-link">About</a></li>
+                @if (isLoggedIn) {
+                  <li><a routerLink="/offers" routerLinkActive="active-link">Offers</a></li>
+                  <li>
+                    <a routerLink="/reservations" routerLinkActive="active-link">Reservations</a>
+                  </li>
+                  @if (authService.isVendor()) {
+                    <li>
+                      <a routerLink="/vendor/dashboard" routerLinkActive="active-link">Dashboard</a>
+                    </li>
+                  }
+                }
+                <li><a routerLink="/shop" routerLinkActive="active-link">Shop</a></li>
+                <li><a routerLink="/contact" routerLinkActive="active-link">Contact</a></li>
+                <li class="special-link">
+                  <a routerLink="/contact" routerLinkActive="active-link">GET A QUOTE</a>
                 </li>
               </ul>
             </div>
           </nav>
         </div>
 
-        <div *ngIf="isAuthenticated()" class="col-auto d-none d-xl-block">
-          <div class="header-user-menu" [class.is-open]="userMenuOpen()">
-            <button type="button" class="header-user-menu__trigger" (click)="toggleUserMenu()" [attr.aria-expanded]="userMenuOpen()">
-              <app-avatar-display [avatar]="currentAvatar()" size="sm" title="Navbar avatar"></app-avatar-display>
-
-              <span class="header-user-menu__meta">
-                <strong data-no-translate>{{ currentUserName() }}</strong>
-                <small data-i18n>Profile menu</small>
-              </span>
-
-              <i class="fas fa-chevron-down" aria-hidden="true"></i>
-            </button>
-
-            <div *ngIf="userMenuOpen()" class="header-user-menu__dropdown">
-              <button data-i18n type="button" (click)="openProfile()">Profile</button>
-              <button data-i18n type="button" (click)="openAvatarSetup()">Setup Avatar</button>
-              <button data-i18n type="button" (click)="logout()">Logout</button>
+        <!-- ✅ Actions -->
+        <div class="col-auto header-actions">
+          @if (isLoggedIn) {
+            <app-notification-bell></app-notification-bell>
+            <div class="session-profile d-none d-xl-flex">
+              <div class="session-profile__avatar">
+                {{ currentUser?.fullName?.charAt(0) || 'U' }}
+              </div>
+              <div class="session-profile__meta">
+                <span class="session-profile__name">{{ currentUser?.fullName || 'User' }}</span>
+                <span class="session-profile__role">{{ currentUser?.role }}</span>
+              </div>
+              <button class="session-profile__logout" type="button" (click)="logout()">
+                Logout
+              </button>
             </div>
-          </div>
-        </div>
+          } @else {
+            <a class="login-link d-none d-xl-inline-flex" routerLink="/login">Login</a>
+          }
 
-        <div class="col-auto d-none d-xl-block">
-          <div class="header-language header-language--desktop" data-no-translate>
-            <label class="header-language__label" for="front-language-select">Language</label>
-            <select
-              id="front-language-select"
-              class="header-language__select"
-              [value]="translationService.currentLang()"
-              (change)="changeLanguage($event)"
-            >
-              <option value="en">English</option>
-              <option value="fr">Francais</option>
-              <option value="ar">العربية</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="col-auto">
+          <!-- Mobile menu toggle -->
           <button class="front-mobile-toggle d-xl-none" type="button" (click)="toggleMobileMenu()">
             <i class="fas fa-bars"></i>
           </button>
@@ -110,45 +115,45 @@
     </div>
   </div>
 
+  <!-- ══ MOBILE NAV ════════════════════════════════════ -->
   <div class="front-mobile-nav d-xl-none" [class.front-mobile-nav--open]="mobileMenuOpen()">
     <nav>
-      <div *ngIf="isAuthenticated()" class="front-mobile-user">
-        <app-avatar-display [avatar]="currentAvatar()" size="sm" title="Mobile avatar"></app-avatar-display>
-        <div>
-          <strong data-no-translate>{{ currentUserName() }}</strong>
-          <span data-i18n>Customize your mascot anytime</span>
-        </div>
-      </div>
-
-      <div class="front-mobile-language" data-no-translate>
-        <label class="header-language__label" for="front-language-select-mobile">Language</label>
-        <select
-          id="front-language-select-mobile"
-          class="header-language__select"
-          [value]="translationService.currentLang()"
-          (change)="changeLanguage($event)"
+      <a
+        routerLink="/home"
+        routerLinkActive="active-link"
+        [routerLinkActiveOptions]="{ exact: true }"
+        (click)="closeMobileMenu()"
+        >Home</a
+      >
+      <a routerLink="/about" routerLinkActive="active-link" (click)="closeMobileMenu()">About</a>
+      @if (isLoggedIn) {
+        <a routerLink="/offers" routerLinkActive="active-link" (click)="closeMobileMenu()"
+          >Offers</a
         >
-          <option value="en">English</option>
-          <option value="fr">Francais</option>
-          <option value="ar">العربية</option>
-        </select>
-      </div>
+        <a routerLink="/reservations" routerLinkActive="active-link" (click)="closeMobileMenu()"
+          >Reservations</a
+        >
+        @if (authService.isVendor()) {
+          <a routerLink="/vendor/dashboard" routerLinkActive="active-link" (click)="closeMobileMenu()"
+            >Dashboard</a
+          >
+        }
+      }
+      <a routerLink="/shop" routerLinkActive="active-link" (click)="closeMobileMenu()">Shop</a>
+      <a routerLink="/contact" routerLinkActive="active-link" (click)="closeMobileMenu()"
+        >Contact</a
+      >
 
-      <a data-i18n routerLink="/home" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMobileMenu()">Home</a>
-      <a data-i18n routerLink="/about" routerLinkActive="active-link" (click)="closeMobileMenu()">About</a>
-      <a data-i18n routerLink="/events" routerLinkActive="active-link" (click)="closeMobileMenu()">Events</a>
-      <a data-i18n routerLink="/shop" routerLinkActive="active-link" (click)="closeMobileMenu()">Shop</a>
-      <a data-i18n routerLink="/recycle-partners" routerLinkActive="active-link" (click)="closeMobileMenu()">Recycle Partners</a>
-      <a data-i18n routerLink="/recyclage" routerLinkActive="active-link" (click)="closeMobileMenu()">Recyclage</a>
-      <a data-i18n routerLink="/subscriptions" routerLinkActive="active-link" (click)="closeMobileMenu()">Abonnements</a>
-      <a data-i18n routerLink="/contact" routerLinkActive="active-link" (click)="closeMobileMenu()">Contact</a>
-      <a data-i18n *ngIf="!isAuthenticated()" routerLink="/sign-in" routerLinkActive="active-link" (click)="closeMobileMenu()">Sign In</a>
-      <a data-i18n *ngIf="!isAuthenticated()" routerLink="/sign-up" routerLinkActive="active-link" (click)="closeMobileMenu()">Sign Up</a>
-      <a data-i18n *ngIf="isAuthenticated()" routerLink="/profile" routerLinkActive="active-link" (click)="closeMobileMenu()">Profile</a>
-      <a data-i18n *ngIf="isAuthenticated()" routerLink="/my-registrations" routerLinkActive="active-link" (click)="closeMobileMenu()">My Registrations</a>
-      <a data-i18n *ngIf="isAuthenticated()" routerLink="/avatar-setup" routerLinkActive="active-link" (click)="closeMobileMenu()">Setup Avatar</a>
-      <button data-i18n *ngIf="canAccessAdmin()" type="button" class="front-mobile-action" (click)="openAdminPortal()">Admin Portal</button>
-      <button data-i18n *ngIf="isAuthenticated()" type="button" class="front-mobile-action" (click)="logout()">Logout</button>
+      @if (isLoggedIn) {
+        <a routerLink="/notifications" routerLinkActive="active-link" (click)="closeMobileMenu()"
+          >Notifications</a
+        >
+        <button class="mobile-logout" type="button" (click)="logout()">
+          Logout
+        </button>
+      } @else {
+        <a routerLink="/login" routerLinkActive="active-link" (click)="closeMobileMenu()">Login</a>
+      }
     </nav>
   </div>
 </header>

@@ -1,0 +1,141 @@
+.auth-shell {
+  padding: 120px 0;
+}
+
+.auth-card {
+  background: #fff;
+  border-radius: 28px;
+  box-shadow: 0 24px 60px rgb(7 28 31 / 10%);
+  padding: 42px 34px;
+}
+
+.auth-grid {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.auth-field {
+  display: grid;
+  gap: 8px;
+}
+
+.auth-field label {
+  color: #163432;
+  font-weight: 700;
+}
+
+.auth-field--full,
+.auth-actions {
+  grid-column: 1 / -1;
+}
+
+.auth-field input:not([type='radio']),
+.auth-field textarea {
+  border: 1px solid #d8e2dc;
+  border-radius: 14px;
+  min-height: 52px;
+  padding: 0 16px;
+}
+
+.auth-field textarea {
+  min-height: 148px;
+  padding: 14px 16px;
+  resize: vertical;
+}
+
+.auth-field small {
+  color: #c0392b;
+}
+
+.auth-role-banner {
+  background: linear-gradient(135deg, #f7fbf8 0%, #eef8f3 100%);
+  border: 1px solid #d6e9dd;
+  border-radius: 22px;
+  display: grid;
+  gap: 8px;
+  padding: 20px 22px;
+}
+
+.auth-role-banner--business {
+  background: linear-gradient(135deg, #fefbf3 0%, #eef8f3 100%);
+}
+
+.auth-role-banner h3,
+.auth-role-banner p {
+  margin: 0;
+}
+
+.auth-role-banner p {
+  color: #5f7472;
+  line-height: 1.7;
+}
+
+.account-type-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.account-type-card {
+  background: #f8fbf8;
+  border: 1px solid #d8e2dc;
+  border-radius: 20px;
+  cursor: pointer;
+  display: grid;
+  gap: 6px;
+  min-height: 140px;
+  padding: 18px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.account-type-card input {
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.account-type-card__title {
+  color: #0f3d3a;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.account-type-card__description {
+  color: #5f7472;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.account-type-card.is-selected {
+  background: linear-gradient(180deg, #ffffff 0%, #eef8f3 100%);
+  border-color: #0b5d4b;
+  box-shadow: 0 16px 32px rgb(11 93 75 / 14%);
+  transform: translateY(-2px);
+}
+
+.auth-switch {
+  margin: 20px 0 0;
+  text-align: center;
+}
+
+.captcha-feedback {
+  color: #c0392b;
+  display: block;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 767.98px) {
+  .auth-shell {
+    padding: 80px 0;
+  }
+
+  .auth-card {
+    padding: 28px 20px;
+  }
+
+  .auth-grid,
+  .account-type-grid {
+    grid-template-columns: 1fr;
+  }
+}

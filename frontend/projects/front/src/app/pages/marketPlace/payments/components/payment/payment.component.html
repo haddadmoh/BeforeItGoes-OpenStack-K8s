@@ -1,0 +1,295 @@
+<div class="payment-page">
+  <section class="pay-hero">
+    <div class="pay-hero__inner">
+      <div class="pay-hero__left">
+        <div class="pay-hero__badge">
+          <mat-icon>payments</mat-icon>
+          Checkout
+        </div>
+        <h1 class="pay-hero__title">Secure <span>Payment</span></h1>
+        <p class="pay-hero__subtitle">
+          Review your reservation and complete your payment using card or cash.
+        </p>
+      </div>
+
+      <div class="pay-hero__stats">
+        <div class="pay-hero__stat">
+          <span class="pay-hero__stat-number">€{{ displayTotal.toFixed(2) }}</span>
+          <span class="pay-hero__stat-label">Total Due</span>
+        </div>
+        <div class="pay-hero__stat">
+          <span class="pay-hero__stat-number">{{ displayQuantity }}</span>
+          <span class="pay-hero__stat-label">Quantity</span>
+        </div>
+        <div class="pay-hero__stat">
+          <span class="pay-hero__stat-number">{{ selectedMethod || '—' }}</span>
+          <span class="pay-hero__stat-label">Method</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="page-container">
+    @if (isLoadingPage) {
+      <div class="state-box">
+        <div class="loading-spinner"></div>
+        <p>Loading payment details…</p>
+      </div>
+    } @else if (isCardSuccess) {
+      <div class="success-screen card-shell">
+        <div class="success-screen__glow"></div>
+        <div class="success-screen__icon">
+          <mat-icon>check_circle</mat-icon>
+        </div>
+        <h2>Payment Complete!</h2>
+        <p>Your reservation has been confirmed successfully.</p>
+
+        @if (reservation || pendingData) {
+          <div class="success-screen__summary">
+            <div class="success-row">
+              <span>Offer</span>
+              <strong>{{ displayTitle || '—' }}</strong>
+            </div>
+            <div class="success-row">
+              <span>Client</span>
+              <strong>{{ displayClientName }}</strong>
+            </div>
+            <div class="success-row">
+              <span>Payment Method</span>
+              <strong>{{ displayPaymentMethod }}</strong>
+            </div>
+            <div class="success-row">
+              <span>Paid On</span>
+              <strong>
+                {{ displayPaymentDate ? (displayPaymentDate | date: 'dd MMM yyyy, HH:mm') : '—' }}
+              </strong>
+            </div>
+            @if (reservation?.pickupTime) {
+              <div class="success-row">
+                <span>Pickup Time</span>
+                <strong>{{ reservation?.pickupTime | date: 'dd MMM yyyy, HH:mm' }}</strong>
+              </div>
+            }
+            <div class="success-row">
+              <span>Amount Paid</span>
+              <strong class="green">€{{ displayTotal.toFixed(2) }}</strong>
+            </div>
+          </div>
+        }
+
+        <button mat-raised-button class="btn-primary" (click)="goToMyReservations()">
+          <mat-icon>list_alt</mat-icon>
+          View My Reservations
+        </button>
+
+        @if (canDownloadReceipt) {
+          <button mat-stroked-button class="btn-receipt" (click)="downloadReceipt()">
+            <mat-icon>download</mat-icon>
+            Download Receipt
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="payment-grid">
+        <aside class="summary-panel card-shell">
+          <div class="panel-header">
+            <h2>
+              <mat-icon>receipt_long</mat-icon>
+              Reservation Summary
+            </h2>
+          </div>
+
+          <div class="summary-panel__body">
+            <div class="summary-item">
+              <span class="summary-item__label">Offer</span>
+              <span class="summary-item__value">{{ displayTitle || '—' }}</span>
+            </div>
+            <div class="summary-item">
+              <span class="summary-item__label">Quantity</span>
+              <span class="summary-item__value">× {{ displayQuantity }}</span>
+            </div>
+
+            @if (reservation) {
+              <div class="summary-item">
+                <span class="summary-item__label">Pickup</span>
+                <span class="summary-item__value small">
+                  {{ reservation.pickupTime | date: 'dd MMM yyyy, HH:mm' }}
+                </span>
+              </div>
+              <div class="summary-item">
+                <span class="summary-item__label">Status</span>
+                <span
+                  class="status-pill"
+                  [class]="'status-pill--' + reservation.status.toLowerCase()"
+                >
+                  {{ reservation.status }}
+                </span>
+              </div>
+            }
+          </div>
+
+          <div class="summary-panel__total">
+            <span>Total Due</span>
+            <span class="total-amount">€{{ displayTotal.toFixed(2) }}</span>
+          </div>
+
+          @if (payment) {
+            <div class="payment-status-row" [style.--status-color]="statusColor">
+              <mat-icon>
+                {{
+                  payment.paymentStatus === 'PAID'
+                    ? 'verified'
+                    : payment.paymentStatus === 'FAILED'
+                      ? 'cancel'
+                      : 'pending'
+                }}
+              </mat-icon>
+              <div>
+                <span class="lbl">Payment Status</span>
+                <span class="val">{{ payment.paymentStatus }} · {{ payment.paymentMethod }}</span>
+              </div>
+            </div>
+          }
+
+          <div class="security-note">
+            <mat-icon>lock</mat-icon>
+            <span>Secured with 256-bit SSL encryption</span>
+          </div>
+        </aside>
+
+        <section class="methods-panel card-shell">
+          <div class="panel-header methods-panel__header">
+            <h2>
+              <mat-icon>account_balance_wallet</mat-icon>
+              Payment Method
+            </h2>
+            <p>Choose your preferred payment option to continue.</p>
+          </div>
+
+          @if (payment?.paymentStatus === 'PAID') {
+            <div class="already-paid">
+              <mat-icon>verified</mat-icon>
+              <div>
+                <strong>Already Paid</strong>
+                <p>This reservation has been paid successfully.</p>
+              </div>
+            </div>
+
+            @if (canDownloadReceipt) {
+              <button mat-stroked-button class="btn-receipt" (click)="downloadReceipt()">
+                <mat-icon>download</mat-icon>
+                Download Receipt
+              </button>
+            }
+          } @else {
+            <div class="method-list">
+              <div
+                class="method-card"
+                [class.method-card--active]="selectedMethod === 'CARD'"
+                (click)="selectMethod('CARD')"
+              >
+                <div class="method-card__left">
+                  <div class="method-card__icon method-card__icon--card">
+                    <mat-icon>credit_card</mat-icon>
+                  </div>
+                  <div class="method-card__info">
+                    <span class="method-card__name">Pay with Card</span>
+                    <span class="method-card__desc">Visa · Mastercard · Amex</span>
+                  </div>
+                </div>
+                <div
+                  class="method-card__radio"
+                  [class.method-card__radio--active]="selectedMethod === 'CARD'"
+                ></div>
+              </div>
+
+              @if (selectedMethod === 'CARD') {
+                <div class="stripe-form">
+                  <div class="stripe-form__label">
+                    <mat-icon>lock</mat-icon>
+                    Card Details
+                    <span class="stripe-badge">
+                      <mat-icon>shield</mat-icon>
+                      Stripe Secured
+                    </span>
+                  </div>
+                  <div class="stripe-form__input">
+                    <div #cardElement></div>
+                  </div>
+                  <div class="stripe-form__hint">
+                    Test: <code>4242 4242 4242 4242</code> · Any future date · Any CVC
+                  </div>
+                </div>
+              }
+
+              <div
+                class="method-card"
+                [class.method-card--active]="selectedMethod === 'CASH'"
+                (click)="selectMethod('CASH')"
+              >
+                <div class="method-card__left">
+                  <div class="method-card__icon method-card__icon--cash">
+                    <mat-icon>payments</mat-icon>
+                  </div>
+                  <div class="method-card__info">
+                    <span class="method-card__name">Pay with Cash</span>
+                    <span class="method-card__desc">Pay at pickup · No fees</span>
+                  </div>
+                </div>
+                <div
+                  class="method-card__radio"
+                  [class.method-card__radio--active]="selectedMethod === 'CASH'"
+                ></div>
+              </div>
+
+              @if (selectedMethod === 'CASH') {
+                <div class="cash-info">
+                  <mat-icon>info_outline</mat-icon>
+                  <span>
+                    Bring <strong>€{{ displayTotal.toFixed(2) }}</strong> in cash when picking up
+                    your order.
+                  </span>
+                </div>
+              }
+            </div>
+
+            @if (errorMessage) {
+              <div class="error-box">
+                <mat-icon>error_outline</mat-icon>
+                {{ errorMessage }}
+              </div>
+            }
+
+            @if (selectedMethod) {
+              <button
+                class="btn-pay"
+                [disabled]="isProcessing"
+                (click)="selectedMethod === 'CARD' ? payWithCard() : payWithCash()"
+              >
+                @if (isProcessing) {
+                  <span class="btn-pay__spinner"></span>
+                  <span>Processing…</span>
+                } @else if (selectedMethod === 'CARD') {
+                  <ng-container>
+                    <mat-icon>lock</mat-icon>
+                    <span>Pay €{{ displayTotal.toFixed(2) }}</span>
+                  </ng-container>
+                } @else {
+                  <ng-container>
+                    <mat-icon>payments</mat-icon>
+                    <span>Confirm Cash Payment</span>
+                  </ng-container>
+                }
+              </button>
+            }
+          }
+
+          <button class="btn-back" (click)="goToMyReservations()">
+            <mat-icon>arrow_back</mat-icon>
+            Back to My Reservations
+          </button>
+        </section>
+      </div>
+    }
+  </div>
+</div>

@@ -1,6 +1,5 @@
 package com.beforeitgoes.backend.Services;
 
-import com.beforeitgoes.backend.Entities.Role;
 import com.beforeitgoes.backend.Repositories.UserAuthProviderRepository;
 import com.beforeitgoes.backend.Entities.User;
 import com.beforeitgoes.backend.Exceptions.InvalidPasswordException;
@@ -11,7 +10,6 @@ import com.beforeitgoes.backend.dto.users.UserProfileResponseDto;
 import com.beforeitgoes.backend.dto.users.UserProfileUpdateRequestDto;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -21,18 +19,15 @@ public class UserProfileService {
     private final UserAccountService userAccountService;
     private final PasswordEncoder passwordEncoder;
     private final UserAuthProviderRepository userAuthProviderRepository;
-    private final LocalFileStorageService localFileStorageService;
 
     public UserProfileService(
             UserAccountService userAccountService,
             PasswordEncoder passwordEncoder,
-            UserAuthProviderRepository userAuthProviderRepository,
-            LocalFileStorageService localFileStorageService
+            UserAuthProviderRepository userAuthProviderRepository
     ) {
         this.userAccountService = userAccountService;
         this.passwordEncoder = passwordEncoder;
         this.userAuthProviderRepository = userAuthProviderRepository;
-        this.localFileStorageService = localFileStorageService;
     }
 
     public UserProfileResponseDto getCurrentUserProfile(String email) {
@@ -41,17 +36,11 @@ public class UserProfileService {
     }
 
     public UserProfileResponseDto updateCurrentUserProfile(String email, UserProfileUpdateRequestDto requestDto) {
-        return updateCurrentUserProfile(email, requestDto, null);
-    }
-
-    public UserProfileResponseDto updateCurrentUserProfile(String email, UserProfileUpdateRequestDto requestDto, MultipartFile photo) {
         User user = userAccountService.getRequiredByEmail(email);
         userAccountService.ensureStatusActive(user);
         userAccountService.ensureEmailAvailable(requestDto.email(), user.getId());
         userAccountService.ensurePhoneAvailable(requestDto.phone(), user.getId());
-
-        UserProfileUpdateRequestDto resolvedRequest = resolveProfileRequest(user, requestDto, photo);
-        userAccountService.applyProfileUpdate(user, resolvedRequest);
+        userAccountService.applyProfileUpdate(user, requestDto);
 
         User savedUser = userAccountService.save(user);
         return UserMapper.toProfileResponseDto(savedUser, linkedProviders(savedUser.getId()));
@@ -96,58 +85,5 @@ public class UserProfileService {
                         provider.getLastLoginAt()
                 ))
                 .toList();
-    }
-
-    private UserProfileUpdateRequestDto resolveProfileRequest(User user, UserProfileUpdateRequestDto requestDto, MultipartFile photo) {
-        if (user.getRole() != Role.VENDOR && user.getRole() != Role.RECYCLE_PARTNER && localFileStorageService.hasFile(photo)) {
-            throw new IllegalArgumentException("Only vendor and recycle partner accounts can upload a profile photo.");
-        }
-
-        String photoUrl = (user.getRole() == Role.VENDOR || user.getRole() == Role.RECYCLE_PARTNER) && localFileStorageService.hasFile(photo)
-                ? localFileStorageService.storeBusinessPhoto(photo)
-                : requestDto.photoUrl();
-
-        if (user.getRole() == Role.CLIENT) {
-            return new UserProfileUpdateRequestDto(
-                    requestDto.fullName(),
-                    requestDto.email(),
-                    requestDto.phone(),
-                    requestDto.address(),
-                    requestDto.city(),
-                    requestDto.postalCode(),
-                    null,
-                    null,
-                    null,
-                    null
-            );
-        }
-
-        if (user.getRole() == Role.RECYCLE_PARTNER) {
-            return new UserProfileUpdateRequestDto(
-                    requestDto.fullName(),
-                    requestDto.email(),
-                    requestDto.phone(),
-                    requestDto.address(),
-                    requestDto.city(),
-                    requestDto.postalCode(),
-                    requestDto.openingTime(),
-                    requestDto.closingTime(),
-                    requestDto.description(),
-                    photoUrl
-            );
-        }
-
-        return new UserProfileUpdateRequestDto(
-                requestDto.fullName(),
-                requestDto.email(),
-                requestDto.phone(),
-                requestDto.address(),
-                requestDto.city(),
-                requestDto.postalCode(),
-                requestDto.openingTime(),
-                requestDto.closingTime(),
-                requestDto.description(),
-                photoUrl
-        );
     }
 }

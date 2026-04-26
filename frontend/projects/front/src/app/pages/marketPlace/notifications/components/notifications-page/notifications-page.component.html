@@ -1,0 +1,127 @@
+<div class="notifs-page">
+
+  <!-- ══ HERO ══════════════════════════════════════════ -->
+  <div class="notifs-hero">
+    <div class="notifs-hero__inner">
+      <div class="notifs-hero__left">
+        <div class="notifs-hero__badge">
+          <mat-icon>notifications</mat-icon>
+          Notifications
+        </div>
+        <h1 class="notifs-hero__title">Your <span>Notifications</span></h1>
+        <p class="notifs-hero__subtitle">
+          Stay updated on your reservations and offers in real time.
+        </p>
+      </div>
+      <div class="notifs-hero__stats">
+        <div class="notifs-hero__stat">
+          <span class="notifs-hero__stat-number">{{ notifications.length }}</span>
+          <span class="notifs-hero__stat-label">Total</span>
+        </div>
+        <div class="notifs-hero__stat">
+          <span class="notifs-hero__stat-number stat--unread">{{ unreadCount }}</span>
+          <span class="notifs-hero__stat-label">Unread</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ CONTENT ═══════════════════════════════════════ -->
+  <div class="page-container">
+
+    <!-- ── Toolbar ──────────────────────────────────── -->
+    <div class="toolbar">
+      <div class="toolbar__filters">
+        <button class="filter-btn" [class.filter-btn--active]="activeFilter === 'all'"
+                (click)="setFilter('all')">
+          All
+          <span class="filter-count">{{ notifications.length }}</span>
+        </button>
+        <button class="filter-btn" [class.filter-btn--active]="activeFilter === 'unread'"
+                (click)="setFilter('unread')">
+          Unread
+          <span class="filter-count filter-count--unread">{{ unreadCount }}</span>
+        </button>
+      </div>
+
+      @if (unreadCount > 0) {
+        <button mat-stroked-button class="btn-mark-all" (click)="markAllAsRead()">
+          <mat-icon>done_all</mat-icon>
+          Mark all as read
+        </button>
+      }
+    </div>
+
+    <!-- ── Loading ──────────────────────────────────── -->
+    @if (isLoading) {
+      <div class="state-box">
+        <mat-spinner diameter="48"></mat-spinner>
+        <p>Loading notifications…</p>
+      </div>
+    }
+
+    <!-- ── Empty ────────────────────────────────────── -->
+    @else if (filteredNotifications.length === 0) {
+      <div class="state-box">
+        <mat-icon>notifications_none</mat-icon>
+        @if (activeFilter === 'unread') {
+          <p>No unread notifications — you're all caught up! 🎉</p>
+          <button mat-stroked-button class="btn-show-all"
+                  (click)="setFilter('all')">Show all</button>
+        } @else {
+          <p>No notifications yet.</p>
+        }
+      </div>
+    }
+
+    <!-- ── Notifications list ────────────────────────── -->
+    @else {
+      <div class="notifs-list">
+
+        @for (notif of filteredNotifications; track notif.id) {
+          <div class="notif-card"
+               [class.notif-card--unread]="!notif.isRead"
+               (click)="markAsRead(notif)">
+
+            <!-- Icon -->
+            <div class="notif-card__icon"
+                 [class]="'notif-card__icon--' + notif.type.toLowerCase()">
+              <mat-icon>{{ icons[notif.type] }}</mat-icon>
+            </div>
+
+            <!-- Content -->
+            <div class="notif-card__content">
+              <div class="notif-card__top">
+                <span class="notif-card__label"
+                      [class]="'notif-card__label--' + notif.type.toLowerCase()">
+                  {{ labels[notif.type] }}
+                </span>
+                @if (!notif.isRead) {
+                  <span class="notif-card__new-badge">New</span>
+                }
+              </div>
+              <p class="notif-card__message">{{ notif.message }}</p>
+              <div class="notif-card__meta">
+                <mat-icon>schedule</mat-icon>
+                <span>{{ formatRelative(notif.createdAt) }}</span>
+                <span class="notif-card__sep">·</span>
+                <span>{{ formatDate(notif.createdAt) }}</span>
+              </div>
+            </div>
+
+            <!-- Unread indicator -->
+            @if (!notif.isRead) {
+              <div class="notif-card__unread-dot"></div>
+            } @else {
+              <mat-icon class="notif-card__read-icon"
+                        matTooltip="Read">check_circle</mat-icon>
+            }
+
+          </div>
+        }
+
+      </div>
+    }
+
+  </div>
+</div>

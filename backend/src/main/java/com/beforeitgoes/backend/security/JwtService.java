@@ -28,11 +28,10 @@ public class JwtService {
         this.expirationInMs = expirationInMs;
     }
 
-    public String generateToken(CustomUserDetails userDetails, String sessionId) {
+    public String generateToken(CustomUserDetails userDetails) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("role", userDetails.getRole().name());
         claims.put("userId", userDetails.getId());
-        claims.put("sessionId", sessionId);
 
         Instant now = Instant.now();
         Instant expiration = now.plusMillis(expirationInMs);
@@ -56,10 +55,6 @@ public class JwtService {
 
     public Instant extractIssuedAt(String token) {
         return extractAllClaims(token).getIssuedAt().toInstant();
-    }
-
-    public String extractSessionId(String token) {
-        return extractAllClaims(token).get("sessionId", String.class);
     }
 
     public boolean isTokenValid(String token, CustomUserDetails userDetails) {

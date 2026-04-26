@@ -41,11 +41,6 @@ public record SignUpRequestDto(
         String closingTime,
         @Size(max = 1500, message = "Description must contain at most 1500 characters")
         String description,
-        @Pattern(
-                regexp = "^$|^https?://.+$",
-                message = "Photo URL must start with http:// or https://"
-        )
-        @Size(max = 500, message = "Photo URL must contain at most 500 characters")
         String photoUrl,
         @NotBlank(message = "Captcha validation is required")
         String recaptchaToken,

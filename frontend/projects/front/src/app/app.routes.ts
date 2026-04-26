@@ -1,70 +1,13 @@
 import { Routes } from '@angular/router';
-
-import { authGuard } from './core/guards/auth.guard';
-import { guestGuard } from './core/guards/guest.guard';
+import { authGuard, guestGuard, vendorGuard } from './auth/guards/auth.guard';
+import { paymentGuard } from './pages/marketPlace/payments/guards/payment.guard';
 
 export const routes: Routes = [
   {
-    path: 'checkin',
-    loadComponent: () =>
-      import('./pages/checkin/checkin.component').then((m) => m.CheckinComponent),
-  },
-  {
     path: '',
     loadComponent: () =>
-      import('./layout/auth-layout/auth-layout.component').then(
-        (module) => module.AuthLayoutComponent,
-      ),
-    children: [
-      {
-        path: 'sign-in',
-        canActivate: [guestGuard],
-        loadComponent: () =>
-          import('./pages/sign-in/sign-in.component').then((module) => module.SignInComponent),
-      },
-      {
-        path: 'sign-up',
-        canActivate: [guestGuard],
-        loadComponent: () =>
-          import('./pages/sign-up/sign-up.component').then((module) => module.SignUpComponent),
-      },
-      {
-        path: 'forgot-password',
-        canActivate: [guestGuard],
-        loadComponent: () =>
-          import('./pages/forgot-password/forgot-password.component').then(
-            (module) => module.ForgotPasswordComponent,
-          ),
-      },
-      {
-        path: 'reset-password',
-        canActivate: [guestGuard],
-        loadComponent: () =>
-          import('./pages/reset-password/reset-password.component').then(
-            (module) => module.ResetPasswordComponent,
-          ),
-      },
-      {
-        path: 'auth/external/callback',
-        loadComponent: () =>
-          import('./pages/external-auth-callback/external-auth-callback.component').then(
-            (module) => module.ExternalAuthCallbackComponent,
-          ),
-      },
-      {
-        path: 'auth/verify-email',
-        loadComponent: () =>
-          import('./pages/verify-email/verify-email.component').then(
-            (module) => module.VerifyEmailComponent,
-          ),
-      },
-    ],
-  },
-  {
-    path: '',
-    loadComponent: () =>
-      import('./layout/main-layout/main-layout.component').then(
-        (module) => module.MainLayoutComponent,
+      import('./layout/front-layout/front-layout.component').then(
+        (module) => module.FrontLayoutComponent,
       ),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'home' },
@@ -84,147 +27,123 @@ export const routes: Routes = [
           import('./pages/shop/shop.component').then((m) => m.ShopComponent),
       },
       {
-        path: 'recycle-partners',
-        loadComponent: () =>
-          import('./pages/recycle-partners/recycle-partners.component').then(
-            (m) => m.RecyclePartnersComponent,
-          ),
-      },
-      {
-        path: 'subscriptions',
-        loadComponent: () =>
-          import('./pages/abonnement/subscriptions/subscriptions.component').then(
-            (m) => m.SubscriptionsComponent,
-          ),
-      },
-      {
-        path: 'success',
-        loadComponent: () =>
-          import('./pages/abonnement/subscriptionSuccess/success.component').then(
-            (m) => m.SuccessComponent,
-          ),
-      },
-      {
-        path: 'my-subscription',
-        canActivate: [authGuard],
-        loadComponent: () =>
-          import('./pages/abonnement/my-subscription/my-subscription.component').then(
-            (m) => m.MySubscriptionComponent,
-          ),
-      },
-      {
-        path: 'subscription-history',
-        canActivate: [authGuard],
-        loadComponent: () =>
-          import('./pages/abonnement/subscription-history/subscription-history.component').then(
-            (m) => m.SubscriptionHistoryComponent,
-          ),
-      },
-      {
         path: 'contact',
         loadComponent: () =>
           import('./pages/contact/contact.component').then((m) => m.ContactComponent),
       },
-
       {
-        path: 'recyclage',
+        path: 'users',
         loadComponent: () =>
-          import('./pages/recyclage-home/recyclage-home.component').then(
-            (m) => m.RecyclageHomeComponent,
+          import('./pages/users/users.component').then((m) => m.UsersComponent),
+      },
+      {
+        path: 'offers',
+        loadComponent: () =>
+          import('./pages/marketPlace/offers/offers-list/offers-list.component').then(
+            (m) => m.OffersListComponent,
           ),
       },
       {
-        path: 'recyclage/available-waste',
+        path: 'add-offer',
+        canActivate: [vendorGuard],
         loadComponent: () =>
-          import('./pages/available-waste/available-waste.component').then(
-            (m) => m.AvailableWasteComponent,
+          import('./pages/marketPlace/offers/add-offer/add-offer.component').then(
+            (m) => m.AddOfferComponent,
           ),
       },
       {
-        path: 'recyclage/messages/:wasteLotId',
-        loadComponent: () =>
-          import('./pages/messages/messages.component').then(
-            (m) => m.MessagesComponent,
-          ),
-      },
-      {
-        path: 'recyclage/declarer',
-        loadComponent: () =>
-          import('./pages/declare-waste/declare-waste.component').then(
-            (m) => m.DeclareWasteComponent,
-          ),
-      },
-      {
-        path: 'recyclage/mes-dechets',
-        loadComponent: () =>
-          import('./pages/my-waste-lots/my-waste-lots.component').then(
-            (m) => m.MyWasteLotsComponent,
-          ),
-      },
-      {
-        path: 'recyclage/suivi',
-        loadComponent: () =>
-          import('./pages/waste-tracking/waste-tracking.component').then(
-            (m) => m.WasteTrackingComponent,
-          ),
-      },
-      {
-        path: 'recyclage/dechets-assignes',
-        loadComponent: () =>
-          import('./pages/assigned-waste/assigned-waste.component').then(
-            (m) => m.AssignedWasteComponent,
-          ),
-      },
-      {
-        path: 'recyclage/collectes',
-        loadComponent: () =>
-          import('./pages/collections/collections.component').then(
-            (m) => m.CollectionsComponent,
-          ),
-      },
-      {
-        path: 'recyclage/processing/:id',
-        loadComponent: () =>
-          import('./pages/processing/processing.component').then(
-            (m) => m.ProcessingComponent,
-          ),
-      },
-      {
-        path: 'recyclage/processing-treatment/:id',
-        loadComponent: () =>
-          import('./pages/processing-treatment/processing-treatment.component').then(
-            (m) => m.ProcessingTreatmentComponent,
-          ),
-      },
-      {
-        path: 'recyclage/report/:id',
-        loadComponent: () =>
-          import('./pages/report/report.component').then(
-            (m) => m.ReportComponent,
-          ),
-      },
-      {
-        path: 'recyclage/ai-analyzer',
-        loadComponent: () =>
-          import('./pages/AI/ai-waste-analyzer.component').then(
-            (m) => m.AiWasteAnalyzerComponent,
-          ),
-      },
-
-      {
-        path: 'events',
-        loadComponent: () =>
-          import('./pages/events/events.component').then((m) => m.EventsComponent),
-      },
-      {
-        path: 'my-registrations',
+        path: 'offers/details/:id',
         canActivate: [authGuard],
         loadComponent: () =>
-          import('./pages/my-registrations/my-registrations.component').then(
-            (m) => m.MyRegistrationsComponent,
+          import('./pages/marketPlace/offers/offer-details/offer-details.component').then(
+            (m) => m.OfferDetailsComponent,
           ),
       },
-
+      {
+        path: 'login',
+        canActivate: [guestGuard],
+        loadComponent: () =>
+          import('./auth/login/login.component').then((m) => m.LoginComponent),
+      },
+      {
+        path: 'reservations',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/marketPlace/reservations/reservations.component').then(
+            (m) => m.ReservationsComponent,
+          ),
+      },
+      {
+        path: 'notifications',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/marketPlace/notifications/components/notifications-page/notifications-page.component').then(
+            (m) => m.NotificationsPageComponent,
+          ),
+      },
+      // ✅ /payment — nouvelle réservation (données temporaires du dialog)
+      {
+        path: 'payment',
+        canActivate: [authGuard, paymentGuard],
+        loadComponent: () =>
+          import('./pages/marketPlace/payments/components/payment/payment.component').then(
+            (m) => m.PaymentComponent,
+          ),
+      },
+      // ✅ /payment/:id — paiement d'une réservation existante
+      {
+        path: 'payment/:id',
+        canActivate: [authGuard, paymentGuard],
+        loadComponent: () =>
+          import('./pages/marketPlace/payments/components/payment/payment.component').then(
+            (m) => m.PaymentComponent,
+          ),
+      },
+      // ✅ Demo tracking GPS temps réel
+      {
+        path: 'delivery/demo',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/marketPlace/delivery/delivery-demo.component').then(
+            (m) => m.DeliveryDemoComponent,
+          ),
+      },
+      {
+        path: 'delivery/:id',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/marketPlace/delivery/delivery-page.component').then(
+            (m) => m.DeliveryPageComponent,
+          ),
+      },
+      {
+        path: 'vendor/dashboard',
+        canActivate: [vendorGuard],
+        loadComponent: () =>
+          import('./pages/marketPlace/analytics/vendor-dashboard/vendor-dashboard.component').then(
+            (m) => m.VendorDashboardComponent,
+          ),
+      },
+      {
+        path: 'sign-up',
+        canActivate: [guestGuard],
+        loadComponent: () =>
+          import('./auth/signup/signup.component').then((m) => m.SignupComponent),
+      },
+      {
+        path: 'auth/verify-email',
+        loadComponent: () =>
+          import('./pages/verify-email/verify-email.component').then(
+            (m) => m.VerifyEmailComponent,
+          ),
+      },
+      {
+        path: 'auth/external/callback',
+        loadComponent: () =>
+          import('./pages/external-auth-callback/external-auth-callback.component').then(
+            (m) => m.ExternalAuthCallbackComponent,
+          ),
+      },
       {
         path: 'profile',
         canActivate: [authGuard],
@@ -232,50 +151,20 @@ export const routes: Routes = [
           import('./pages/profile/profile.component').then((m) => m.ProfileComponent),
       },
       {
-        path: 'profile/edit',
+        path: 'favorites',
         canActivate: [authGuard],
         loadComponent: () =>
-          import('./pages/profile/profile.component').then((m) => m.ProfileComponent),
-        data: { profileMode: 'edit' },
-      },
-      {
-        path: 'profile/security',
-        canActivate: [authGuard],
-        loadComponent: () =>
-          import('./pages/profile/profile.component').then((m) => m.ProfileComponent),
-        data: { profileMode: 'password' },
-      },
-      {
-        path: 'settings',
-        canActivate: [authGuard],
-        loadComponent: () =>
-          import('./pages/profile/profile.component').then((m) => m.ProfileComponent),
-        data: { profileMode: 'password' },
-      },
-      {
-        path: 'settings/security',
-        canActivate: [authGuard],
-        loadComponent: () =>
-          import('./pages/profile/profile.component').then((m) => m.ProfileComponent),
-        data: { profileMode: 'password' },
-      },
-      {
-        path: 'avatar-setup',
-        canActivate: [authGuard],
-        loadComponent: () =>
-          import('./pages/avatar-setup/avatar-setup.component').then(
-            (m) => m.AvatarSetupComponent,
+          import('./pages/marketPlace/favorites/favorites.component').then(
+            (m) => m.FavoritesComponent,
           ),
       },
       {
-        path: 'avatar/setup',
-        canActivate: [authGuard],
+        path: 'recycle-partners',
         loadComponent: () =>
-          import('./pages/avatar-setup/avatar-setup.component').then(
-            (m) => m.AvatarSetupComponent,
+          import('./pages/recycle-partners/recycle-partners.component').then(
+            (m) => m.RecyclePartnersComponent,
           ),
       },
-      { path: 'users', pathMatch: 'full', redirectTo: 'profile' },
       { path: '**', redirectTo: 'home' },
     ],
   },

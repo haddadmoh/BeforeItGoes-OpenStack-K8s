@@ -6,6 +6,7 @@ import com.beforeitgoes.backend.dto.users.UserProfileResponseDto;
 import com.beforeitgoes.backend.dto.users.UserProfileUpdateFormDataDto;
 import com.beforeitgoes.backend.dto.users.UserProfileUpdateRequestDto;
 import com.beforeitgoes.backend.security.CustomUserDetails;
+import com.beforeitgoes.backend.Services.LocalFileStorageService;
 import com.beforeitgoes.backend.Services.UserProfileService;
 import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
@@ -18,9 +19,11 @@ import org.springframework.web.bind.annotation.*;
 public class UserProfileController {
 
     private final UserProfileService userProfileService;
+    private final LocalFileStorageService localFileStorageService;
 
-    public UserProfileController(UserProfileService userProfileService) {
+    public UserProfileController(UserProfileService userProfileService, LocalFileStorageService localFileStorageService) {
         this.userProfileService = userProfileService;
+        this.localFileStorageService = localFileStorageService;
     }
 
     @GetMapping
@@ -39,17 +42,15 @@ public class UserProfileController {
     }
 
     @PutMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<UserProfileResponseDto> updateCurrentUserMultipart(
+    public ResponseEntity<UserProfileResponseDto> updateCurrentUserWithFile(
             @AuthenticationPrincipal CustomUserDetails currentUser,
-            @Valid @ModelAttribute UserProfileUpdateFormDataDto requestDto
+            @Valid @ModelAttribute UserProfileUpdateFormDataDto dto
     ) {
-        return ResponseEntity.ok(
-                userProfileService.updateCurrentUserProfile(
-                        currentUser.getUsername(),
-                        requestDto.toRequestDto(requestDto.getPhotoUrl()),
-                        requestDto.getPhoto()
-                )
-        );
+        String resolvedPhotoUrl = localFileStorageService.hasFile(dto.getPhoto())
+                ? localFileStorageService.storeVendorPhoto(dto.getPhoto())
+                : dto.getPhotoUrl();
+        return ResponseEntity.ok(userProfileService.updateCurrentUserProfile(
+                currentUser.getUsername(), dto.toRequestDto(resolvedPhotoUrl)));
     }
 
     @PutMapping("/change-password")

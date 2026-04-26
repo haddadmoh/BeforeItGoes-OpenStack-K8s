@@ -1,9 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component, ElementRef, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 
 import { PublicDirectoryUserDto } from '../../core/models/directory.model';
 import { DirectoryService } from '../../core/services/directory.service';
-import { TranslationService } from '../../core/services/translation.service';
 import { OpeningStatus, formatOpeningRange, getOpeningStatus } from '../../core/utils/opening-hours.util';
 
 @Component({
@@ -13,17 +12,13 @@ import { OpeningStatus, formatOpeningRange, getOpeningStatus } from '../../core/
   styleUrl: './recycle-partners.component.scss',
 })
 export class RecyclePartnersComponent implements OnInit {
-  private readonly host = inject(ElementRef<HTMLElement>);
   private readonly directoryService = inject(DirectoryService);
-  private readonly translationService = inject(TranslationService);
 
   isLoading = true;
   errorMessage = '';
   partners: PublicDirectoryUserDto[] = [];
 
   ngOnInit(): void {
-    this.translatePage();
-
     this.directoryService.getRecyclePartners().subscribe({
       next: (partners) => {
         this.partners = partners;
@@ -34,10 +29,6 @@ export class RecyclePartnersComponent implements OnInit {
         this.isLoading = false;
       },
     });
-  }
-
-  private translatePage(): void {
-    globalThis.setTimeout(() => this.translationService.translatePage(this.host.nativeElement), 200);
   }
 
   displayValue(value: string | null | undefined, fallback: string): string {

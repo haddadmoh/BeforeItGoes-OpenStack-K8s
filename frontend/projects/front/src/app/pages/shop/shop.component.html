@@ -58,44 +58,6 @@
               <strong>{{ displayValue(formattedHours(vendor), 'Hours unavailable') }}</strong>
             </div>
           </div>
-
-          <div class="directory-card__weather" [class]=" 'directory-card__weather ' + weatherStateClass(vendor.id) ">
-            <ng-container *ngIf="weatherFor(vendor.id)?.weather?.temperature != null; else vendorWeatherUnavailable">
-              <div class="directory-card__weather-head">
-                <div>
-                  <span class="directory-card__weather-city">{{ displayValue(weatherFor(vendor.id)?.weather?.city, vendor.city ?? 'Local area') }}</span>
-                  <strong>{{ weatherSummary(vendor.id) }}</strong>
-                </div>
-                <span class="directory-card__pickup-badge" [ngStyle]="pickupBadgeStyle(vendor.id)">
-                  {{ pickupLabel(vendor.id) }}
-                </span>
-              </div>
-
-              <div class="directory-card__weather-grid">
-                <div>
-                  <span>Wind</span>
-                  <strong>{{ windLabel(vendor.id) }}</strong>
-                </div>
-                <div>
-                  <span>Condition</span>
-                  <strong>{{ conditionLabel(vendor.id) }}</strong>
-                </div>
-                <div>
-                  <span>Best pickup</span>
-                  <strong>{{ bestPickupLabel(vendor.id) }}</strong>
-                </div>
-              </div>
-            </ng-container>
-
-            <ng-template #vendorWeatherUnavailable>
-              <div class="directory-card__weather-head">
-                <div>
-                  <span class="directory-card__weather-city">{{ vendor.city ?? 'Local area' }}</span>
-                  <strong>Weather unavailable</strong>
-                </div>
-              </div>
-            </ng-template>
-          </div>
         </div>
       </article>
     </div>

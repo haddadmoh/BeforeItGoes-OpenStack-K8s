@@ -7,6 +7,8 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -15,11 +17,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.Objects;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
-    private static final String SESSION_HEADER = "X-Session-Id";
+
+    private static final Logger log = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
 
     private final JwtService jwtService;
     private final CustomUserDetailsService userDetailsService;
@@ -64,26 +66,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     return;
                 }
 
-                String requestSessionId = request.getHeader(SESSION_HEADER);
-                String tokenSessionId = jwtService.extractSessionId(token);
-                String activeSessionId = userDetails.getUser().getCurrentSessionId();
-
-                if (requestSessionId == null || requestSessionId.isBlank()
-                        || tokenSessionId == null || tokenSessionId.isBlank()
-                        || activeSessionId == null || activeSessionId.isBlank()
-                        || !Objects.equals(requestSessionId, tokenSessionId)
-                        || !Objects.equals(requestSessionId, activeSessionId)) {
-                    authenticationEntryPoint.writeUnauthorized(
-                            response,
-                            "Your session is no longer active. Please sign in again."
-                    );
-                    return;
-                }
-
                 if (userDetails.getUser().getLastLogoutAt() != null
                         && jwtService.extractIssuedAt(token).isBefore(
-                                userDetails.getUser().getLastLogoutAt().atZone(ZoneId.systemDefault()).toInstant()
-                        )) {
+                        userDetails.getUser().getLastLogoutAt().atZone(ZoneId.systemDefault()).toInstant()
+                )) {
                     authenticationEntryPoint.writeUnauthorized(
                             response,
                             "The authentication token is no longer valid. Please sign in again."
@@ -99,6 +85,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     );
                     authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authentication);
+                    log.debug("JWT auth OK — user={} roles={} uri={}",
+                            username, userDetails.getAuthorities(), request.getRequestURI());
+                } else {
+                    log.warn("JWT isTokenValid=false — user={} uri={} tokenExpiry={}",
+                            username, request.getRequestURI(), jwtService.extractExpiration(token));
+                    authenticationEntryPoint.writeUnauthorized(response, "The authentication token is invalid or expired.");
+                    return;
                 }
             }
         } catch (JwtException | IllegalArgumentException exception) {
@@ -108,6 +101,4 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         filterChain.doFilter(request, response);
     }
-
-
 }

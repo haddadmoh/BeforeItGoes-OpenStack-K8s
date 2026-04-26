@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 
-import { AuthService } from '../../core/services/auth.service';
+import { AuthService } from 'src/app/core/services/auth.service';
 
 @Component({
   selector: 'app-external-auth-callback',
@@ -23,7 +23,6 @@ import { AuthService } from '../../core/services/auth.service';
       </div>
     </section>
   `,
-  styleUrl: '../sign-in/sign-in.component.scss',
 })
 export class ExternalAuthCallbackComponent implements OnInit {
   private readonly authService = inject(AuthService);
@@ -40,7 +39,7 @@ export class ExternalAuthCallbackComponent implements OnInit {
     const message = params.get('message');
 
     if (error || !token) {
-      this.redirectToSignIn(message || 'The external sign-in flow did not return a valid session.');
+      this.redirectToLogin(message || 'The external sign-in flow did not return a valid session.');
       return;
     }
 
@@ -48,23 +47,23 @@ export class ExternalAuthCallbackComponent implements OnInit {
       next: (response) => {
         if (response.role === 'ADMIN') {
           this.authService.forceLogout();
-          this.redirectToSignIn('Administrator accounts must sign in with local credentials.');
+          this.redirectToLogin('Administrator accounts must sign in with local credentials.');
           return;
         }
 
         void this.router.navigateByUrl('/profile');
       },
       error: (authError) => {
-        this.redirectToSignIn(
+        this.redirectToLogin(
           this.extractErrorMessage(authError, 'Unable to finalize the external sign-in flow.'),
         );
       },
     });
   }
 
-  private redirectToSignIn(message: string): void {
+  private redirectToLogin(message: string): void {
     this.errorMessage = message;
-    void this.router.navigate(['/sign-in'], {
+    void this.router.navigate(['/login'], {
       queryParams: {
         reason: 'external',
         message,

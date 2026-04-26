@@ -1,0 +1,22 @@
+<div class="toast-stack">
+  @for (message of notificationService.messages(); track message.id) {
+    <div
+      class="toast-item"
+      [class.toast-success]="message.type === 'success'"
+      [class.toast-error]="message.type === 'error'"
+      [class.toast-info]="message.type === 'info'"
+      role="status"
+      aria-live="polite"
+    >
+      <span>{{ message.text }}</span>
+      <button
+        type="button"
+        class="toast-close"
+        aria-label="Dismiss notification"
+        (click)="notificationService.dismiss(message.id)"
+      >
+        x
+      </button>
+    </div>
+  }
+</div>

@@ -1,0 +1,102 @@
+<div class="login-page">
+
+  <!-- ══ LEFT — Branding ══════════════════════════════ -->
+  <div class="login-left">
+    <div class="brand">
+      <div class="brand__logo">
+        <mat-icon>eco</mat-icon>
+      </div>
+      <h1 class="brand__name">BeforeItGoes</h1>
+      <p class="brand__tagline">Fight food waste. Save money. Make a difference.</p>
+    </div>
+
+    <div class="features">
+      <div class="feature">
+        <div class="feature__icon"><mat-icon>storefront</mat-icon></div>
+        <div>
+          <p class="feature__title">Sell surplus food</p>
+          <p class="feature__desc">Turn unsold items into revenue</p>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature__icon"><mat-icon>savings</mat-icon></div>
+        <div>
+          <p class="feature__title">Save up to 70%</p>
+          <p class="feature__desc">Buy quality food at reduced prices</p>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="feature__icon"><mat-icon>favorite</mat-icon></div>
+        <div>
+          <p class="feature__title">Zero food waste</p>
+          <p class="feature__desc">Together we protect the planet</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ RIGHT — Form ════════════════════════════════ -->
+  <div class="login-right">
+    <div class="login-card">
+
+      <div class="login-card__header">
+        <h2 class="login-card__title">Welcome back</h2>
+        <p class="login-card__sub">Sign in to your account to continue</p>
+      </div>
+
+      @if (bannerMessage) {
+        <div class="login-banner" [class.login-banner--warn]="bannerType === 'warn'">
+          <mat-icon>{{ bannerType === 'warn' ? 'warning' : 'info' }}</mat-icon>
+          <span>{{ bannerMessage }}</span>
+        </div>
+      }
+
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" autocomplete="off">
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Email address</mat-label>
+          <input matInput type="email" formControlName="email"
+                 placeholder="you@example.com" />
+          <mat-icon matSuffix>mail_outline</mat-icon>
+          <mat-error>
+            @if (emailCtrl.hasError('required')) { Email is required }
+            @else if (emailCtrl.hasError('email')) { Enter a valid email }
+          </mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Password</mat-label>
+          <input matInput [type]="hidePassword ? 'password' : 'text'"
+                 formControlName="password" />
+          <button mat-icon-button matSuffix type="button"
+                  (click)="hidePassword = !hidePassword">
+            <mat-icon>{{ hidePassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+          </button>
+          <mat-error>
+            @if (passwordCtrl.hasError('required')) { Password is required }
+            @else if (passwordCtrl.hasError('minlength')) { Minimum 6 characters }
+          </mat-error>
+        </mat-form-field>
+
+        <button type="submit" mat-raised-button class="btn-signin"
+                [disabled]="isLoading">
+          @if (isLoading) {
+            <mat-spinner diameter="20"></mat-spinner>
+          } @else {
+            <mat-icon>login</mat-icon>
+          }
+          <span>{{ isLoading ? 'Signing in…' : 'Sign In' }}</span>
+        </button>
+
+      </form>
+
+      <div class="login-card__footer">
+        <p>Don't have an account?
+          <a routerLink="/signup" class="link">Create one</a>
+        </p>
+      </div>
+
+    </div>
+  </div>
+
+</div>

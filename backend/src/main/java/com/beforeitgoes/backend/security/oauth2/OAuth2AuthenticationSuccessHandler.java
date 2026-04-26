@@ -53,9 +53,9 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
             OAuth2AuthorizedClient authorizedClient = authorizedClientService == null
                     ? null
                     : authorizedClientService.loadAuthorizedClient(
-                            oauthToken.getAuthorizedClientRegistrationId(),
-                            oauthToken.getName()
-                    );
+                    oauthToken.getAuthorizedClientRegistrationId(),
+                    oauthToken.getName()
+            );
 
             String accessToken = authorizedClient == null ? null : authorizedClient.getAccessToken().getTokenValue();
             AuthResponseDto authResponse = externalAuthService.authenticateExternalUser(oauthToken, accessToken);

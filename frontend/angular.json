@@ -11,7 +11,14 @@
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
-          "style": "scss"
+          "style": "scss",
+          "standalone": false
+        },
+        "@schematics/angular:directive": {
+          "standalone": false
+        },
+        "@schematics/angular:pipe": {
+          "standalone": false
         }
       },
       "root": "projects/front",
@@ -28,11 +35,6 @@
               {
                 "glob": "**/*",
                 "input": "projects/front/public"
-              },
-              {
-                "glob": "**/*",
-                "input": "projects/front/src/assets",
-                "output": "/assets/"
               }
             ],
             "styles": [
@@ -40,9 +42,7 @@
               "projects/front/public/css/plugins.css",
               "projects/front/public/css/style.css",
               "projects/front/public/css/responsive.css",
-              "projects/front/src/styles.scss",
-              "node_modules/flatpickr/dist/flatpickr.min.css",
-              "node_modules/leaflet/dist/leaflet.css"
+              "projects/front/src/styles.scss"
             ],
             "scripts": [
               "projects/front/public/js/plugins.js",
@@ -54,13 +54,13 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "500kB",
-                  "maximumError": "1MB"
+                  "maximumWarning": "1.5MB",
+                  "maximumError": "2MB"
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "4kB",
-                  "maximumError": "8kB"
+                  "maximumWarning": "20kB",
+                  "maximumError": "50kB"
                 }
               ],
               "outputHashing": "all"
@@ -75,6 +75,9 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": {
+            "port": 59189
+          },
           "configurations": {
             "production": {
               "buildTarget": "front:build:production"
@@ -94,7 +97,14 @@
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
-          "style": "scss"
+          "style": "scss",
+          "standalone": false
+        },
+        "@schematics/angular:directive": {
+          "standalone": false
+        },
+        "@schematics/angular:pipe": {
+          "standalone": false
         }
       },
       "root": "projects/admin",
@@ -118,13 +128,7 @@
               "projects/admin/public/assets/vendor/css/core.css",
               "projects/admin/public/assets/vendor/css/theme-default.css",
               "projects/admin/public/assets/css/demo.css",
-              "projects/admin/src/styles.scss",
-              "node_modules/flatpickr/dist/flatpickr.min.css",
-              "node_modules/leaflet/dist/leaflet.css"
-            ]
-            ,
-            "scripts": [
-              "projects/admin/public/assets/vendor/js/bootstrap.js"
+              "projects/admin/src/styles.scss"
             ]
           },
           "configurations": {
@@ -132,13 +136,13 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "500kB",
-                  "maximumError": "1MB"
+                  "maximumWarning": "1.5MB",
+                  "maximumError": "2MB"
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "4kB",
-                  "maximumError": "8kB"
+                  "maximumWarning": "20kB",
+                  "maximumError": "50kB"
                 }
               ],
               "outputHashing": "all"

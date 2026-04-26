@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(grep -E \"\\\\.\\(ts|html\\)$\")",
+      "Bash(xargs grep *)",
+      "Bash(mvn compile *)",
+      "Bash(npx ng *)",
+      "Bash(echo \"EXIT:$?\")",
+      "Bash(echo \"BACKEND EXIT:$?\")",
+      "Bash(echo \"FRONTEND EXIT:$?\")",
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); proj=d['projects']['front']['architect']['build']; print\\(json.dumps\\(proj.get\\('options',{}\\), indent=2\\)\\)\")",
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); deps={**d.get\\('dependencies',{}\\), **d.get\\('devDependencies',{}\\)}; [print\\(k,v\\) for k,v in deps.items\\(\\) if 'angular' in k.lower\\(\\) or 'google' in k.lower\\(\\)]\")"
+    ]
+  }
+}

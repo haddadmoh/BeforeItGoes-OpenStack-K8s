@@ -39,7 +39,7 @@ public class LocalFileStorageService {
         return file != null && !file.isEmpty();
     }
 
-    public String storeBusinessPhoto(MultipartFile file) {
+    public String storeVendorPhoto(MultipartFile file) {
         validateImage(file);
 
         String extension = resolveExtension(file);
@@ -55,10 +55,6 @@ public class LocalFileStorageService {
         }
 
         return backendBaseUrl + "/uploads/vendor-photos/" + generatedFileName;
-    }
-
-    public String storeVendorPhoto(MultipartFile file) {
-        return storeBusinessPhoto(file);
     }
 
     public Path getUploadRoot() {

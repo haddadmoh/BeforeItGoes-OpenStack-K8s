@@ -16,7 +16,6 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Locale;
-import java.util.UUID;
 
 @Service
 public class UserAccountService {
@@ -40,15 +39,11 @@ public class UserAccountService {
     }
 
     public void ensureStatusActive(User user) {
-        if (Boolean.FALSE.equals(user.getEmailVerified())) {
-            throw new AccountSuspendedException("Please confirm your email before logging in.");
+        if (user.getStatus() == Status.SUSPENDED) {
+            throw new AccountSuspendedException(
+                "Your account is pending email confirmation. Please check your inbox and click the confirmation link.");
         }
-
         if (user.getStatus() != Status.ACTIVE) {
-            if (user.getStatus() == Status.SUSPENDED) {
-                throw new AccountSuspendedException("Please confirm your email before logging in.");
-            }
-
             throw new AccountBlockedException("This account is blocked. Please contact an administrator.");
         }
     }
@@ -92,12 +87,14 @@ public class UserAccountService {
         user.setAddress(normalizeNullable(requestDto.address()));
         user.setCity(normalizeNullable(requestDto.city()));
         user.setPostalCode(normalizeNullable(requestDto.postalCode()));
-        OpeningHoursSupport.Schedule schedule = resolveScheduleForRole(user.getRole(), requestDto.openingTime(), requestDto.closingTime());
-        user.setOpeningTime(schedule.openingTime());
-        user.setClosingTime(schedule.closingTime());
-        user.setOpeningHours(OpeningHoursSupport.formatRange(schedule.openingTime(), schedule.closingTime()));
-        user.setDescription(normalizeNullable(requestDto.description()));
-        user.setPhotoUrl(normalizeNullable(requestDto.photoUrl()));
+        if (requestDto.openingTime() != null && !requestDto.openingTime().isBlank())
+            user.setOpeningTime(LocalTime.parse(requestDto.openingTime()));
+        if (requestDto.closingTime() != null && !requestDto.closingTime().isBlank())
+            user.setClosingTime(LocalTime.parse(requestDto.closingTime()));
+        if (requestDto.description() != null)
+            user.setDescription(requestDto.description().isBlank() ? null : requestDto.description().trim());
+        if (requestDto.photoUrl() != null && !requestDto.photoUrl().isBlank())
+            user.setPhotoUrl(requestDto.photoUrl());
     }
 
     public void setEncodedPassword(User user, String rawPassword) {
@@ -110,14 +107,8 @@ public class UserAccountService {
         user.setLastLoginAt(LocalDateTime.now());
     }
 
-    public void rotateSession(User user) {
-        markLoginSuccess(user);
-        user.setCurrentSessionId(UUID.randomUUID().toString());
-    }
-
     public void markLogout(User user) {
         user.setLastLogoutAt(LocalDateTime.now());
-        user.setCurrentSessionId(null);
     }
 
     public void blockUser(User user) {
@@ -126,7 +117,7 @@ public class UserAccountService {
     }
 
     public void unblockUser(User user) {
-        user.setStatus(Boolean.FALSE.equals(user.getEmailVerified()) ? Status.SUSPENDED : Status.ACTIVE);
+        user.setStatus(Status.ACTIVE);
         user.setBlockedAt(null);
         user.setFailedLoginAttempts(0);
     }
@@ -149,17 +140,5 @@ public class UserAccountService {
         }
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
-    }
-
-    public OpeningHoursSupport.Schedule resolveScheduleForRole(com.beforeitgoes.backend.Entities.Role role, String openingTime, String closingTime) {
-        return OpeningHoursSupport.resolveSchedule(role, openingTime, closingTime);
-    }
-
-    public OpeningHoursSupport.Schedule resolveEffectiveSchedule(User user) {
-        return OpeningHoursSupport.resolveEffectiveSchedule(user.getOpeningTime(), user.getClosingTime(), user.getOpeningHours());
-    }
-
-    public String formatScheduleRange(LocalTime openingTime, LocalTime closingTime) {
-        return OpeningHoursSupport.formatRange(openingTime, closingTime);
     }
 }

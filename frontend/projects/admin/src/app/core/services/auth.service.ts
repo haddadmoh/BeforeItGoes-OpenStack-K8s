@@ -83,10 +83,6 @@ export class AuthService {
     return this.hasValidSession() ? this.session()?.token ?? null : null;
   }
 
-  getSessionId(): string | null {
-    return this.hasValidSession() ? this.session()?.sessionId ?? null : null;
-  }
-
   logout(): Observable<void> {
     const token = this.getToken();
     const request = token
@@ -187,11 +183,10 @@ export class AuthService {
         sub?: string;
         role?: string;
         userId?: number;
-        sessionId?: string;
         exp?: number;
       };
 
-      if (!payload.sub || !payload.role || !payload.exp || !payload.sessionId) {
+      if (!payload.sub || !payload.role || !payload.exp) {
         return null;
       }
 
@@ -201,7 +196,6 @@ export class AuthService {
         email: payload.sub,
         role: payload.role as AuthResponseDto['role'],
         status: 'ACTIVE',
-        sessionId: payload.sessionId,
         token,
         expiresInMs: Math.max(0, payload.exp * 1000 - Date.now()),
         expiresAt: new Date(payload.exp * 1000).toISOString(),

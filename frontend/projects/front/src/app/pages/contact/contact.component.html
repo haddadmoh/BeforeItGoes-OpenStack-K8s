@@ -6,138 +6,37 @@
     <div class="row">
       <div class="col-lg-12">
         <div class="ltn__breadcrumb-inner">
-          <h1 class="page-title" data-i18n>Contact</h1>
+          <h1 class="page-title">Contact</h1>
         </div>
       </div>
     </div>
   </div>
 </section>
 
-<section class="contact-form-section">
+<section class="ltn__contact-message-area mb-120 mb--100 pt-115">
   <div class="container">
-    <div class="premium-form-shell premium-form-shell--section">
-      <div class="premium-form-shell__grid contact-form-grid">
-        <aside class="premium-form-shell__brand">
-          <div class="premium-form-brand">
-            <div class="premium-form-brand__mark">
-              <span class="premium-form-brand__logo">B</span>
-              <div>
-                <strong>BeforeItGoes</strong>
-                <span data-i18n>Support and partnerships</span>
-              </div>
-            </div>
-
-            <div class="premium-form-brand__copy">
-              <span class="premium-form-brand__eyebrow" data-i18n>Get In Touch</span>
-              <h1 data-i18n>Start a clear conversation with the right team from the first message.</h1>
-              <p data-i18n>
-                Use this contact space to ask product questions, discuss partnerships, or open conversations that support your marketplace and
-                recycling workflows.
-              </p>
-            </div>
-
-            <div class="premium-form-brand__highlights">
-              <article class="premium-form-highlight">
-                <span class="premium-form-highlight__dot"></span>
-                <div>
-                  <strong data-i18n>Direct product context</strong>
-                  <p data-i18n>Tell us what you need help with so we can route your request to the right workflow or team faster.</p>
-                </div>
-              </article>
-
-              <article class="premium-form-highlight">
-                <span class="premium-form-highlight__dot"></span>
-                <div>
-                  <strong data-i18n>Useful support details</strong>
-                  <p data-i18n>Partnership, marketplace, and account-related requests all fit naturally into the same polished communication flow.</p>
-                </div>
-              </article>
-            </div>
-          </div>
-        </aside>
-
-        <div class="premium-form-shell__content">
-          <div class="premium-form-shell__content-inner">
-            <div class="premium-form-header">
-              <div>
-                <span class="premium-form-header__eyebrow" data-i18n>Contact BeforeItGoes</span>
-                <h2 data-i18n>Reach Out</h2>
-                <p data-i18n>Send a message and share the context we need to respond clearly and usefully.</p>
-              </div>
-            </div>
-
-            <div class="premium-form-card">
-              <div *ngIf="successMessage" class="contact-feedback">{{ successMessage }}</div>
-
-              <form [formGroup]="contactForm" (ngSubmit)="submit()" class="premium-form premium-form--compact" autocomplete="nope">
-                <input type="text" name="fake_user" style="display:none" tabindex="-1" aria-hidden="true" />
-                <input type="password" name="fake_pass" style="display:none" tabindex="-1" aria-hidden="true" />
-                <div class="premium-form-field">
-                  <label for="fld_ct_01" data-i18n>Your name</label>
-                  <app-autocomplete-input
-                    inputId="fld_ct_01"
-                    inputClass="premium-form-input"
-                    context="contact"
-                    formControlName="name"
-                    placeholder="Your name"
-                  />
-                  <small *ngIf="contactForm.controls.name.touched && contactForm.controls.name.hasError('required')" data-i18n>Your name is required.</small>
-                </div>
-
-                <div class="premium-form-field">
-                  <label for="fld_ct_02" data-i18n>Email address</label>
-                  <div class="premium-form-input-wrap">
-                    <span class="premium-form-input-wrap__icon">@</span>
-                    <input
-                      id="fld_ct_02"
-                      type="email"
-                      name="fld_ct_02_n"
-                      class="premium-form-input premium-form-input--with-icon"
-                      placeholder="Email address"
-                      formControlName="email"
-                      autocomplete="random123"
-                      autocorrect="off"
-                      autocapitalize="off"
-                      spellcheck="false"
-                    />
-                  </div>
-                  <small *ngIf="contactForm.controls.email.touched && contactForm.controls.email.hasError('required')" data-i18n>Your email is required.</small>
-                  <small *ngIf="contactForm.controls.email.touched && contactForm.controls.email.hasError('email')" data-i18n>Enter a valid email address.</small>
-                </div>
-
-                <div class="premium-form-field">
-                  <label for="fld_ct_03" data-i18n>How can we help?</label>
-                  <app-autocomplete-input
-                    inputId="fld_ct_03"
-                    inputClass="premium-form-textarea"
-                    context="contact"
-                    [multiline]="true"
-                    [rows]="4"
-                    [spellcheck]="false"
-                    formControlName="message"
-                    placeholder="Tell us about your request"
-                  />
-                  <small *ngIf="contactForm.controls.message.touched && contactForm.controls.message.hasError('required')" data-i18n>A short message helps us route your request.</small>
-                </div>
-
-                <button type="submit" class="btn theme-btn-1 btn-effect-1 premium-form-submit" [disabled]="contactForm.invalid" data-i18n>Send Message</button>
-              </form>
-
-              <div class="contact-details">
-                <div class="contact-details__item">
-                  <span data-i18n>Location</span>
-                  <strong>Tunisia</strong>
-                </div>
-                <div class="contact-details__item">
-                  <span data-i18n>Email</span>
-                  <strong>contact@beforeitgoes.com</strong>
-                </div>
-                <div class="contact-details__item">
-                  <span data-i18n>Phone</span>
-                  <strong>+216 XX XXX XXX</strong>
-                </div>
-              </div>
-            </div>
+    <div class="row">
+      <div class="col-lg-5">
+        <div class="ltn__form-box contact-form-box box-shadow white-bg">
+          <h4 class="title-2">Get in touch</h4>
+          <form>
+            <input type="text" placeholder="Your name" />
+            <input type="email" placeholder="Email address" />
+            <textarea placeholder="How can we help?"></textarea>
+            <button type="button" class="btn theme-btn-1 btn-effect-1 text-uppercase">Send Message</button>
+          </form>
+        </div>
+      </div>
+      <div class="col-lg-7">
+        <div class="contact-info-wrap">
+          <h2>BeforeItGoes</h2>
+          <p>Use this storefront shell to connect users later to marketplace and account flows.</p>
+          <div class="ltn__contact-info-item">
+            <ul>
+              <li><i class="icon-placeholder"></i> Tunisia</li>
+              <li><i class="icon-mail"></i> contact@beforeitgoes.com</li>
+              <li><i class="icon-call"></i> +216 XX XXX XXX</li>
+            </ul>
           </div>
         </div>
       </div>

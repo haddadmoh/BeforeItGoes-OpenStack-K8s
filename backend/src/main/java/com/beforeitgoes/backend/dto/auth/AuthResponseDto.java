@@ -11,7 +11,6 @@ public record AuthResponseDto(
         String email,
         Role role,
         Status status,
-        String sessionId,
         String token,
         long expiresInMs,
         Instant expiresAt

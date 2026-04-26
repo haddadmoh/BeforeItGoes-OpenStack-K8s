@@ -1,31 +1,166 @@
-@use './styles/premium-form-shell';
+// Include theming for Angular Material with `mat.theme()`.
+// This Sass mixin will define CSS variables that are used for styling Angular Material
+// components according to the Material 3 design spec.
+// Learn more about theming and how to use it for your application's
+// custom components at https://material.angular.dev/guide/theming
+@use '@angular/material' as mat;
 
+html {
+  height: 100%;
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$azure-palette,
+        tertiary: mat.$blue-palette,
+      ),
+      typography: Roboto,
+      density: 0,
+    )
+  );
+}
+
+body {
+  // Default the application to a light color theme. This can be changed to
+  // `dark` to enable the dark color theme, or to `light dark` to defer to the
+  // user's system settings.
+  color-scheme: light;
+
+  // Set a default background, font and text colors for the application using
+  // Angular Material's system-level CSS variables. Learn more about these
+  // variables at https://material.angular.dev/guide/system-variables
+  background-color: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+
+  // Reset the user agent margin.
+  margin: 0;
+  height: 100%;
+}
 html,
 body {
   min-height: 100%;
 }
 
-html.auth-layout-active,
-body.auth-layout-active {
-  height: auto;
-  overflow: auto;
-}
-
 body {
   background: #ffffff;
-  overscroll-behavior: none;
-  overflow-x: hidden;
 }
 
 a {
   cursor: pointer;
 }
 
-app-root {
-  display: block;
-  min-height: 100%;
-}
-
 .body-wrapper {
   overflow: visible;
+}
+
+
+/* ══════════════════════════════════════════════════════════
+   À AJOUTER dans styles.scss global
+   ══════════════════════════════════════════════════════════ */
+
+/* ── Edit Dialog — border-radius sans overflow:hidden ── */
+.edit-offer-dialog-panel .mat-mdc-dialog-container {
+  padding: 0 !important;
+  border-radius: 16px !important;
+  overflow: visible !important;  /* ← visible pour que le datepicker s'affiche */
+}
+
+.edit-offer-dialog-panel .mdc-dialog__surface {
+  border-radius: 16px !important;
+  overflow: visible !important;  /* ← visible pour que le datepicker s'affiche */
+}
+
+/* ── Datepicker z-index — doit être au-dessus du dialog ── */
+.cdk-overlay-container {
+  z-index: 9999 !important;
+}
+
+.mat-datepicker-content {
+  z-index: 10000 !important;  /* ← au-dessus du dialog backdrop */
+}
+
+.mat-calendar {
+  z-index: 10000 !important;
+}
+
+/* ── Snackbar global ── */
+.snack-success {
+  .mdc-snackbar__surface {
+    background: #1a1a2e !important;
+    border-left: 4px solid #80b500 !important;
+    border-radius: 10px !important;
+    box-shadow: 0 8px 32px rgba(0,0,0,.25) !important;
+    min-width: 320px !important;
+  }
+  .mdc-snackbar__label {
+    color: #ffffff !important;
+    font-size: .95rem !important;
+    font-weight: 600 !important;
+  }
+  .mat-mdc-snack-bar-action .mdc-button__label {
+    color: #80b500 !important;
+    font-weight: 700 !important;
+  }
+}
+
+.snack-error {
+  .mdc-snackbar__surface {
+    background: #1a1a2e !important;
+    border-left: 4px solid #e53935 !important;
+    border-radius: 10px !important;
+    box-shadow: 0 8px 32px rgba(0,0,0,.25) !important;
+    min-width: 320px !important;
+  }
+  .mdc-snackbar__label {
+    color: #ffffff !important;
+    font-size: .95rem !important;
+    font-weight: 600 !important;
+  }
+  .mat-mdc-snack-bar-action .mdc-button__label {
+    color: #e53935 !important;
+    font-weight: 700 !important;
+  }
+}
+
+
+
+/* ══════════════════════════════════════════════════════════
+   1. À ajouter dans styles.scss global
+   ══════════════════════════════════════════════════════════ */
+ 
+/* Reservation dialog panel */
+.reservation-dialog-panel .mat-mdc-dialog-container {
+  padding: 0 !important;
+  border-radius: 16px !important;
+  overflow: visible !important;
+}
+.reservation-dialog-panel .mdc-dialog__surface {
+  border-radius: 16px !important;
+  overflow: visible !important;
+}
+
+/* ── À ajouter dans styles.scss global ── */
+
+.edit-reservation-dialog-panel .mat-mdc-dialog-container {
+  padding: 0 !important;
+  border-radius: 16px !important;
+  overflow: visible !important;
+}
+
+.edit-reservation-dialog-panel .mdc-dialog__surface {
+  border-radius: 16px !important;
+  overflow: visible !important;
+}
+
+/* ── Location Picker Dialog ────────────────────────────────── */
+.location-picker-panel .mat-mdc-dialog-container {
+  padding: 0 !important;
+  border-radius: 16px !important;
+  overflow: hidden !important;
+  background: #1e1e2e !important;
+}
+.location-picker-panel .mdc-dialog__surface {
+  background: #1e1e2e !important;
+  border-radius: 16px !important;
+  overflow: hidden !important;
 }

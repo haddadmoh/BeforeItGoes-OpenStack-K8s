@@ -32,10 +32,6 @@ public class User {
     @Builder.Default
     private Boolean localAuthEnabled = true;
 
-    @Column
-    @Builder.Default
-    private Boolean emailVerified = true;
-
     @Column(unique = true)
     private String phone;
 
@@ -47,6 +43,8 @@ public class User {
 
     @Column
     private String postalCode;
+
+    // ── Champs vendor (from A) ────────────────────────────────────────────────
 
     @Column(length = 255)
     private String openingHours;
@@ -64,6 +62,33 @@ public class User {
     private String photoUrl;
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "badge")
+    private VendorBadge badge;
+
+    @Column(name = "success_rate")
+    @Builder.Default
+    private Double successRate = 0.0;
+
+    // ── Champs livreur GPS (from B) ──────────────────────────────────────────
+
+    /** Coordonnées GPS — utilisées pour l'attribution automatique des livreurs */
+    @Column
+    private Double latitude;
+
+    @Column
+    private Double longitude;
+
+    /**
+     * Note du livreur (1.0 – 5.0, défaut 5.0).
+     * score = distance*0.6 + nbLivraisonsActives*0.3 - rating*0.1
+     */
+    @Column(nullable = false)
+    @Builder.Default
+    private Double rating = 5.0;
+
+    // ── Statut & sécurité ────────────────────────────────────────────────────
+
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Role role;
 
@@ -75,18 +100,7 @@ public class User {
     @Builder.Default
     private Integer failedLoginAttempts = 0;
 
-    @Column(nullable = false)
-    @Builder.Default
-    private Boolean faceEnrolled = false;
-
-    @Column
-    private LocalDateTime faceEnrolledAt;
-
-    @Column
-    private LocalDateTime faceLastVerifiedAt;
-
-    @Column
-    private LocalDateTime faceDisabledAt;
+    // ── Timestamps ───────────────────────────────────────────────────────────
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -103,8 +117,7 @@ public class User {
     @Column
     private LocalDateTime lastLogoutAt;
 
-    @Column(length = 120)
-    private String currentSessionId;
+    // ── Lifecycle ────────────────────────────────────────────────────────────
 
     @PrePersist
     protected void onCreate() {
@@ -117,14 +130,14 @@ public class User {
         if (this.failedLoginAttempts == null) {
             this.failedLoginAttempts = 0;
         }
-        if (this.faceEnrolled == null) {
-            this.faceEnrolled = false;
-        }
         if (this.localAuthEnabled == null) {
             this.localAuthEnabled = true;
         }
-        if (this.emailVerified == null) {
-            this.emailVerified = true;
+        if (this.successRate == null) {
+            this.successRate = 0.0;
+        }
+        if (this.rating == null) {
+            this.rating = 5.0;
         }
     }
 
@@ -133,157 +146,7 @@ public class User {
         this.updatedAt = LocalDateTime.now();
     }
 
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public String getFullName() {
-        return fullName;
-    }
-
-    public void setFullName(String fullName) {
-        this.fullName = fullName;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    public String getPassword() {
-        return password;
-    }
-
-    public void setPassword(String password) {
-        this.password = password;
-    }
-
-    public String getPhone() {
-        return phone;
-    }
-
-    public Boolean getEmailVerified() {
-        return emailVerified;
-    }
-
-    public void setEmailVerified(Boolean emailVerified) {
-        this.emailVerified = emailVerified;
-    }
-
-    public void setPhone(String phone) {
-        this.phone = phone;
-    }
-
-    public String getAddress() {
-        return address;
-    }
-
-    public void setAddress(String address) {
-        this.address = address;
-    }
-
-    public String getCity() {
-        return city;
-    }
-
-    public void setCity(String city) {
-        this.city = city;
-    }
-
-    public String getPostalCode() {
-        return postalCode;
-    }
-
-    public void setPostalCode(String postalCode) {
-        this.postalCode = postalCode;
-    }
-
-    public Role getRole() {
-        return role;
-    }
-
-    public void setRole(Role role) {
-        this.role = role;
-    }
-
-    public Status getStatus() {
-        return status;
-    }
-
-    public void setStatus(Status status) {
-        this.status = status;
-    }
-
-    public Integer getFailedLoginAttempts() {
-        return failedLoginAttempts;
-    }
-
-    public void setFailedLoginAttempts(Integer failedLoginAttempts) {
-        this.failedLoginAttempts = failedLoginAttempts;
-    }
-
-    public Boolean getLocalAuthEnabled() {
-        return localAuthEnabled;
-    }
-
-    public void setLocalAuthEnabled(Boolean localAuthEnabled) {
-        this.localAuthEnabled = localAuthEnabled;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
-    }
-
-    public void setUpdatedAt(LocalDateTime updatedAt) {
-        this.updatedAt = updatedAt;
-    }
-
-    public LocalDateTime getBlockedAt() {
-        return blockedAt;
-    }
-
-    public void setBlockedAt(LocalDateTime blockedAt) {
-        this.blockedAt = blockedAt;
-    }
-
-    public LocalDateTime getLastLoginAt() {
-        return lastLoginAt;
-    }
-
-    public void setLastLoginAt(LocalDateTime lastLoginAt) {
-        this.lastLoginAt = lastLoginAt;
-    }
-
-    public LocalDateTime getLastLogoutAt() {
-        return lastLogoutAt;
-    }
-
-    public void setLastLogoutAt(LocalDateTime lastLogoutAt) {
-        this.lastLogoutAt = lastLogoutAt;
-    }
-
-    public String getCurrentSessionId() {
-        return currentSessionId;
-    }
-
-    public void setCurrentSessionId(String currentSessionId) {
-        this.currentSessionId = currentSessionId;
-    }
+    // ── Helpers ──────────────────────────────────────────────────────────────
 
     public boolean hasUsableLocalPassword() {
         return password != null && !password.isBlank() && !Boolean.FALSE.equals(localAuthEnabled);

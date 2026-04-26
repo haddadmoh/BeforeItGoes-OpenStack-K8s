@@ -1,7 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, ElementRef, OnInit, inject } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, OnInit, inject } from '@angular/core';
 import {
   AbstractControl,
   FormBuilder,
@@ -10,19 +9,12 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Router } from '@angular/router';
 
 import { LinkedAuthProviderDto, UserProfileResponseDto, UserRole } from '../../core/models/auth.model';
-import { AvatarConfig } from '../../core/models/avatar.model';
-import { AuthService } from '../../core/services/auth.service';
-import { AvatarService } from '../../core/services/avatar.service';
-import { TranslationService } from '../../core/services/translation.service';
+import { AuthService } from 'src/app/core/services/auth.service';
 import { formatOpeningRange, getTimeValueInMinutes } from '../../core/utils/opening-hours.util';
-import { AvatarDisplayComponent } from '../../shared/components/avatar-display/avatar-display.component';
-import { AutocompleteInputComponent } from '../../shared/components/autocomplete-input/autocomplete-input.component';
-import { FaceCaptureComponent } from '../../shared/components/face-capture/face-capture.component';
 import { ImageUploadFieldComponent } from '../../shared/components/image-upload-field/image-upload-field.component';
-import { UiTranslatePipe } from '../../shared/pipes/ui-translate.pipe';
 
 const PHONE_PATTERN = /^[+0-9()\-\s]{8,20}$/;
 const POSTAL_CODE_PATTERN = /^[A-Za-z0-9\-\s]{3,12}$/;
@@ -31,38 +23,23 @@ const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const MAX_UPLOAD_SIZE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
-type ProfileMode = 'view' | 'edit' | 'password' | 'face';
-type FaceStatusShape = Pick<UserProfileResponseDto, 'faceEnrolled' | 'faceEnrolledAt' | 'faceLastVerifiedAt' | 'faceDisabledAt'>;
+type ProfileMode = 'view' | 'edit' | 'password';
 type ProfileField = { label: string; value: string | null | undefined };
 
 @Component({
   selector: 'app-profile',
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    ImageUploadFieldComponent,
-    FaceCaptureComponent,
-    AvatarDisplayComponent,
-    AutocompleteInputComponent,
-    UiTranslatePipe,
-  ],
+  imports: [CommonModule, ReactiveFormsModule, ImageUploadFieldComponent],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
 })
 export class ProfileComponent implements OnInit {
-  private readonly host = inject(ElementRef<HTMLElement>);
   private readonly formBuilder = inject(FormBuilder);
   private readonly authService = inject(AuthService);
-  readonly avatarService = inject(AvatarService);
   private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly translationService = inject(TranslationService);
 
   isLoading = true;
   isSavingProfile = false;
   isChangingPassword = false;
-  isSavingFace = false;
   isDeactivating = false;
   errorMessage = '';
   successMessage = '';
@@ -98,23 +75,7 @@ export class ProfileComponent implements OnInit {
   );
 
   ngOnInit(): void {
-    console.log('PROFILE LOADED');
-    this.translatePage();
-
-    this.route.data.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((data) => {
-      const requestedMode = data['profileMode'] as ProfileMode | undefined;
-      if (!requestedMode || !this.profile) {
-        return;
-      }
-
-      this.activateMode(requestedMode);
-    });
-
     this.loadProfile();
-  }
-
-  private translatePage(): void {
-    globalThis.setTimeout(() => this.translationService.translatePage(this.host.nativeElement), 200);
   }
 
   get currentRole(): UserRole | null {
@@ -145,10 +106,6 @@ export class ProfileComponent implements OnInit {
     return this.viewMode === 'password';
   }
 
-  get showFaceForm(): boolean {
-    return this.viewMode === 'face';
-  }
-
   get showBusinessProfileFields(): boolean {
     return this.isVendor || this.isRecyclePartner;
   }
@@ -163,6 +120,51 @@ export class ProfileComponent implements OnInit {
     }
 
     return 'Client Account';
+  }
+
+  get profileBadges(): string[] {
+    if (!this.profile || !this.isVendor) {
+      return [];
+    }
+
+    const source = this.profile as unknown as Record<string, unknown>;
+
+    const toLabel = (badge: unknown): string => {
+      if (typeof badge === 'string') {
+        return badge.trim();
+      }
+
+      if (!badge || typeof badge !== 'object') {
+        return '';
+      }
+
+      const badgeSource = badge as Record<string, unknown>;
+      const label =
+        badgeSource['label'] ??
+        badgeSource['name'] ??
+        badgeSource['title'] ??
+        badgeSource['badgeName'] ??
+        badgeSource['badgeType'] ??
+        badgeSource['type'] ??
+        badgeSource['code'] ??
+        badgeSource['value'];
+
+      return typeof label === 'string' ? label.trim() : '';
+    };
+
+    const rawBadges =
+      source['vendorBadges'] ??
+      source['badges'] ??
+      source['vendorBadgeList'] ??
+      source['vendorBadge'] ??
+      source['badge'];
+
+    if (Array.isArray(rawBadges)) {
+      return rawBadges.map((badge) => toLabel(badge)).filter((badge) => badge.length > 0);
+    }
+
+    const single = toLabel(rawBadges);
+    return single ? [single] : [];
   }
 
   get roleDescription(): string {
@@ -200,19 +202,6 @@ export class ProfileComponent implements OnInit {
     }
 
     return [this.profile.address, this.profile.city, this.profile.postalCode].filter(Boolean).join(', ') || null;
-  }
-
-  get avatarConfig(): AvatarConfig {
-    return this.avatarService.avatar();
-  }
-
-  get avatarFields(): ProfileField[] {
-    return [
-      { label: 'Fruit Type', value: this.formatAvatarLabel(this.avatarConfig.type) },
-      { label: 'Eyes', value: this.formatAvatarLabel(this.avatarConfig.eyes) },
-      { label: 'Accessory', value: this.formatAvatarLabel(this.avatarConfig.accessory) },
-      { label: 'Animation', value: this.formatAvatarLabel(this.avatarConfig.animation) },
-    ];
   }
 
   get overviewFields(): ProfileField[] {
@@ -296,32 +285,25 @@ export class ProfileComponent implements OnInit {
     return formatOpeningRange(this.profile.openingTime, this.profile.closingTime);
   }
 
-  get hasFaceIdEnabled(): boolean {
-    return Boolean(this.profile?.faceEnrolled);
-  }
-
-  get faceStatusLabel(): string {
-    return this.hasFaceIdEnabled ? 'Enabled' : 'Not enabled';
-  }
-
-  get faceStatusDescription(): string {
-    if (this.hasFaceIdEnabled) {
-      return 'Face ID is ready for faster sign-in. You can update or remove it at any time.';
+  enterEditMode(): void {
+    if (!this.profile) {
+      return;
     }
 
-    return 'Set up Face ID for faster access while keeping password sign-in available as a fallback.';
-  }
-
-  enterEditMode(): void {
-    this.activateMode('edit');
+    this.errorMessage = '';
+    this.successMessage = '';
+    this.syncProfileForm(this.profile);
+    this.captureProfileSnapshot();
+    this.handlePhotoSelection(null);
+    this.viewMode = 'edit';
   }
 
   enterPasswordMode(): void {
-    this.activateMode('password');
-  }
-
-  enterFaceMode(): void {
-    this.activateMode('face');
+    this.errorMessage = '';
+    this.successMessage = '';
+    this.passwordForm.reset();
+    this.handlePhotoSelection(null);
+    this.viewMode = 'password';
   }
 
   cancelCurrentMode(): void {
@@ -418,57 +400,6 @@ export class ProfileComponent implements OnInit {
       });
   }
 
-  submitFaceEnrollment(imageBase64: string): void {
-    this.isSavingFace = true;
-    this.errorMessage = '';
-    this.successMessage = '';
-
-    const request$ = this.hasFaceIdEnabled
-      ? this.authService.reEnrollFaceId(imageBase64)
-      : this.authService.enrollFaceId(imageBase64);
-
-    request$.subscribe({
-      next: (response) => {
-        this.isSavingFace = false;
-        this.applyFaceStatus(response);
-        this.successMessage = response.message;
-        this.viewMode = 'view';
-      },
-      error: (error) => {
-        this.isSavingFace = false;
-        this.errorMessage = this.extractErrorMessage(error, 'Unable to update Face ID right now.');
-      },
-    });
-  }
-
-  removeFaceId(): void {
-    if (!this.hasFaceIdEnabled) {
-      return;
-    }
-
-    const confirmed = window.confirm('Disable Face ID for this account? You will still be able to sign in with your password.');
-    if (!confirmed) {
-      return;
-    }
-
-    this.isSavingFace = true;
-    this.errorMessage = '';
-    this.successMessage = '';
-
-    this.authService.removeFaceId().subscribe({
-      next: (response) => {
-        this.isSavingFace = false;
-        this.applyFaceStatus(response);
-        this.successMessage = response.message;
-        this.viewMode = 'view';
-      },
-      error: (error) => {
-        this.isSavingFace = false;
-        this.errorMessage = this.extractErrorMessage(error, 'Unable to remove Face ID right now.');
-      },
-    });
-  }
-
   deactivateAccount(): void {
     const confirmed = window.confirm('Block your own account and end the current session?');
     if (!confirmed) {
@@ -483,7 +414,7 @@ export class ProfileComponent implements OnInit {
       next: () => {
         this.isDeactivating = false;
         this.authService.forceLogout();
-        void this.router.navigate(['/sign-in'], {
+        void this.router.navigate(['/login'], {
           queryParams: { reason: 'deactivated' },
         });
       },
@@ -492,10 +423,6 @@ export class ProfileComponent implements OnInit {
         this.errorMessage = this.extractErrorMessage(error, 'Unable to deactivate your account.');
       },
     });
-  }
-
-  goToAvatarSetup(): void {
-    void this.router.navigate(['/avatar-setup']);
   }
 
   handlePhotoSelection(file: File | null): void {
@@ -535,13 +462,6 @@ export class ProfileComponent implements OnInit {
     return normalized ? normalized : fallback;
   }
 
-  formatAvatarLabel(value: string): string {
-    return value
-      .split('-')
-      .map((segment) => segment.charAt(0).toUpperCase() + segment.slice(1))
-      .join(' ');
-  }
-
   private loadProfile(): void {
     this.isLoading = true;
     this.errorMessage = '';
@@ -554,7 +474,6 @@ export class ProfileComponent implements OnInit {
         this.syncProfileForm(profile);
         this.captureProfileSnapshot();
         this.handlePhotoSelection(null);
-        this.applyRouteMode();
         this.isLoading = false;
       },
       error: (error) => {
@@ -578,50 +497,6 @@ export class ProfileComponent implements OnInit {
       photoUrl: profile.photoUrl ?? '',
     });
     this.profileForm.updateValueAndValidity({ emitEvent: false });
-  }
-
-  private applyRouteMode(): void {
-    const requestedMode = this.route.snapshot.data['profileMode'] as ProfileMode | undefined;
-    if (!requestedMode) {
-      return;
-    }
-
-    this.activateMode(requestedMode);
-  }
-
-  private activateMode(mode: ProfileMode): void {
-    if ((mode === 'edit' || mode === 'face') && !this.profile) {
-      return;
-    }
-
-    this.errorMessage = '';
-    this.successMessage = '';
-    this.handlePhotoSelection(null);
-
-    if (mode === 'edit' && this.profile) {
-      this.syncProfileForm(this.profile);
-      this.captureProfileSnapshot();
-    }
-
-    if (mode === 'password') {
-      this.passwordForm.reset();
-    }
-
-    this.viewMode = mode;
-  }
-
-  private applyFaceStatus(faceStatus: FaceStatusShape): void {
-    if (!this.profile) {
-      return;
-    }
-
-    this.profile = {
-      ...this.profile,
-      faceEnrolled: faceStatus.faceEnrolled,
-      faceEnrolledAt: faceStatus.faceEnrolledAt,
-      faceLastVerifiedAt: faceStatus.faceLastVerifiedAt,
-      faceDisabledAt: faceStatus.faceDisabledAt,
-    };
   }
 
   private captureProfileSnapshot(): void {
@@ -682,7 +557,7 @@ export class ProfileComponent implements OnInit {
     return trimmed ? trimmed : null;
   }
 
-  formatDate(value: string | null | undefined): string | null {
+  private formatDate(value: string | null | undefined): string | null {
     if (!value) {
       return null;
     }

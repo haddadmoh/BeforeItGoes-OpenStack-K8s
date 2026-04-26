@@ -1,0 +1,33 @@
+<div class="row g-4 mb-4">
+  @for (card of cards(); track card.label) {
+    <div class="col-xl-2 col-lg-4 col-sm-6">
+      <div class="card h-100 kpi-card">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start mb-3">
+            <span
+              class="avatar avatar-sm rounded"
+              [class]="'avatar-initial rounded ' + card.colorClass"
+            >
+              <i [class]="card.icon"></i>
+            </span>
+            @if (loading()) {
+              <span
+                class="spinner-border spinner-border-sm text-primary"
+                aria-label="Loading"
+              ></span>
+            }
+          </div>
+
+          <span class="text-muted d-block mb-1">{{ card.label }}</span>
+          <h4 class="mb-0 kpi-value">
+            {{
+              card.label === 'Avg Discount'
+                ? (card.value | number: '1.0-2') + '%'
+                : (card.value | number)
+            }}
+          </h4>
+        </div>
+      </div>
+    </div>
+  }
+</div>

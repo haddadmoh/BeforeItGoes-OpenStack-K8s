@@ -12,22 +12,17 @@ import { AdminTemplateService } from '../../core/services/admin-template.service
   styleUrl: './sidebar.component.scss',
 })
 export class SidebarComponent {
-  private readonly router          = inject(Router);
-  private readonly destroyRef      = inject(DestroyRef);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly templateService = inject(AdminTemplateService);
 
   private readonly currentUrl = signal(this.router.url);
-
   readonly usersExpanded = signal(this.router.url.startsWith('/admin/users'));
-  readonly recyclingExpanded = signal(this.router.url.startsWith('/admin/recycling'));
-  readonly collectionsExpanded = signal(this.router.url.startsWith('/admin/collections'));
-  readonly eventsExpanded = signal(this.router.url.startsWith('/admin/events'));
+  readonly offersExpanded = signal(this.router.url.startsWith('/admin/offers'));
 
   readonly isDashboardActive = computed(() => this.currentUrl().startsWith('/admin/dashboard'));
   readonly isUsersActive = computed(() => this.currentUrl().startsWith('/admin/users'));
-  readonly isRecyclingActive = computed(() => this.currentUrl().startsWith('/admin/recycling'));
-  readonly isCollectionsActive = computed(() => this.currentUrl().startsWith('/admin/collections'));
-  readonly isEventsActive = computed(() => this.currentUrl().startsWith('/admin/events'));
+  readonly isOffersActive = computed(() => this.currentUrl().startsWith('/admin/offers'));
 
   constructor() {
     this.router.events
@@ -38,26 +33,16 @@ export class SidebarComponent {
       .subscribe((event) => {
         this.currentUrl.set(event.urlAfterRedirects);
         this.usersExpanded.set(event.urlAfterRedirects.startsWith('/admin/users'));
-        this.recyclingExpanded.set(event.urlAfterRedirects.startsWith('/admin/recycling'));
-        this.collectionsExpanded.set(event.urlAfterRedirects.startsWith('/admin/collections'));
-        this.eventsExpanded.set(event.urlAfterRedirects.startsWith('/admin/events'));
+        this.offersExpanded.set(event.urlAfterRedirects.startsWith('/admin/offers'));
         this.templateService.closeSidebarOnMobile();
       });
   }
 
   toggleUsersMenu(): void {
-    this.usersExpanded.update((v) => !v);
+    this.usersExpanded.update((expanded) => !expanded);
   }
 
-  toggleRecyclingMenu(): void {
-    this.recyclingExpanded.update((expanded) => !expanded);
-  }
-
-  toggleCollectionsMenu(): void {
-    this.collectionsExpanded.update((expanded) => !expanded);
-  }
-
-  toggleEventsMenu(): void {
-    this.eventsExpanded.update((v) => !v);
+  toggleOffersMenu(): void {
+    this.offersExpanded.update((expanded) => !expanded);
   }
 }

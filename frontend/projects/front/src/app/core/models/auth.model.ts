@@ -1,14 +1,7 @@
 export type UserRole = 'ADMIN' | 'CLIENT' | 'VENDOR' | 'RECYCLE_PARTNER';
 export type UserStatus = 'ACTIVE' | 'BLOCKED' | 'SUSPENDED';
 export type AccountType = Exclude<UserRole, 'ADMIN'>;
-export type EmailVerificationResult =
-  | 'VERIFIED'
-  | 'VERIFIED_BLOCKED'
-  | 'ALREADY_VERIFIED'
-  | 'INVALID_CODE'
-  | 'EXPIRED_CODE'
-  | 'RESEND_COOLDOWN';
-export type PasswordResetTokenStatusResult = 'VALID' | 'INVALID_TOKEN' | 'EXPIRED_TOKEN' | 'USED_TOKEN';
+export type EmailVerificationResult = 'VERIFIED' | 'INVALID_TOKEN' | 'EXPIRED_TOKEN';
 
 export interface AuthResponseDto {
   userId: number;
@@ -16,7 +9,6 @@ export interface AuthResponseDto {
   email: string;
   role: UserRole;
   status: UserStatus;
-  sessionId: string;
   token: string;
   expiresInMs: number;
   expiresAt: string;
@@ -52,15 +44,6 @@ export interface EmailVerificationResponseDto {
   message: string;
 }
 
-export interface EmailVerificationCodeRequestDto {
-  email: string;
-  code: string;
-}
-
-export interface ResendVerificationCodeRequestDto {
-  email: string;
-}
-
 export interface RecaptchaConfigResponseDto {
   siteKey: string;
 }
@@ -81,14 +64,12 @@ export interface UserProfileResponseDto {
   status: UserStatus;
   hasLocalPassword: boolean;
   linkedProviders: LinkedAuthProviderDto[];
-  faceEnrolled: boolean;
-  faceEnrolledAt: string | null;
-  faceLastVerifiedAt: string | null;
-  faceDisabledAt: string | null;
   createdAt: string | null;
   updatedAt: string | null;
   blockedAt: string | null;
   lastLoginAt: string | null;
+  vendorBadge?: string | null;
+  vendorBadges?: string[];
 }
 
 export interface LinkedAuthProviderDto {
@@ -123,38 +104,7 @@ export interface ChangePasswordRequestDto {
   confirmPassword: string;
 }
 
-export interface FaceVerifyRequestDto {
-  email: string;
-  imageBase64: string;
-}
-
-export interface FaceStatusResponseDto {
-  faceEnrolled: boolean;
-  faceEnrolledAt: string | null;
-  faceLastVerifiedAt: string | null;
-  faceDisabledAt: string | null;
-}
-
-export interface FaceOperationResponseDto extends FaceStatusResponseDto {
-  message: string;
-}
-
 export interface ApiMessageResponse {
-  message: string;
-}
-
-export interface ForgotPasswordRequestDto {
-  email: string;
-}
-
-export interface ResetPasswordRequestDto {
-  token: string;
-  password: string;
-  confirmPassword: string;
-}
-
-export interface PasswordResetTokenStatusResponseDto {
-  result: PasswordResetTokenStatusResult;
   message: string;
 }
 
@@ -165,3 +115,5 @@ export interface ApiErrorResponse {
   fields?: Record<string, string>;
   details?: Record<string, unknown>;
 }
+
+

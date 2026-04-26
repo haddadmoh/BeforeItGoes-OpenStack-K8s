@@ -87,20 +87,14 @@ public class GlobalExceptionHandler {
         );
     }
 
-    @ExceptionHandler(PasswordResetException.class)
-    public ResponseEntity<ApiErrorResponse> handlePasswordReset(PasswordResetException exception) {
-        return build(
-                exception.getStatus(),
-                "Password reset failed",
-                exception.getMessage(),
-                null,
-                Map.of("result", exception.getResult())
-        );
-    }
-
     @ExceptionHandler(InvalidCaptchaException.class)
     public ResponseEntity<ApiErrorResponse> handleInvalidCaptcha(InvalidCaptchaException exception) {
         return build(HttpStatus.BAD_REQUEST, "Invalid captcha", exception.getMessage(), null, null);
+    }
+
+    @ExceptionHandler(FileStorageException.class)
+    public ResponseEntity<ApiErrorResponse> handleFileStorage(FileStorageException exception) {
+        return build(HttpStatus.BAD_REQUEST, "File upload failed", exception.getMessage(), null, null);
     }
 
     @ExceptionHandler(InvalidPasswordException.class)
@@ -111,38 +105,6 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ExternalAuthenticationException.class)
     public ResponseEntity<ApiErrorResponse> handleExternalAuth(ExternalAuthenticationException exception) {
         return build(HttpStatus.BAD_REQUEST, "External authentication failed", exception.getMessage(), null, null);
-    }
-
-    @ExceptionHandler(FaceAuthException.class)
-    public ResponseEntity<ApiErrorResponse> handleFaceAuth(FaceAuthException exception) {
-        return build(exception.getStatus(), exception.getError(), exception.getMessage(), null, exception.getDetails());
-    }
-
-    @ExceptionHandler(FileStorageException.class)
-    public ResponseEntity<ApiErrorResponse> handleFileStorage(FileStorageException exception) {
-        return build(HttpStatus.BAD_REQUEST, "File upload failed", exception.getMessage(), null, null);
-    }
-
-    @ExceptionHandler(ChatUnavailableException.class)
-    public ResponseEntity<ApiErrorResponse> handleChatUnavailable(ChatUnavailableException exception) {
-        return build(
-                HttpStatus.SERVICE_UNAVAILABLE,
-                "Chat unavailable",
-                "The BeforeItGoes assistant is temporarily unavailable. Please try again in a moment.",
-                null,
-                null
-        );
-    }
-
-    @ExceptionHandler(ChatUpstreamException.class)
-    public ResponseEntity<ApiErrorResponse> handleChatUpstream(ChatUpstreamException exception) {
-        return build(
-                HttpStatus.SERVICE_UNAVAILABLE,
-                "Chat request failed",
-                "The BeforeItGoes assistant is temporarily unavailable. Please try again in a moment.",
-                null,
-                null
-        );
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
