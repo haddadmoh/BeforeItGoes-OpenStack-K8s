@@ -46,6 +46,8 @@ export class HeaderComponent implements AfterViewInit {
   readonly mobileMenuOpen = computed(() => this.layoutService.mobileMenuOpen());
   readonly isAuthenticated = computed(() => this.authService.isAuthenticated());
   readonly canAccessAdmin = computed(() => this.authService.canAccessAdmin());
+  readonly isVendor = computed(() => this.authService.currentRole() === 'VENDOR');
+  readonly isClient = computed(() => this.authService.currentRole() === 'CLIENT');
   readonly currentAvatar = this.avatarService.avatar;
   readonly currentUserName = computed(() => this.authService.currentUserName() || 'My Account');
   readonly currentUserWeather = signal<CurrentUserWeatherDto | null>(null);
@@ -191,16 +193,13 @@ export class HeaderComponent implements AfterViewInit {
     });
   }
 
-private bindStickyScroll(headerElement: HTMLElement): void {
-  this.ngZone.runOutsideAngular(() => {
-    const checkScroll = () => {
-      this.ngZone.run(() => this.updateStickyState(headerElement));
-    };
-
-    window.addEventListener('scroll', checkScroll, { passive: true });
-    this.destroyRef.onDestroy(() => window.removeEventListener('scroll', checkScroll));
-  });
-}
+  private bindStickyScroll(headerElement: HTMLElement): void {
+    this.ngZone.runOutsideAngular(() => {
+      fromEvent(window, 'scroll')
+        .pipe(auditTime(16), takeUntilDestroyed(this.destroyRef))
+        .subscribe(() => this.ngZone.run(() => this.updateStickyState(headerElement)));
+    });
+  }
 
   private updateHeaderHeight(headerElement: HTMLElement): void {
     this.layoutService.setHeaderHeight(headerElement.offsetHeight);

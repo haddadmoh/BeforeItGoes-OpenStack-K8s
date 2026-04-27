@@ -1,5 +1,7 @@
 package com.beforeitgoes.backend.Exceptions;
 
+import com.beforeitgoes.backend.Exceptions.dons_rec_Exceptions.ResourceNotFoundException;
+import com.beforeitgoes.backend.Exceptions.dons_rec_Exceptions.UnauthorizedRoleException;
 import com.beforeitgoes.backend.dto.common.ApiErrorResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -39,6 +41,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(UserNotFoundException.class)
     public ResponseEntity<ApiErrorResponse> handleUserNotFound(UserNotFoundException exception) {
         return build(HttpStatus.NOT_FOUND, "User not found", exception.getMessage(), null, null);
+    }
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleResourceNotFound(ResourceNotFoundException exception) {
+        return build(HttpStatus.NOT_FOUND, "Resource not found", exception.getMessage(), null, null);
+    }
+
+    @ExceptionHandler(UnauthorizedRoleException.class)
+    public ResponseEntity<ApiErrorResponse> handleUnauthorizedRole(UnauthorizedRoleException exception) {
+        return build(HttpStatus.FORBIDDEN, "Unauthorized role", exception.getMessage(), null, null);
     }
 
     @ExceptionHandler(EmailAlreadyUsedException.class)

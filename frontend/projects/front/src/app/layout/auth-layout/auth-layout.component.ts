@@ -1,10 +1,11 @@
 import { DOCUMENT } from '@angular/common';
 import { Component, DestroyRef, RendererFactory2, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { ChatWidgetComponent } from '../../shared/components/chat-widget/chat-widget.component';
 
 @Component({
   selector: 'app-auth-layout',
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, ChatWidgetComponent],
   templateUrl: './auth-layout.component.html',
   styleUrl: './auth-layout.component.scss',
 })
