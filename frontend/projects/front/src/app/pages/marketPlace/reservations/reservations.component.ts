@@ -117,10 +117,12 @@ export class ReservationsComponent implements OnInit, OnDestroy {
     const r = this.reservations.find(r => r.status === 'CONFIRMED' || r.status === 'PENDING');
     if (!r) return null;
     return {
-      originLat: 36.8190,
-      originLng: 10.1658,
-      destinationLat: 36.8190,
-      destinationLng: 10.1658,
+      // Origin  : Tunis centre (typical vendor / restaurant area)
+      originLat:      36.8190,
+      originLng:      10.1658,
+      // Destination : Ariana (~6 km north-east, typical client suburb)
+      destinationLat: 36.8625,
+      destinationLng: 10.1956,
       preparationMinutes: 15,
     };
   }
@@ -505,9 +507,9 @@ export class ReservationsComponent implements OnInit, OnDestroy {
   private loadReviewedStatus(reservations: ReservationResponseDTO[]): void {
     const collected = reservations.filter(r => r.status === 'COLLECTED');
     collected.forEach(r => {
-      this.reviewService.hasReviewed(r.id).subscribe({
-        next: res => {
-          if (res.reviewed) {
+      this.reviewService.hasReviewed(r.offerId).subscribe({
+        next: reviewed => {
+          if (reviewed) {
             this.reviewedIds.add(r.id);
             this.cdr.detectChanges();
           }

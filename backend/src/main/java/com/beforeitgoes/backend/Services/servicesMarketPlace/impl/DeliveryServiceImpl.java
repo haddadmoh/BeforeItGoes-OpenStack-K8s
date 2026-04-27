@@ -242,6 +242,7 @@ public class DeliveryServiceImpl implements DeliveryService {
                     .progressPercent(progress)
                     .build();
 
+            // Broadcast to all tracking subscribers (vendor map + client map)
             messagingTemplate.convertAndSend("/topic/tracking/" + d.getId(), position);
         }
     }

@@ -10,6 +10,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   const token = authService.getToken();
 
+  console.log('ADMIN TOKEN:', token);
+
   const request = token
     ? req.clone({
         setHeaders: {

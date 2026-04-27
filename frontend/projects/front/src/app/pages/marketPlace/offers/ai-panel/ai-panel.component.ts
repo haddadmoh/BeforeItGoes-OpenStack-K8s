@@ -94,7 +94,7 @@ import {
           <span class="price-delta"
                 [class.price-delta--up]="pricing.changePercent > 0"
                 [class.price-delta--down]="pricing.changePercent < 0">
-            {{ pricing.changePercent > 0 ? '+' : '' }}{{ pricing.changePercent }}%
+            {{ pricing.changePercent > 0 ? '+' : '' }}{{ pricing.changePercent | number:'1.0-2' }}%
           </span>
         </span>
       </div>
@@ -121,7 +121,7 @@ import {
         </div>
         <div class="rec-meta">
           <span class="rec-price">{{ rec.discountedPrice | number:'1.2-2' }} TND</span>
-          <span class="rec-score">Score: {{ rec.score }}%</span>
+          <span class="rec-score">Score: {{ rec.score | number:'1.0-0' }}%</span>
         </div>
       </div>
     </div>

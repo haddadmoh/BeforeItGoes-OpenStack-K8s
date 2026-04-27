@@ -73,7 +73,10 @@ function svgToDataUrl(svg: string): string {
         <span class="dot" [class.dot--live]="wsConnected"></span>
         <span>Livraison #{{ deliveryId }}</span>
         <span class="spacer"></span>
-        <span class="eta" *ngIf="etaText">ETA {{ etaText }}</span>
+        <span class="eta" *ngIf="routePoints.length > 0; else staticEta">ETA {{ etaMinutes }} min</span>
+        <ng-template #staticEta>
+          <span class="eta" *ngIf="etaText">ETA {{ etaText }}</span>
+        </ng-template>
         <span class="badge badge--warn" *ngIf="!wsConnected && reconnectAttempts > 0">
           Reconnexion… ({{ reconnectAttempts }})
         </span>
@@ -137,28 +140,35 @@ function svgToDataUrl(svg: string): string {
           </span>
         </div>
 
-        <div class="info-row" *ngIf="distanceText">
+        <div class="info-row" *ngIf="routePoints.length > 0">
           <span class="info-icon">📏</span>
           <span class="info-label">Distance restante</span>
-          <span class="info-val">{{ distanceText }}</span>
+          <span class="info-val">{{ remainingDistanceKm }} km</span>
         </div>
 
-        <div class="info-row" *ngIf="etaText">
+        <div class="info-row" *ngIf="routePoints.length > 0">
           <span class="info-icon">⏱️</span>
           <span class="info-label">Temps estimé</span>
-          <span class="info-val">{{ etaText }}</span>
+          <span class="info-val">{{ etaMinutes }} min</span>
         </div>
 
-        <div class="info-row" *ngIf="updateCount > 0">
-          <span class="info-icon">🔄</span>
-          <span class="info-label">Positions reçues</span>
-          <span class="info-val">{{ updateCount }}</span>
+        <div class="info-row" *ngIf="routePoints.length > 0">
+          <span class="info-icon">🛣️</span>
+          <span class="info-label">Progression</span>
+          <span class="info-val">{{ progressText }}</span>
         </div>
 
         <div class="info-row" *ngIf="isAnimating">
           <span class="info-icon">🎞️</span>
           <span class="info-label">Animation</span>
           <span class="info-val" style="color:#a6e3a1">en cours</span>
+        </div>
+
+        <!-- GPS update counter (WebSocket health indicator) -->
+        <div class="info-row" *ngIf="updateCount > 0">
+          <span class="info-icon">📡</span>
+          <span class="info-label">GPS updates</span>
+          <span class="info-val">{{ updateCount }}</span>
         </div>
 
       </div>
@@ -253,7 +263,7 @@ export class DeliveryMapComponent implements OnInit, OnDestroy {
   @Input() clientName  = 'Client';
   @Input() mapHeight: string | number = '420px';
 
-  /** When true, route is fetched once on first position and never recalculated. */
+  /** When true, route is fetched once and never recalculated (always the case). */
   @Input() fixedRoute = true;
 
   /** Emits whenever the delivery status changes (received via WebSocket). */
@@ -312,31 +322,54 @@ export class DeliveryMapComponent implements OnInit, OnDestroy {
 
   wsConnected       = false;
   reconnectAttempts = 0;
-  updateCount       = 0;
+  updateCount       = 0;   // GPS WebSocket messages received (health indicator)
   isAnimating       = false;
 
   distanceText: string | null = null;
   etaText:      string | null = null;
 
+  remainingDistanceKm = '0.0';
+  etaMinutes          = 0;
+  progressText        = '';
+
   private distanceKm: number | null = null;
 
-  // ── Animation ─────────────────────────────────────────────────────────────
+  // ── Route walk ────────────────────────────────────────────────────────────
+
+  /**
+   * Waypoints from overview_path. The driver marker moves strictly along
+   * these points — GPS coordinates never override this path.
+   */
+  routePoints: google.maps.LatLng[] = [];
+
+  private _routeIndex = 0;
+  private _routeIntervalId: ReturnType<typeof setInterval> | null = null;
+
+  /** Interval between advancing to the next route waypoint (ms). */
+  private readonly ROUTE_STEP_MS = 2_000;
+
+  /**
+   * Duration of the RAF smooth-slide animation between two adjacent waypoints.
+   * Intentionally shorter than ROUTE_STEP_MS so each animation fully completes
+   * before the next step begins.
+   */
+  private readonly ROUTE_ANIM_MS = 1_700;
+
+  // ── RAF animation ─────────────────────────────────────────────────────────
 
   private _animFrameId: number | null = null;
-  private readonly ANIM_DURATION_MS   = 3_500;
 
   // ── Route state ───────────────────────────────────────────────────────────
 
-  /** True after the route has been fetched once; prevents re-fetching. */
+  /** Prevents calling DirectionsService more than once. */
   private _routeFetched = false;
 
-  // ── Position stream ───────────────────────────────────────────────────────
+  // ── Position stream (status updates + fallback route-calc trigger) ─────────
 
   private _positionSubject = new Subject<TrackingPoint>();
   private _subs            = new Subscription();
 
-  // Timestamp (ms since epoch) of the last accepted position.
-  // Positions older than this are silently discarded.
+  // Stale-message guard: reject positions older than the last accepted one.
   private _lastAcceptedTs  = 0;
 
   // ── WebSocket ─────────────────────────────────────────────────────────────
@@ -354,24 +387,29 @@ export class DeliveryMapComponent implements OnInit, OnDestroy {
     private readonly ngZone:      NgZone,
   ) {}
 
+  // ── Public getter for template binding ────────────────────────────────────
+
+  get routeIndex(): number { return this._routeIndex; }
+
   // ── Lifecycle ─────────────────────────────────────────────────────────────
 
   ngOnInit(): void {
     this.clientPosition = { lat: this.clientLat, lng: this.clientLng };
     this.mapCenter      = { lat: this.clientLat, lng: this.clientLng };
 
-    console.log('[DeliveryMap] livreurLat=', this.livreurLat, 'livreurLng=', this.livreurLng);
     if (this.livreurLat != null && this.livreurLng != null) {
       this.livreurPosition = { lat: this.livreurLat, lng: this.livreurLng };
       this._recentreMap(this.livreurPosition);
-      console.log('[DeliveryMap] initial livreurPosition set:', this.livreurPosition);
-    } else {
-      console.warn('[DeliveryMap] livreurLat/Lng are null — driver marker will not show until WebSocket update');
     }
 
-    // Pre-calculate the fixed route once the Maps API is ready
+    // IMPORTANT: _loadMapsApi() must run BEFORE subscribing to mapsApiLoaded.
+    this._loadMapsApi();
+
+    // Calculate the route exactly once on init when initial driver coords
+    // are available. mapsApiLoaded emits synchronously (of(true)) when
+    // the Maps script was loaded via index.html — no race condition.
     this._subs.add(
-      this.mapsApiLoaded?.subscribe(loaded => {
+      this.mapsApiLoaded.subscribe(loaded => {
         if (loaded && this.livreurLat != null && this.livreurLng != null && !this._routeFetched) {
           this._routeFetched = true;
           this._calculateRoute(
@@ -382,24 +420,13 @@ export class DeliveryMapComponent implements OnInit, OnDestroy {
       }),
     );
 
-    /*
-     * Throttle the position stream so that a burst of messages after a
-     * WebSocket reconnect does not flood the animation pipeline.
-     *
-     * { leading: true }  — first message of a burst is processed immediately.
-     * { trailing: true } — last message of a burst is always processed, so
-     *                      the final known position is never silently dropped.
-     *
-     * 500 ms window is much shorter than the 2 s simulation interval, so
-     * normal operation is completely unaffected.
-     */
+    // GPS stream: throttled to ignore burst reconnect messages.
+    // Used only for delivery-status forwarding and fallback route-calc trigger.
     this._subs.add(
       this._positionSubject
         .pipe(throttleTime(500, asyncScheduler, { leading: true, trailing: true }))
         .subscribe(point => this._processPosition(point)),
     );
-
-    this._loadMapsApi();
 
     if (isPlatformBrowser(this.platformId)) {
       this._connectWebSocket();
@@ -407,7 +434,8 @@ export class DeliveryMapComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    if (this._animFrameId !== null) cancelAnimationFrame(this._animFrameId);
+    if (this._routeIntervalId !== null) clearInterval(this._routeIntervalId);
+    if (this._animFrameId     !== null) cancelAnimationFrame(this._animFrameId);
     this._positionSubject.complete();
     this._subs.unsubscribe();
     this.stompClient?.deactivate();
@@ -425,7 +453,7 @@ export class DeliveryMapComponent implements OnInit, OnDestroy {
       return;
     }
 
-    // Maps loaded synchronously via index.html — skip JSONP to avoid callback conflict.
+    // Maps loaded synchronously via index.html — skip JSONP.
     if (typeof google !== 'undefined' && google.maps) {
       this.mapsApiLoaded = of(true);
       this.directionsService = new google.maps.DirectionsService();
@@ -433,7 +461,7 @@ export class DeliveryMapComponent implements OnInit, OnDestroy {
       return;
     }
 
-    // Fallback: load via JSONP (e.g. index.html script removed).
+    // Fallback: load via JSONP.
     const url = `https://maps.googleapis.com/maps/api/js` +
                 `?key=${key}&libraries=places&language=fr`;
 
@@ -486,19 +514,29 @@ export class DeliveryMapComponent implements OnInit, OnDestroy {
           this.cdr.markForCheck();
         });
 
-        /*
-         * BEFORE: this.stompClient!.subscribe(...)
-         *         Non-null assertion — suppresses the warning but hides the
-         *         real issue if stompClient were unexpectedly null.
-         *
-         * AFTER:  Optional-chain — if stompClient is null, nothing happens
-         *         and we log instead of crashing.
-         */
         const sub = this.stompClient?.subscribe(
           `/topic/tracking/${this.deliveryId}`,
           (msg: IMessage) => this._onPositionReceived(msg),
         );
         if (!sub) console.error('❌ Failed to subscribe to tracking topic');
+
+        // Also subscribe to the per-user client channel so updates arrive
+        // even when the vendor-side broadcast path is used.
+        const userId = this.authService.session()?.userId;
+        if (userId) {
+          this.stompClient?.subscribe(
+            `/topic/client/${userId}`,
+            (msg: IMessage) => {
+              // Only process messages that belong to this delivery
+              try {
+                const point = JSON.parse(msg.body);
+                if (point.deliveryId === this.deliveryId) {
+                  this._onPositionReceived(msg);
+                }
+              } catch { /* ignore malformed messages */ }
+            },
+          );
+        }
 
         console.log(`🗺️ DeliveryMap connecté → /topic/tracking/${this.deliveryId}`);
       },
@@ -538,17 +576,11 @@ export class DeliveryMapComponent implements OnInit, OnDestroy {
   private _onPositionReceived(msg: IMessage): void {
     const point = JSON.parse(msg.body) as TrackingPoint;
 
-    // Guard: null coords would crash the Google Maps Marker API
     if (point.latitude == null || point.longitude == null) {
       console.warn('⚠️ Position ignorée : coords nulles', point);
       return;
     }
 
-    /*
-     * Stale-message guard: WebSocket messages can arrive out of order after a
-     * reconnect. Reject any position whose timestamp is not strictly newer
-     * than the last accepted one to prevent backward marker jumps.
-     */
     const ts = point.timestamp ? Date.parse(point.timestamp) : Date.now();
     if (ts <= this._lastAcceptedTs) {
       console.debug('⏭️ Position périmée ignorée', point);
@@ -565,39 +597,33 @@ export class DeliveryMapComponent implements OnInit, OnDestroy {
 
   // ── Position processing ───────────────────────────────────────────────────
 
+  /**
+   * GPS updates are used only for delivery-status events and as a fallback
+   * trigger for route calculation when the driver's initial coordinates were
+   * not available at component init.
+   *
+   * The marker position is controlled exclusively by _startRouteWalk —
+   * incoming GPS coordinates never override it.
+   */
   private _processPosition(point: TrackingPoint): void {
-    const newPos: google.maps.LatLngLiteral = {
-      lat: point.latitude,
-      lng: point.longitude,
-    };
-
     this.ngZone.run(() => {
       this.updateCount++;
 
-      const from = this.livreurPosition ?? newPos;
-
-      // Animate along the real road geometry when a route is available,
-      // fall back to straight-line only before the first Directions result.
-      const routePath = this._getDetailedRoutePath();
-      const animPath  = routePath.length > 1
-        ? this._getPathSegment(routePath, from, newPos)
-        : [from, newPos];
-      this._animateMarkerAlongPath(animPath, this.ANIM_DURATION_MS);
-
-      this._recentreMap(newPos);
-
-      // Fetch route only ONCE — on first position received.
-      // fixedRoute=true prevents re-querying the Directions API as the driver moves.
       if (!this._routeFetched) {
+        // Fallback: driver coords were null on init — calculate route now
+        // from the first live GPS fix. Called at most once.
         this._routeFetched = true;
-        this._calculateRoute(newPos, this.clientPosition);
+        this._calculateRoute(
+          { lat: point.latitude, lng: point.longitude },
+          this.clientPosition,
+        );
       }
 
       this.cdr.markForCheck();
     });
   }
 
-  // ── Directions API ────────────────────────────────────────────────────────
+  // ── Directions API (called exactly once) ──────────────────────────────────
 
   private _calculateRoute(
     origin:      google.maps.LatLngLiteral,
@@ -617,12 +643,25 @@ export class DeliveryMapComponent implements OnInit, OnDestroy {
         if (status === google.maps.DirectionsStatus.OK && result) {
           this.ngZone.run(() => {
             this.directionsResult = result;
+
+            // ── Store the route as an array of LatLng objects ────────────────
+            // overview_path is a simplified polyline that exactly matches the
+            // blue route drawn on the map. The driver marker will walk along
+            // these points, never cutting through buildings or off-road.
+            this.routePoints = result.routes[0].overview_path;
+
             const leg = result.routes[0]?.legs[0];
             if (leg) {
               this.distanceText = leg.distance?.text  ?? null;
               this.etaText      = leg.duration?.text  ?? null;
               this.distanceKm   = (leg.distance?.value ?? 0) / 1000;
             }
+
+            console.log(`🛣️ Route loaded — ${this.routePoints.length} waypoints`);
+
+            // Start walking the driver marker along the route
+            this._startRouteWalk();
+
             this.cdr.markForCheck();
           });
         } else {
@@ -632,15 +671,88 @@ export class DeliveryMapComponent implements OnInit, OnDestroy {
     );
   }
 
-  // ── Route recalculation gate ──────────────────────────────────────────────
+  // ── Route walk ────────────────────────────────────────────────────────────
 
-  /*
-   * Route is fetched exactly once (_routeFetched flag).
-   * This method is intentionally a no-op stub kept for reference only.
-   * With fixedRoute = true the Directions API is never called again after
-   * the first successful response.
+  /**
+   * Snaps the driver marker to routePoints[0] then advances one waypoint
+   * every ROUTE_STEP_MS milliseconds.
+   *
+   * Each step uses the existing RAF animation to smoothly interpolate the
+   * marker from its current position to the next waypoint over ROUTE_ANIM_MS,
+   * ensuring fluid movement rather than discrete teleporting.
+   *
+   * The interval (not GPS) is the only thing that moves the marker.
    */
-  // (removed — _shouldRecalculateRoute is not used when fixedRoute = true)
+  private _startRouteWalk(): void {
+    // Cancel any previous walk and in-progress frame
+    if (this._routeIntervalId !== null) {
+      clearInterval(this._routeIntervalId);
+      this._routeIntervalId = null;
+    }
+    if (this._animFrameId !== null) {
+      cancelAnimationFrame(this._animFrameId);
+      this._animFrameId = null;
+    }
+
+    this._routeIndex = 0;
+
+    if (this.routePoints.length === 0) {
+      console.warn('⚠️ overview_path is empty — route walk aborted');
+      return;
+    }
+
+    // Snap marker to route start immediately
+    const first = this.routePoints[0];
+    this.livreurPosition = { lat: first.lat(), lng: first.lng() };
+    this._recentreMap(this.livreurPosition);
+    this.isAnimating = true;
+    this._updateMetrics();
+    this.cdr.markForCheck();
+
+    this._routeIntervalId = setInterval(() => {
+      this.ngZone.run(() => {
+        this._routeIndex++;
+
+        if (this._routeIndex >= this.routePoints.length) {
+          clearInterval(this._routeIntervalId!);
+          this._routeIntervalId = null;
+          this.isAnimating = false;
+          console.log('✅ Route walk complete');
+          this.cdr.markForCheck();
+          return;
+        }
+
+        const p    = this.routePoints[this._routeIndex];
+        const next: google.maps.LatLngLiteral = { lat: p.lat(), lng: p.lng() };
+        const from = this.livreurPosition ?? next;
+
+        // Smooth slide from current waypoint to the next over ROUTE_ANIM_MS.
+        // ROUTE_ANIM_MS < ROUTE_STEP_MS ensures the animation always finishes
+        // before the next step begins, preventing overlapping transitions.
+        this._animateMarkerAlongPath([from, next], this.ROUTE_ANIM_MS);
+
+        this._recentreMap(next);
+        this._updateMetrics();
+        this.cdr.markForCheck();
+      });
+    }, this.ROUTE_STEP_MS);
+  }
+
+  // ── Live metrics ──────────────────────────────────────────────────────────
+
+  private _updateMetrics(): void {
+    let remainingMeters = 0;
+    for (let i = this._routeIndex; i < this.routePoints.length - 1; i++) {
+      remainingMeters += this._haversineMeters(
+        { lat: this.routePoints[i].lat(),     lng: this.routePoints[i].lng() },
+        { lat: this.routePoints[i + 1].lat(), lng: this.routePoints[i + 1].lng() },
+      );
+    }
+    const km = remainingMeters / 1000;
+    this.remainingDistanceKm = km.toFixed(1);
+    this.etaMinutes          = Math.ceil(km / 30 * 60);
+    this.progressText        = `${this._routeIndex} / ${this.routePoints.length}`;
+  }
 
   // ── Map recentering ───────────────────────────────────────────────────────
 
@@ -657,69 +769,14 @@ export class DeliveryMapComponent implements OnInit, OnDestroy {
     else               this.mapZoom = 16;
   }
 
-  // ── Road-path helpers ─────────────────────────────────────────────────────
-
-  /** Returns every detailed path point from the current Directions result. */
-  private _getDetailedRoutePath(): google.maps.LatLngLiteral[] {
-    if (!this.directionsResult?.routes[0]) return [];
-    const pts: google.maps.LatLngLiteral[] = [];
-    for (const leg of this.directionsResult.routes[0].legs) {
-      for (const step of leg.steps) {
-        for (const p of step.path) {
-          pts.push({ lat: p.lat(), lng: p.lng() });
-        }
-      }
-    }
-    return pts;
-  }
+  // ── RAF marker animation ──────────────────────────────────────────────────
 
   /**
-   * Extracts the sub-path of `routePath` between the points closest to `from`
-   * and `to`, so the marker animation follows actual road geometry.
-   */
-  private _getPathSegment(
-    routePath: google.maps.LatLngLiteral[],
-    from:      google.maps.LatLngLiteral,
-    to:        google.maps.LatLngLiteral,
-  ): google.maps.LatLngLiteral[] {
-    const fromIdx = this._closestIdx(routePath, from);
-    const toIdx   = this._closestIdx(routePath, to);
-
-    const startIdx = Math.min(fromIdx, toIdx);
-    const endIdx   = Math.max(fromIdx, toIdx);
-
-    if (startIdx === endIdx) return [from, to];
-
-    const segment: google.maps.LatLngLiteral[] = [from];
-    for (let i = startIdx + 1; i < endIdx; i++) {
-      segment.push(routePath[i]);
-    }
-    segment.push(to);
-    return segment;
-  }
-
-  private _closestIdx(
-    path:   google.maps.LatLngLiteral[],
-    target: google.maps.LatLngLiteral,
-  ): number {
-    let minDist = Infinity;
-    let minIdx  = 0;
-    for (let i = 0; i < path.length; i++) {
-      const d = this._haversineMeters(path[i], target);
-      if (d < minDist) { minDist = d; minIdx = i; }
-    }
-    return minIdx;
-  }
-
-  // ── requestAnimationFrame marker animation ────────────────────────────────
-
-  /**
-   * Animates the driver marker along an array of road-path points over
-   * `duration` ms using an easeInOutCubic curve and proportional arc-length
-   * timing so the marker moves at constant apparent speed along the road.
+   * Smoothly interpolates livreurPosition from path[0] to path[last] over
+   * `duration` ms using an easeInOutCubic curve.
    *
-   * Runs outside NgZone to avoid 60 fps change detection; calls detectChanges()
-   * per frame instead. Cancels any in-progress animation so chaining is smooth.
+   * Runs outside NgZone (avoids 60 fps CD); calls detectChanges() per frame.
+   * Cancels any in-progress animation before starting a new one.
    */
   private _animateMarkerAlongPath(
     path:     google.maps.LatLngLiteral[],
@@ -764,7 +821,7 @@ export class DeliveryMapComponent implements OnInit, OnDestroy {
 
         const targetDist = eased * totalDist;
 
-        // Binary-search for the road segment containing targetDist.
+        // Binary-search for the segment containing targetDist.
         let lo = 0;
         let hi = cumDists.length - 2;
         while (lo < hi) {
@@ -807,24 +864,6 @@ export class DeliveryMapComponent implements OnInit, OnDestroy {
                * Math.cos(b.lat * Math.PI / 180)
                * Math.sin(dLng / 2) ** 2;
     return R * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s));
-  }
-
-  /*
-   * Forward bearing from a → b in degrees [0, 360).
-   * Used to detect significant heading changes (e.g. a turn at a junction)
-   * that warrant re-querying the Directions API even when displacement is small.
-   */
-  private _bearing(
-    a: google.maps.LatLngLiteral,
-    b: google.maps.LatLngLiteral,
-  ): number {
-    const lat1 = a.lat * Math.PI / 180;
-    const lat2 = b.lat * Math.PI / 180;
-    const dLng = (b.lng - a.lng) * Math.PI / 180;
-    const y    = Math.sin(dLng) * Math.cos(lat2);
-    const x    = Math.cos(lat1) * Math.sin(lat2)
-               - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng);
-    return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
   }
 
   private _roughDistanceKm(

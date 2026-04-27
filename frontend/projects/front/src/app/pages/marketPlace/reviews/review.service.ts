@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 
@@ -23,34 +23,23 @@ export interface OfferReviewResponse {
   offerReviewCount: number;
 }
 
-export interface ReviewPage {
-  content: OfferReviewResponse[];
-  totalElements: number;
-  totalPages: number;
-  currentPage: number;
-  pageSize: number;
-}
-
 @Injectable({ providedIn: 'root' })
 export class ReviewService {
-  private readonly base = `${environment.apiBaseUrl}/reviews`;
+  private readonly reviewsBase = `${environment.apiBaseUrl}/api/reviews`;
+  private readonly offersBase  = `${environment.apiBaseUrl}/api/offers`;
 
   constructor(private http: HttpClient) {}
 
   createReview(req: OfferReviewRequest): Observable<OfferReviewResponse> {
-    return this.http.post<OfferReviewResponse>(this.base, req);
+    return this.http.post<OfferReviewResponse>(this.reviewsBase, req);
   }
 
-  getReviewsByOffer(offerId: number, page = 0, size = 10): Observable<ReviewPage> {
-    const params = new HttpParams().set('page', page).set('size', size);
-    return this.http.get<ReviewPage>(`${this.base}/offer/${offerId}`, { params });
+  getReviewsByOffer(offerId: number): Observable<OfferReviewResponse[]> {
+    return this.http.get<OfferReviewResponse[]>(`${this.offersBase}/${offerId}/reviews`);
   }
 
-  getReviewByReservation(reservationId: number): Observable<OfferReviewResponse> {
-    return this.http.get<OfferReviewResponse>(`${this.base}/reservation/${reservationId}`);
-  }
-
-  hasReviewed(reservationId: number): Observable<{ reviewed: boolean }> {
-    return this.http.get<{ reviewed: boolean }>(`${this.base}/reservation/${reservationId}/exists`);
+  /** Returns true if the current user has already reviewed this offer. */
+  hasReviewed(offerId: number): Observable<boolean> {
+    return this.http.get<boolean>(`${this.offersBase}/${offerId}/reviews/me`);
   }
 }

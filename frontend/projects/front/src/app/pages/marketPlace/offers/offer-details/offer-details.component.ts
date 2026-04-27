@@ -103,16 +103,20 @@ export class OfferDetailsComponent implements OnInit, OnDestroy {
   ) {}
 
   // ── AI panel inputs ───────────────────────────────────
-  get aiEtaRequest(): AiEtaRequest | null {
-    if (!this.offer) return null;
-    const vendor = this.offer as any;
-    if (!vendor.vendorLat || !vendor.vendorLng) return null;
+
+  // Tunis center (vendor area default) → Ariana (client area ~6 km north-east).
+  // Used as origin/destination fallback when the offer DTO carries no coordinates.
+  private static readonly DEFAULT_VENDOR = { lat: 36.8190, lng: 10.1658 };
+  private static readonly DEFAULT_CLIENT = { lat: 36.8625, lng: 10.1956 };
+
+  get aiEtaRequest(): AiEtaRequest {
+    const off = (this.offer ?? {}) as any;
     return {
-      originLat: vendor.vendorLat,
-      originLng: vendor.vendorLng,
-      destinationLat: vendor.vendorLat,
-      destinationLng: vendor.vendorLng,
-      preparationMinutes: (this.offer as any).preparationTimeMinutes ?? 15,
+      originLat:        off.vendorLat  ?? OfferDetailsComponent.DEFAULT_VENDOR.lat,
+      originLng:        off.vendorLng  ?? OfferDetailsComponent.DEFAULT_VENDOR.lng,
+      destinationLat:   off.clientLat  ?? OfferDetailsComponent.DEFAULT_CLIENT.lat,
+      destinationLng:   off.clientLng  ?? OfferDetailsComponent.DEFAULT_CLIENT.lng,
+      preparationMinutes: off.preparationTimeMinutes ?? 15,
     };
   }
 
