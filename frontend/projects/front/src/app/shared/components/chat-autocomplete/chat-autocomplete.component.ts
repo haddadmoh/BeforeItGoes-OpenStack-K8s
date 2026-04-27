@@ -22,7 +22,7 @@ export class ChatAutocompleteComponent {
 
   @Input() value = '';
   @Input() disabled = false;
-  @Input() placeholder = 'Ask about your profile, avatar, settings...';
+  @Input() placeholder = 'Ask about profile, donations, reclamations, recycling, subscriptions, or events...';
   @Input() starterSuggestions: ChatAutocompleteSuggestionDto[] = [];
   @Output() valueChange = new EventEmitter<string>();
   @Output() submitted = new EventEmitter<void>();

@@ -49,6 +49,8 @@
                 <li><a data-i18n routerLink="/events" routerLinkActive="active-link">Events</a></li>
                 <li><a data-i18n routerLink="/shop" routerLinkActive="active-link">Shop</a></li>
                 <li><a data-i18n routerLink="/recycle-partners" routerLinkActive="active-link">Recycle Partners</a></li>
+                <li *ngIf="isAuthenticated() && isVendor()"><a data-i18n routerLink="/donations" routerLinkActive="active-link">My Donations</a></li>
+                <li *ngIf="isAuthenticated() && isClient()"><a data-i18n routerLink="/reclamations" routerLinkActive="active-link">Reclamations</a></li>
                 <li><a data-i18n routerLink="/recyclage" routerLinkActive="active-link">Recyclage</a></li>
                 <li><a data-i18n routerLink="/subscriptions" routerLinkActive="active-link">Abonnements</a></li>
                 <li><a data-i18n routerLink="/contact" routerLinkActive="active-link">Contact</a></li>
@@ -139,6 +141,8 @@
       <a data-i18n routerLink="/events" routerLinkActive="active-link" (click)="closeMobileMenu()">Events</a>
       <a data-i18n routerLink="/shop" routerLinkActive="active-link" (click)="closeMobileMenu()">Shop</a>
       <a data-i18n routerLink="/recycle-partners" routerLinkActive="active-link" (click)="closeMobileMenu()">Recycle Partners</a>
+      <a data-i18n *ngIf="isAuthenticated() && isVendor()" routerLink="/donations" routerLinkActive="active-link" (click)="closeMobileMenu()">My Donations</a>
+      <a data-i18n *ngIf="isAuthenticated() && isClient()" routerLink="/reclamations" routerLinkActive="active-link" (click)="closeMobileMenu()">Reclamations</a>
       <a data-i18n routerLink="/recyclage" routerLinkActive="active-link" (click)="closeMobileMenu()">Recyclage</a>
       <a data-i18n routerLink="/subscriptions" routerLinkActive="active-link" (click)="closeMobileMenu()">Abonnements</a>
       <a data-i18n routerLink="/contact" routerLinkActive="active-link" (click)="closeMobileMenu()">Contact</a>

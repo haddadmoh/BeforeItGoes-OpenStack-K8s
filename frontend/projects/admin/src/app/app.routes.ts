@@ -34,6 +34,48 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/user-details/user-details.component').then((m) => m.UserDetailsComponent),
       },
+      {
+        path: 'reclamations',
+        loadComponent: () =>
+          import('./pages/reclamations/reclamation-list/reclamation-list.component').then(
+            (m) => m.ReclamationListComponent,
+          ),
+      },
+      {
+        path: 'reclamations/:id',
+        loadComponent: () =>
+          import('./pages/reclamations/reclamation-detail/reclamation-detail.component').then(
+            (m) => m.ReclamationDetailComponent,
+          ),
+      },
+      {
+        path: 'donations',
+        loadComponent: () =>
+          import('./pages/donations/donation-list/donation-list.component').then(
+            (m) => m.DonationListComponent,
+          ),
+      },
+      {
+        path: 'donations/stats',
+        loadComponent: () =>
+          import('./pages/donations/donation-stats/donation-stats.component').then(
+            (m) => m.DonationStatsComponent,
+          ),
+      },
+      {
+        path: 'donations/:id',
+        loadComponent: () =>
+          import('./pages/donations/donation-detail/donation-detail.component').then(
+            (m) => m.DonationDetailComponent,
+          ),
+      },
+      {
+        path: 'associations',
+        loadComponent: () =>
+          import('./pages/associations/associations-list/association-list.component').then(
+            (m) => m.AssociationListComponent,
+          ),
+      },
 
       {
         path: 'subscriptionsPlan',

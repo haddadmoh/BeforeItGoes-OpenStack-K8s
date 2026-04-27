@@ -1,0 +1,127 @@
+// ── KPI Cards ──
+.ds-kpi-card {
+  background: #fff;
+  border: 1px solid rgba(0,0,0,0.06);
+  border-radius: 12px;
+  padding: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+  }
+}
+
+.ds-kpi-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  flex-shrink: 0;
+
+  &--blue   { background: #E6F1FB; color: #185FA5; }
+  &--amber  { background: #FAEEDA; color: #BA7517; }
+  &--green  { background: #EAF3DE; color: #3B6D11; }
+  &--red    { background: #FCEBEB; color: #A32D2D; }
+}
+
+.ds-kpi-label {
+  font-size: 0.75rem;
+  color: #8592a3;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 0 0 4px;
+  font-weight: 500;
+}
+
+.ds-kpi-value {
+  font-size: 1.8rem;
+  font-weight: 700;
+  margin: 0;
+  color: #566a7f;
+  line-height: 1;
+}
+
+// ── Charts ──
+.ds-chart-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #566a7f;
+  margin: 0 0 2px;
+}
+
+.ds-chart-subtitle {
+  font-size: 0.78rem;
+  color: #8592a3;
+  margin: 0;
+}
+
+// ── Legend ──
+.ds-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.ds-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: #8592a3;
+}
+
+.ds-legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.ds-legend-pct {
+  font-weight: 600;
+  color: #566a7f;
+}
+
+// ── Rank ──
+.ds-rank {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: #f0f2f5;
+  color: #566a7f;
+
+  &--gold   { background: #fff3cd; color: #856404; }
+  &--silver { background: #e9ecef; color: #495057; }
+  &--bronze { background: #fde5d4; color: #b55c38; }
+}
+
+// ── Avatar ──
+.ds-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #E6F1FB;
+  color: #185FA5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.ds-avatar--green {
+  background: #EAF3DE;
+  color: #3B6D11;
+}

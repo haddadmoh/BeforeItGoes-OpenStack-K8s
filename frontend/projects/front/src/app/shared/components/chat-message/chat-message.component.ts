@@ -2,7 +2,8 @@ import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import { Router } from '@angular/router';
 
-import { ChatMessageDto } from '../../../core/models/chat.model';
+import { environment } from '../../../../environments/environment';
+import { ChatMessageDto, ChatSuggestionDto } from '../../../core/models/chat.model';
 
 @Component({
   selector: 'app-chat-message',
@@ -15,11 +16,40 @@ export class ChatMessageComponent {
 
   @Input({ required: true }) message!: ChatMessageDto;
   @Input() loading = false;
-  @Output() actionTriggered = new EventEmitter<string>();
+  @Output() actionTriggered = new EventEmitter<ChatSuggestionDto>();
 
-  navigate(route: string): void {
-    void this.router.navigateByUrl(route).then(() => {
-      this.actionTriggered.emit(route);
+  openSuggestion(suggestion: ChatSuggestionDto): void {
+    this.emitAssistantAction(suggestion);
+
+    if (!suggestion.route) {
+      this.actionTriggered.emit(suggestion);
+      return;
+    }
+
+    if (suggestion.route.startsWith('http://') || suggestion.route.startsWith('https://')) {
+      window.location.assign(suggestion.route);
+      this.actionTriggered.emit(suggestion);
+      return;
+    }
+
+    if (suggestion.route.startsWith('/admin/')) {
+      window.location.assign(`${environment.adminAppUrl}${suggestion.route}`);
+      this.actionTriggered.emit(suggestion);
+      return;
+    }
+
+    void this.router.navigateByUrl(suggestion.route).then(() => {
+      this.actionTriggered.emit(suggestion);
     });
+  }
+
+  private emitAssistantAction(suggestion: ChatSuggestionDto): void {
+    if (!suggestion.action || typeof window === 'undefined') {
+      return;
+    }
+
+    window.dispatchEvent(new CustomEvent('beforeitgoes-assistant-action', {
+      detail: suggestion,
+    }));
   }
 }
