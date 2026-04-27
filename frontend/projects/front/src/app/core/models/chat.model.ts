@@ -3,44 +3,32 @@ export type ChatRole = 'user' | 'assistant';
 export interface ChatMessageDto {
   role: ChatRole;
   content: string;
-  suggestions?: ChatSuggestionDto[];
+  actions?: ChatActionDto[];
 }
 
 export interface ChatRequestDto {
   message: string;
   history: ChatMessageDto[];
+  user_id?: string | null;
 }
 
 export interface ChatResponseDto {
-  reply: string;
-  suggestions: ChatSuggestionDto[];
-  confidence: number;
-  source: 'fallback' | 'huggingface' | 'rules';
+  message: string;
+  intent: string;
+  actions: ChatActionDto[];
 }
 
-export interface ChatSuggestionDto {
+export interface ChatActionDto {
   label: string;
   route: string;
-  action?: string | null;
-  reason?: string | null;
-}
-
-export interface ChatRouteSuggestionsResponseDto {
-  routes: ChatSuggestionDto[];
 }
 
 export type ChatAutocompleteSuggestionType = 'action' | 'object' | 'phrase' | 'question';
 
 export interface ChatAutocompleteRequestDto {
-  query: string;
-  currentRoute?: string | null;
-  userRole?: string | null;
-  locale?: string | null;
+  text: string;
+  user_id: string;
   limit?: number;
-}
-
-export interface ChatAutocompleteResponseDto {
-  suggestions: string[];
 }
 
 export interface ChatAutocompleteSuggestionDto {

@@ -7,15 +7,14 @@
   <span class="chat-message__role">{{ message.role === 'assistant' ? 'BeforeItGoes AI' : 'You' }}</span>
   <p>{{ message.content }}</p>
 
-  <div *ngIf="message.suggestions?.length" class="chat-message__actions">
+  <div *ngIf="message.actions?.length" class="chat-message__actions">
     <button
-      *ngFor="let suggestion of message.suggestions"
+      *ngFor="let action of message.actions"
       type="button"
       class="chat-message__action"
-      (click)="openSuggestion(suggestion)"
+      (click)="navigate(action.route)"
     >
-      <span class="chat-message__action-label">{{ suggestion.label }}</span>
-      <span *ngIf="suggestion.reason" class="chat-message__action-reason">{{ suggestion.reason }}</span>
+      {{ action.label }}
     </button>
   </div>
 </article>

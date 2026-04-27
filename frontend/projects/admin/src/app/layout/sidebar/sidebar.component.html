@@ -78,38 +78,6 @@
       </ul>
     </li>
 
-    <li class="menu-item" [class.active]="isReclamationsActive()">
-      <a routerLink="/admin/reclamations" routerLinkActive="active" class="menu-link">
-        <i class="menu-icon tf-icons bx bx-message-error"></i>
-        <div>Reclamations</div>
-      </a>
-    </li>
-
-    <li class="menu-item" [class.active]="isDonationsActive()" [class.open]="donationsExpanded()">
-      <button type="button" class="menu-link menu-toggle border-0 bg-transparent w-100"
-              (click)="toggleDonationsMenu()">
-        <i class="menu-icon tf-icons bx bx-donate-heart"></i>
-        <div>Donations</div>
-      </button>
-      <ul class="menu-sub" [style.display]="donationsExpanded() ? 'block' : null">
-        <li class="menu-item">
-          <a routerLink="/admin/donations" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" class="menu-link">
-            <div>All Donations</div>
-          </a>
-        </li>
-        <li class="menu-item">
-          <a routerLink="/admin/donations/stats" routerLinkActive="active" class="menu-link">
-            <div>Donation Stats</div>
-          </a>
-        </li>
-        <li class="menu-item">
-          <a routerLink="/admin/associations" routerLinkActive="active" class="menu-link">
-            <div>Associations</div>
-          </a>
-        </li>
-      </ul>
-    </li>
-
     <li class="menu-item" [class.active]="isRecyclingActive()" [class.open]="recyclingExpanded()">
       <button type="button" class="menu-link menu-toggle border-0 bg-transparent w-100" (click)="toggleRecyclingMenu()">
         <i class="menu-icon tf-icons bx bx-recycle"></i>

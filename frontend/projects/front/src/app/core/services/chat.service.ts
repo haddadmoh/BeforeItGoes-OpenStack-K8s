@@ -1,42 +1,31 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
-import { Router } from '@angular/router';
+import { catchError } from 'rxjs/operators';
 
 import { environment } from '../../../environments/environment';
 import {
   ChatAutocompleteRequestDto,
-  ChatAutocompleteResponseDto,
   ChatAutocompleteSuggestionDto,
   ChatRequestDto,
   ChatResponseDto,
-  ChatRouteSuggestionsResponseDto,
-  ChatSuggestionDto,
 } from '../models/chat.model';
 import { AuthService } from './auth.service';
+
+const ANONYMOUS_CHAT_USER_KEY = 'beforeitgoes.front.chat.user';
 
 @Injectable({ providedIn: 'root' })
 export class ChatService {
   private readonly http = inject(HttpClient);
   private readonly authService = inject(AuthService);
-  private readonly router = inject(Router);
-  private readonly assistantBaseUrl = `${environment.apiBaseUrl}/api/assistant`;
-  private readonly chatUrl = `${this.assistantBaseUrl}/chat`;
-  private readonly chatAutocompleteUrl = `${this.assistantBaseUrl}/autocomplete`;
-  private readonly chatAutocompleteSelectionUrl = `${this.assistantBaseUrl}/autocomplete/select`;
-  private readonly routeSuggestionsUrl = `${this.assistantBaseUrl}/route-suggestions`;
+  private readonly chatUrl = `${environment.aiApiBaseUrl}/chat`;
+  private readonly chatAutocompleteUrl = `${environment.aiApiBaseUrl}/chat-autocomplete`;
+  private readonly chatAutocompleteSelectionUrl = `${environment.aiApiBaseUrl}/chat-autocomplete/select`;
 
   sendMessage(payload: ChatRequestDto): Observable<ChatResponseDto> {
     return this.http.post<ChatResponseDto>(this.chatUrl, {
-      message: payload.message,
-      history: payload.history.map((message) => ({
-        role: message.role,
-        content: message.content,
-      })),
-      currentRoute: this.getCurrentRoute(),
-      userRole: this.getUserRole(),
-      locale: this.getLocale(),
+      ...payload,
+      user_id: this.getUserId(),
     });
   }
 
@@ -47,15 +36,12 @@ export class ChatService {
     }
 
     const payload: ChatAutocompleteRequestDto = {
-      query: trimmedText,
-      currentRoute: this.getCurrentRoute(),
-      userRole: this.getUserRole(),
-      locale: this.getLocale(),
+      text: trimmedText,
+      user_id: this.getUserId(),
       limit,
     };
 
-    return this.http.post<ChatAutocompleteResponseDto>(this.chatAutocompleteUrl, payload).pipe(
-      map((response) => this.mapAutocompleteSuggestions(response.suggestions)),
+    return this.http.post<ChatAutocompleteSuggestionDto[]>(this.chatAutocompleteUrl, payload).pipe(
       catchError(() => of([])),
     );
   }
@@ -67,75 +53,30 @@ export class ChatService {
     }
 
     return this.http.post<void>(this.chatAutocompleteSelectionUrl, {
-      query: trimmedText,
-      currentRoute: this.getCurrentRoute(),
-      userRole: this.getUserRole(),
-      locale: this.getLocale(),
+      text: trimmedText,
+      user_id: this.getUserId(),
     }).pipe(
       catchError(() => of(void 0)),
     );
   }
 
-  getRouteSuggestions(message = '', limit = 4): Observable<ChatSuggestionDto[]> {
-    return this.http.post<ChatRouteSuggestionsResponseDto>(this.routeSuggestionsUrl, {
-      message,
-      currentRoute: this.getCurrentRoute(),
-      userRole: this.getUserRole(),
-      locale: this.getLocale(),
-      limit,
-    }).pipe(
-      map((response) => response.routes ?? []),
-      catchError(() => of([])),
-    );
-  }
-
-  private mapAutocompleteSuggestions(suggestions: string[]): ChatAutocompleteSuggestionDto[] {
-    return (suggestions ?? []).map((text, index) => ({
-      text,
-      type: this.inferSuggestionType(text),
-      score: Math.max(0.5, 1 - index * 0.08),
-    }));
-  }
-
-  private inferSuggestionType(text: string): ChatAutocompleteSuggestionDto['type'] {
-    const normalized = text.trim().toLowerCase();
-    if (normalized.startsWith('where ') || normalized.startsWith('how ') || normalized.startsWith('what ')) {
-      return 'question';
+  private getUserId(): string {
+    const sessionUserId = this.authService.session()?.userId;
+    if (sessionUserId) {
+      return String(sessionUserId);
     }
 
-    if (
-      normalized.startsWith('reset') ||
-      normalized.startsWith('change') ||
-      normalized.startsWith('update') ||
-      normalized.startsWith('create') ||
-      normalized.startsWith('open') ||
-      normalized.startsWith('faire') ||
-      normalized.startsWith('creer') ||
-      normalized.startsWith('modifier')
-    ) {
-      return 'action';
+    if (typeof localStorage === 'undefined') {
+      return 'guest-chat-user';
     }
 
-    if (normalized.includes('profile') || normalized.includes('marketplace') || normalized.includes('recycling')) {
-      return 'object';
+    const existing = localStorage.getItem(ANONYMOUS_CHAT_USER_KEY);
+    if (existing) {
+      return existing;
     }
 
-    return 'phrase';
-  }
-
-  private getCurrentRoute(): string {
-    return this.router.url || '/home';
-  }
-
-  private getUserRole(): string | null {
-    return this.authService.currentRole();
-  }
-
-  private getLocale(): string {
-    if (typeof navigator === 'undefined' || !navigator.language) {
-      return 'en';
-    }
-
-    return navigator.language;
+    const generated = `guest-chat-${globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)}`;
+    localStorage.setItem(ANONYMOUS_CHAT_USER_KEY, generated);
+    return generated;
   }
 }

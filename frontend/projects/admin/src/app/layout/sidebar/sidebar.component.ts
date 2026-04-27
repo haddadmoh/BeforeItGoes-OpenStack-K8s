@@ -19,20 +19,12 @@ export class SidebarComponent {
   private readonly currentUrl = signal(this.router.url);
 
   readonly usersExpanded = signal(this.router.url.startsWith('/admin/users'));
-  readonly donationsExpanded = signal(
-    this.router.url.startsWith('/admin/donations') || this.router.url.startsWith('/admin/associations'),
-  );
   readonly recyclingExpanded = signal(this.router.url.startsWith('/admin/recycling'));
   readonly collectionsExpanded = signal(this.router.url.startsWith('/admin/collections'));
   readonly eventsExpanded = signal(this.router.url.startsWith('/admin/events'));
 
   readonly isDashboardActive = computed(() => this.currentUrl().startsWith('/admin/dashboard'));
   readonly isUsersActive = computed(() => this.currentUrl().startsWith('/admin/users'));
-  readonly isReclamationsActive = computed(() => this.currentUrl().startsWith('/admin/reclamations'));
-  readonly isDonationsActive = computed(() => {
-    const currentUrl = this.currentUrl();
-    return currentUrl.startsWith('/admin/donations') || currentUrl.startsWith('/admin/associations');
-  });
   readonly isRecyclingActive = computed(() => this.currentUrl().startsWith('/admin/recycling'));
   readonly isCollectionsActive = computed(() => this.currentUrl().startsWith('/admin/collections'));
   readonly isEventsActive = computed(() => this.currentUrl().startsWith('/admin/events'));
@@ -46,10 +38,6 @@ export class SidebarComponent {
       .subscribe((event) => {
         this.currentUrl.set(event.urlAfterRedirects);
         this.usersExpanded.set(event.urlAfterRedirects.startsWith('/admin/users'));
-        this.donationsExpanded.set(
-          event.urlAfterRedirects.startsWith('/admin/donations')
-            || event.urlAfterRedirects.startsWith('/admin/associations'),
-        );
         this.recyclingExpanded.set(event.urlAfterRedirects.startsWith('/admin/recycling'));
         this.collectionsExpanded.set(event.urlAfterRedirects.startsWith('/admin/collections'));
         this.eventsExpanded.set(event.urlAfterRedirects.startsWith('/admin/events'));
@@ -59,10 +47,6 @@ export class SidebarComponent {
 
   toggleUsersMenu(): void {
     this.usersExpanded.update((v) => !v);
-  }
-
-  toggleDonationsMenu(): void {
-    this.donationsExpanded.update((v) => !v);
   }
 
   toggleRecyclingMenu(): void {

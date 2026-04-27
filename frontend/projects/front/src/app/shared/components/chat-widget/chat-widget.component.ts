@@ -22,18 +22,16 @@ export class ChatWidgetComponent implements AfterViewChecked {
   draftMessage = '';
   errorMessage = '';
   starterSuggestions: ChatAutocompleteSuggestionDto[] = [
-    { text: 'reset password', type: 'action', score: 0.94 },
-    { text: 'modifier mon avatar', type: 'action', score: 0.9 },
-    { text: 'faire un don', type: 'action', score: 0.88 },
-    { text: 'creer une reclamation', type: 'action', score: 0.85 },
-    { text: 'analyser un dechet', type: 'action', score: 0.82 },
-    { text: 'mes commandes', type: 'question', score: 0.79 },
+    { text: 'update profile', type: 'action', score: 0.9 },
+    { text: 'account settings', type: 'object', score: 0.88 },
+    { text: 'modifier mon avatar', type: 'phrase', score: 0.87 },
+    { text: 'reset password', type: 'action', score: 0.84 },
   ];
   messages: ChatMessageDto[] = [
     {
       role: 'assistant',
       content:
-        'Hello, I am the BeforeItGoes assistant. I can help with profile settings, subscriptions, recycling, donations, reclamations, marketplace navigation, events, and account access.',
+        'Hello, I am the BeforeItGoes assistant. I can help you update your profile, tune your avatar, manage account settings, and answer product questions in a more natural way.',
     },
   ];
   private shouldScrollToBottom = false;
@@ -87,7 +85,7 @@ export class ChatWidgetComponent implements AfterViewChecked {
           }
 
           this.isSending = false;
-          this.messages = [...this.messages, { role: 'assistant', content: response.reply, suggestions: response.suggestions }];
+          this.messages = [...this.messages, { role: 'assistant', content: response.message, actions: response.actions }];
           this.shouldScrollToBottom = true;
         },
         error: (error) => {

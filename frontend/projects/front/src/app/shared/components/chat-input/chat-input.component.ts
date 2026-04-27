@@ -39,7 +39,7 @@ export class ChatInputComponent implements AfterViewInit {
 
   @Input() value = '';
   @Input() disabled = false;
-  @Input() placeholder = 'Ask about profile, donations, reclamations, recycling, subscriptions, or events...';
+  @Input() placeholder = 'Ask about your profile, avatar, settings...';
   @Input() starterSuggestions: ChatAutocompleteSuggestionDto[] = [];
   @Output() valueChange = new EventEmitter<string>();
   @Output() submitted = new EventEmitter<void>();

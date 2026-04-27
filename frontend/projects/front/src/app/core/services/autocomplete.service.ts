@@ -1,13 +1,13 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, of } from 'rxjs';
-import { catchError, map, tap } from 'rxjs/operators';
-import { Router } from '@angular/router';
+import { catchError, tap } from 'rxjs/operators';
 
 import { environment } from '../../../environments/environment';
 import { AutocompleteRequestDto, AutocompleteSelectionRequestDto } from '../models/autocomplete.model';
 import { AuthService } from './auth.service';
 
+const ANONYMOUS_STORAGE_KEY = 'beforeitgoes.front.autocomplete.user';
 const CACHE_TTL_MS = 2 * 60 * 1000;
 
 type CachedSuggestions = {
@@ -19,9 +19,8 @@ type CachedSuggestions = {
 export class AutocompleteService {
   private readonly http = inject(HttpClient);
   private readonly authService = inject(AuthService);
-  private readonly router = inject(Router);
-  private readonly autocompleteUrl = `${environment.apiBaseUrl}/api/assistant/autocomplete`;
-  private readonly selectionUrl = `${environment.apiBaseUrl}/api/assistant/autocomplete/select`;
+  private readonly autocompleteUrl = `${environment.aiApiBaseUrl}/autocomplete`;
+  private readonly selectionUrl = `${environment.aiApiBaseUrl}/autocomplete/select`;
   private readonly cache = new Map<string, CachedSuggestions>();
 
   suggest(text: string, context?: string | null, limit = 5): Observable<string[]> {
@@ -31,11 +30,9 @@ export class AutocompleteService {
     }
 
     const payload: AutocompleteRequestDto = {
-      query: trimmedText,
+      text: trimmedText,
+      user_id: this.getUserId(),
       context: context?.trim() || null,
-      currentRoute: this.getCurrentRoute(),
-      userRole: this.getUserRole(),
-      locale: this.getLocale(),
       limit,
     };
 
@@ -45,8 +42,7 @@ export class AutocompleteService {
       return of(cachedValue.suggestions);
     }
 
-    return this.http.post<string[] | { suggestions?: string[] }>(this.autocompleteUrl, payload).pipe(
-      map((response) => Array.isArray(response) ? response : response.suggestions ?? []),
+    return this.http.post<string[]>(this.autocompleteUrl, payload).pipe(
       tap((suggestions) => {
         this.cache.set(cacheKey, {
           suggestions,
@@ -64,11 +60,9 @@ export class AutocompleteService {
     }
 
     const payload: AutocompleteSelectionRequestDto = {
-      query: trimmedText,
+      text: trimmedText,
+      user_id: this.getUserId(),
       context: context?.trim() || null,
-      currentRoute: this.getCurrentRoute(),
-      userRole: this.getUserRole(),
-      locale: this.getLocale(),
     };
 
     return this.http.post<void>(this.selectionUrl, payload).pipe(
@@ -77,14 +71,28 @@ export class AutocompleteService {
     );
   }
 
+  private getUserId(): string {
+    const sessionUserId = this.authService.session()?.userId;
+    if (sessionUserId) {
+      return String(sessionUserId);
+    }
+
+    if (typeof localStorage === 'undefined') {
+      return 'guest-user';
+    }
+
+    const existing = localStorage.getItem(ANONYMOUS_STORAGE_KEY);
+    if (existing) {
+      return existing;
+    }
+
+    const generated = `guest-${globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)}`;
+    localStorage.setItem(ANONYMOUS_STORAGE_KEY, generated);
+    return generated;
+  }
+
   private buildCacheKey(payload: AutocompleteRequestDto): string {
-    return [
-      payload.userRole ?? 'guest',
-      payload.currentRoute ?? '/home',
-      payload.context ?? 'global',
-      payload.limit ?? 5,
-      payload.query.toLowerCase(),
-    ].join('::');
+    return [payload.user_id, payload.context ?? 'global', payload.limit ?? 5, payload.text.toLowerCase()].join('::');
   }
 
   private invalidateCacheForContext(context?: string | null): void {
@@ -98,21 +106,5 @@ export class AutocompleteService {
         this.cache.delete(key);
       }
     }
-  }
-
-  private getCurrentRoute(): string {
-    return this.router.url || '/home';
-  }
-
-  private getUserRole(): string | null {
-    return this.authService.currentRole();
-  }
-
-  private getLocale(): string {
-    if (typeof navigator === 'undefined' || !navigator.language) {
-      return 'en';
-    }
-
-    return navigator.language;
   }
 }
