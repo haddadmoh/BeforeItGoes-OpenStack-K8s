@@ -141,3 +141,7 @@ dist
 # Vite logs files
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+
+# Local AI temporary files
+beforeitgoes-ai/fix_keras_model.py
+beforeitgoes-ai/waste_classifier_original.keras
