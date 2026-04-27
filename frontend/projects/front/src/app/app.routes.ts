@@ -84,6 +84,18 @@ export const routes: Routes = [
           import('./pages/shop/shop.component').then((m) => m.ShopComponent),
       },
       {
+        path: 'donations',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/donations/donations.component').then((m) => m.DonationsComponent),
+      },
+      {
+        path: 'reclamations',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./pages/reclamations/reclamation.component').then((m) => m.ReclamationComponent),
+      },
+      {
         path: 'recycle-partners',
         loadComponent: () =>
           import('./pages/recycle-partners/recycle-partners.component').then(

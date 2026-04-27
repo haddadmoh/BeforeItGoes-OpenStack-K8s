@@ -89,6 +89,10 @@ public class SecurityConfig {
                         ).permitAll()
 
                         .requestMatchers(HttpMethod.POST, "/api/chat").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/assistant/chat").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/assistant/autocomplete").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/assistant/autocomplete/select").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/assistant/route-suggestions").permitAll()
 
                         .requestMatchers(
                                 HttpMethod.GET,
@@ -102,9 +106,10 @@ public class SecurityConfig {
                                 "/offers/**"
                         ).permitAll()
 
+                        .requestMatchers(HttpMethod.GET, "/api/assistant/health").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/public/**", "/uploads/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/weather/vendors", "/api/weather/vendor/**", "/api/weather/pickup-suggestion/**").permitAll()
-                        .requestMatchers("/ws-notifications/**").permitAll()
+                        .requestMatchers("/ws/**", "/ws-notifications/**").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
                         .requestMatchers(HttpMethod.GET, "/Event/getEvents", "/Event/getEventById/**", "/Event/getEventsPaged").permitAll()
@@ -112,9 +117,19 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/weather/forecast").permitAll()
                         .requestMatchers(HttpMethod.GET, "/checkin").permitAll()
                         .requestMatchers(HttpMethod.GET, "/EventParticipation/exportIcal/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/associations/active").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/donations").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/reclamations").hasRole("ADMIN")
+                        .requestMatchers("/api/donations/stats/**").hasRole("ADMIN")
+                        .requestMatchers("/api/associations/**").hasRole("ADMIN")
+                        .requestMatchers("/api/banned-words/**").hasRole("ADMIN")
 
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/users/me/**").authenticated()
+                        .requestMatchers("/api/donations/**").authenticated()
+                        .requestMatchers("/api/reclamations/**").authenticated()
+                        .requestMatchers("/api/vendor-goals/**").authenticated()
+                        .requestMatchers("/api/impact/**").authenticated()
                         .requestMatchers("/subscriptions/**").authenticated()
                         .requestMatchers(HttpMethod.POST, "/subscriptionPlans/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/subscriptionPlans/**").hasRole("ADMIN")

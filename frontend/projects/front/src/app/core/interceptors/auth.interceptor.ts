@@ -13,8 +13,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const sessionId = authService.getSessionId();
 
   const isInternalApiRequest =
-    req.url.startsWith(environment.apiBaseUrl) ||
-    req.url.startsWith(environment.aiApiBaseUrl);
+    req.url.startsWith(environment.apiBaseUrl);
 
   const isExternalRequest =
     req.url.startsWith('http') && !isInternalApiRequest;

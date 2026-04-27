@@ -1,0 +1,173 @@
+<div class="container-xxl flex-grow-1 container-p-y">
+
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h4 class="fw-bold mb-1">
+        <i class="bx bx-buildings me-2 text-primary"></i>
+        Associations
+      </h4>
+      <p class="text-muted mb-0">Manage partner associations for donations.</p>
+    </div>
+    <button class="btn btn-primary btn-sm" (click)="openCreate()">
+      <i class="bx bx-plus me-1"></i> New Association
+    </button>
+  </div>
+
+  <!-- Alerts -->
+  <div *ngIf="successMessage" class="alert alert-success alert-dismissible mb-4">
+    {{ successMessage }}
+  </div>
+  <div *ngIf="errorMessage" class="alert alert-danger mb-4">
+    {{ errorMessage }}
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="isLoading" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status"></div>
+    <p class="mt-2 text-muted">Loading...</p>
+  </div>
+
+  <!-- Empty -->
+  <div *ngIf="!isLoading && associations.length === 0 && !errorMessage"
+       class="text-center py-5">
+    <i class="bx bx-buildings fs-1 text-muted"></i>
+    <p class="mt-2 text-muted">No associations yet.</p>
+    <button class="btn btn-primary btn-sm mt-2" (click)="openCreate()">
+      Create your first association
+    </button>
+  </div>
+
+  <!-- Table -->
+  <div *ngIf="!isLoading && associations.length > 0" class="card">
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>#</th>
+              <th>Name</th>
+              <th>Domain</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let a of associations">
+              <td><span class="text-muted">#{{ a.id }}</span></td>
+              <td>
+                <strong>{{ a.name }}</strong>
+                <br/>
+                <small class="text-muted">{{ (a.description || '') | slice:0:50 }}{{ (a.description || '').length > 50 ? '...' : '' }}</small>              </td>
+              <td>
+                <span *ngIf="a.domain" class="badge bg-label-info">{{ a.domain }}</span>
+                <span *ngIf="!a.domain" class="text-muted">—</span>
+              </td>
+             <td><small>{{ a.email || '—' }}</small></td>
+             <td><small>{{ a.phone || '—' }}</small></td>
+              <td>
+                <span [class]="'badge ' + (a.active ? 'bg-label-success' : 'bg-label-secondary')">
+                  {{ a.active ? 'Active' : 'Inactive' }}
+                </span>
+              </td>
+              <td>
+                <div class="d-flex gap-2">
+                  <button class="btn btn-sm btn-outline-primary" (click)="openEdit(a)">
+                    <i class="bx bx-edit"></i>
+                  </button>
+                  <button
+                    [class]="'btn btn-sm ' + (a.active ? 'btn-outline-warning' : 'btn-outline-success')"
+                    (click)="toggleActive(a)"
+                    [title]="a.active ? 'Deactivate' : 'Activate'">
+                    <i [class]="'bx ' + (a.active ? 'bx-pause' : 'bx-play')"></i>
+                  </button>
+                  <button class="btn btn-sm btn-outline-danger" (click)="delete(a.id)">
+                    <i class="bx bx-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ✅ MODAL Create/Edit -->
+  <div *ngIf="isModalOpen" class="assoc-overlay" (click)="closeModal()">
+    <div class="assoc-modal" (click)="$event.stopPropagation()">
+
+      <!-- Header -->
+      <div class="assoc-modal__header">
+        <h5 class="assoc-modal__title">
+          <i [class]="'bx me-2 ' + (isEditing ? 'bx-edit' : 'bx-plus-circle')"></i>
+          {{ isEditing ? 'Edit Association' : 'New Association' }}
+        </h5>
+        <button class="assoc-modal__close" (click)="closeModal()">
+          <i class="bx bx-x"></i>
+        </button>
+      </div>
+
+      <!-- Error -->
+      <div *ngIf="modalError" class="alert alert-danger mx-4 mt-3 mb-0 py-2">
+        {{ modalError }}
+      </div>
+
+      <!-- Body -->
+      <div class="assoc-modal__body">
+        <div class="row g-3">
+
+          <div class="col-12">
+            <label class="form-label fw-semibold">Name <span class="text-danger">*</span></label>
+            <input type="text" class="form-control" placeholder="Association name"
+                   [(ngModel)]="form.name"/>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Domain</label>
+            <input type="text" class="form-control" placeholder="e.g. Food, Children, Elderly"
+                   [(ngModel)]="form.domain"/>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Email</label>
+            <input type="email" class="form-control" placeholder="contact@association.org"
+                   [(ngModel)]="form.email"/>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Phone</label>
+            <input type="text" class="form-control" placeholder="+216 XX XXX XXX"
+                   [(ngModel)]="form.phone"/>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Address</label>
+            <input type="text" class="form-control" placeholder="Address"
+                   [(ngModel)]="form.address"/>
+          </div>
+
+          <div class="col-12">
+            <label class="form-label fw-semibold">Description</label>
+            <textarea class="form-control" rows="3" placeholder="Short description..."
+                      [(ngModel)]="form.description"></textarea>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="assoc-modal__footer">
+        <button class="btn btn-outline-secondary" (click)="closeModal()">Cancel</button>
+        <button class="btn btn-primary" [disabled]="isSaving" (click)="save()">
+          <span *ngIf="isSaving" class="spinner-border spinner-border-sm me-1"></span>
+          {{ isSaving ? 'Saving...' : (isEditing ? 'Save Changes' : 'Create') }}
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+</div>

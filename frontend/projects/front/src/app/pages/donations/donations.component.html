@@ -1,0 +1,931 @@
+<!-- Breadcrumb -->
+<section
+  class="ltn__breadcrumb-area ltn__breadcrumb-area-4 bg-image"
+  style="background-image: url('img/bg/14.jpg')"
+>
+  <div class="container">
+    <div class="row">
+      <div class="col-lg-12">
+        <div class="ltn__breadcrumb-inner">
+          <h1 class="page-title">My Donations</h1>
+          <p>Manage your food donations and track their status.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Main -->
+<section class="don-page-area">
+  <div class="container">
+
+    <!-- Not authenticated -->
+    <div *ngIf="!isAuthenticated()" class="don-auth-wall">
+      <div class="don-auth-wall__icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36"
+          viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="3" y="11" width="18" height="11" rx="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+      </div>
+      <h3>Sign in required</h3>
+      <p>You need to be signed in as a vendor to manage donations.</p>
+      <a routerLink="/sign-in" class="don-btn don-btn--primary">Sign In</a>
+    </div>
+
+    <ng-container *ngIf="isAuthenticated()">
+
+      <!-- Header -->
+      <div class="don-page-header">
+        <div class="don-page-header__left">
+          <h2>My Donations</h2>
+          <p>{{ totalElements() }} donation{{ totalElements() !== 1 ? 's' : '' }} total</p>
+        </div>
+        <div class="don-page-header__actions">
+          <button class="don-btn don-btn--outline"
+                  [disabled]="isExporting || donations().length === 0"
+                  (click)="exportPdf()">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="12" y1="18" x2="12" y2="12"/>
+              <line x1="9" y1="15" x2="15" y2="15"/>
+            </svg>
+            {{ isExporting ? 'Exporting...' : 'Export PDF' }}
+          </button>
+          <button class="don-btn don-btn--primary" (click)="toggleForm()">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            {{ showForm() ? 'Cancel' : 'New Donation' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- ✅ Weekly Goal Widget -->
+      <div *ngIf="weeklyGoal() as goal" class="goal-widget">
+        <div class="goal-widget__header">
+          <div class="goal-widget__title-area">
+            <div class="goal-widget__icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22"
+                   viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <circle cx="12" cy="12" r="6"/>
+                <circle cx="12" cy="12" r="2"/>
+              </svg>
+            </div>
+            <div>
+              <h3 class="goal-widget__title">Weekly Goal</h3>
+              <p class="goal-widget__subtitle">
+                {{ goal.daysRemaining }} day{{ goal.daysRemaining !== 1 ? 's' : '' }} remaining this week
+              </p>
+            </div>
+          </div>
+
+          <div class="goal-widget__actions">
+            <span *ngIf="!goal.isManual" class="goal-widget__badge goal-widget__badge--auto">
+              🤖 Auto-calculated
+            </span>
+            <span *ngIf="goal.isManual" class="goal-widget__badge goal-widget__badge--manual">
+              ✏️ Custom
+            </span>
+            <button type="button" class="goal-widget__edit-btn" (click)="openEditGoalModal()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                   viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+              </svg>
+              Edit
+            </button>
+          </div>
+        </div>
+
+        <div class="goal-widget__stats">
+          <div class="goal-widget__stat">
+            <span class="goal-widget__stat-value">{{ goal.currentKg }}</span>
+            <span class="goal-widget__stat-unit">kg</span>
+            <span class="goal-widget__stat-label">Donated this week</span>
+          </div>
+
+          <div class="goal-widget__divider"></div>
+
+          <div class="goal-widget__stat">
+            <span class="goal-widget__stat-value">{{ goal.goalKg }}</span>
+            <span class="goal-widget__stat-unit">kg</span>
+            <span class="goal-widget__stat-label">Your goal</span>
+          </div>
+
+          <div class="goal-widget__divider"></div>
+
+          <div class="goal-widget__stat">
+            <span class="goal-widget__stat-value">{{ goal.remainingKg }}</span>
+            <span class="goal-widget__stat-unit">kg</span>
+            <span class="goal-widget__stat-label">Remaining</span>
+          </div>
+        </div>
+
+        <div class="goal-widget__progress">
+          <div class="goal-widget__progress-bar-wrap">
+            <div
+              class="goal-widget__progress-bar"
+              [class.goal-bar--success]="goal.progressPercent >= 100"
+              [class.goal-bar--high]="goal.progressPercent >= 70 && goal.progressPercent < 100"
+              [class.goal-bar--medium]="goal.progressPercent >= 40 && goal.progressPercent < 70"
+              [class.goal-bar--low]="goal.progressPercent < 40"
+              [style.width.%]="goal.progressPercent">
+            </div>
+          </div>
+          <span class="goal-widget__progress-percent">{{ goal.progressPercent }}%</span>
+        </div>
+
+        <div class="goal-widget__footer">
+          <p class="goal-widget__message">{{ goal.motivationalMessage }}</p>
+
+          <div *ngIf="goal.previousWeekKg > 0" class="goal-widget__comparison">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline *ngIf="goal.currentKg >= goal.previousWeekKg" points="17 11 12 6 7 11"/>
+              <polyline *ngIf="goal.currentKg < goal.previousWeekKg" points="17 13 12 18 7 13"/>
+            </svg>
+            <span *ngIf="goal.currentKg >= goal.previousWeekKg">
+              +{{ (goal.currentKg - goal.previousWeekKg) | number:'1.0-1' }} kg vs last week
+            </span>
+            <span *ngIf="goal.currentKg < goal.previousWeekKg">
+              {{ (goal.currentKg - goal.previousWeekKg) | number:'1.0-1' }} kg vs last week
+            </span>
+          </div>
+        </div>
+      </div>
+      <!-- FIN Weekly Goal Widget -->
+
+      <!-- ✅ Impact Widget (ML-powered) -->
+<div *ngIf="impactData() as impact" class="impact-widget">
+  <div class="impact-widget__header">
+    <div class="impact-widget__title-area">
+      <div class="impact-widget__icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22"
+             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+          <path d="M2 17l10 5 10-5"/>
+          <path d="M2 12l10 5 10-5"/>
+        </svg>
+      </div>
+      <div>
+        <h3 class="impact-widget__title">🌍 Your Anti-Waste Impact</h3>
+        <p class="impact-widget__subtitle">
+          {{ getLevelEmoji(impact.impactLevel) }} {{ impact.impactLevel }} Level
+          · {{ impact.totalDonations }} donation{{ impact.totalDonations !== 1 ? 's' : '' }} delivered
+        </p>
+      </div>
+    </div>
+    <div class="impact-widget__actions">
+      <span class="impact-widget__badge impact-widget__badge--ml">
+        🧠 ML-powered
+      </span>
+      <span class="impact-widget__badge">
+        📅 {{ impact.monthKg }} kg this month
+      </span>
+    </div>
+  </div>
+
+  <!-- Stats principales -->
+  <div class="impact-widget__main-stats">
+    <div class="impact-stat impact-stat--primary">
+      <div class="impact-stat__emoji">📦</div>
+      <div class="impact-stat__value">{{ impact.totalKg }}</div>
+      <div class="impact-stat__unit">kg saved</div>
+    </div>
+
+    <div class="impact-stat">
+      <div class="impact-stat__emoji">🍽️</div>
+      <div class="impact-stat__value">{{ impact.totalMeals }}</div>
+      <div class="impact-stat__unit">meals</div>
+    </div>
+
+    <div class="impact-stat">
+      <div class="impact-stat__emoji">🌍</div>
+      <div class="impact-stat__value">{{ impact.totalCo2Kg }}</div>
+      <div class="impact-stat__unit">kg CO2 avoided</div>
+    </div>
+
+    <div class="impact-stat">
+      <div class="impact-stat__emoji">🤝</div>
+      <div class="impact-stat__value">{{ impact.totalAssociationsHelped }}</div>
+      <div class="impact-stat__unit">associations</div>
+    </div>
+  </div>
+
+  <!-- Équivalences concrètes -->
+  <div class="impact-widget__equivalents">
+    <div class="impact-equiv">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+           viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2"/>
+        <circle cx="6.5" cy="16.5" r="2.5"/>
+        <circle cx="16.5" cy="16.5" r="2.5"/>
+      </svg>
+      <span>
+        ≈ <strong>{{ impact.equivalentCarKm }} km</strong> avoided by car
+      </span>
+    </div>
+
+    <div class="impact-equiv">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+           viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 2v6M12 22v-6M4.93 4.93l4.24 4.24M14.83 14.83l4.24 4.24M2 12h6M16 12h6"/>
+      </svg>
+      <span>
+        ≈ <strong>{{ impact.totalWaterLiters }} L</strong> of water saved
+      </span>
+    </div>
+  </div>
+
+  <!-- Message motivationnel -->
+  <div class="impact-widget__message">
+    {{ impact.motivationalMessage }}
+  </div>
+</div>
+<!-- FIN Impact Widget -->
+      <!-- ✅ Filters Panel -->
+      <div class="don-filters">
+        <div class="don-filters__bar">
+          <div class="don-filters__search">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input
+              type="text"
+              class="don-filters__search-input"
+              placeholder="Search by notes, association, offer..."
+              [ngModel]="searchInput()"
+              (ngModelChange)="onSearchChange($event)"
+              name="searchInput"
+            />
+          </div>
+
+          <button
+            type="button"
+            class="don-filters__toggle"
+            [class.is-active]="showFilters()"
+            (click)="toggleFilters()"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="4" y1="21" x2="4" y2="14"/>
+              <line x1="4" y1="10" x2="4" y2="3"/>
+              <line x1="12" y1="21" x2="12" y2="12"/>
+              <line x1="12" y1="8" x2="12" y2="3"/>
+              <line x1="20" y1="21" x2="20" y2="16"/>
+              <line x1="20" y1="12" x2="20" y2="3"/>
+              <line x1="1" y1="14" x2="7" y2="14"/>
+              <line x1="9" y1="8" x2="15" y2="8"/>
+              <line x1="17" y1="16" x2="23" y2="16"/>
+            </svg>
+            Advanced filters
+            <span *ngIf="activeFiltersCount() > 0" class="don-filters__badge">
+              {{ activeFiltersCount() }}
+            </span>
+          </button>
+
+          <button
+            *ngIf="activeFiltersCount() > 0"
+            type="button"
+            class="don-filters__reset"
+            (click)="resetFilters()"
+          >
+            Reset
+          </button>
+        </div>
+
+        <!-- Panneau collapsible -->
+        <div *ngIf="showFilters()" class="don-filters__panel">
+
+          <div class="don-filters__row">
+            <div class="don-filters__field">
+              <label class="don-label">Status</label>
+              <div class="don-select-wrap">
+                <select
+                  class="don-input don-select"
+                  [ngModel]="filterStatus()"
+                  (ngModelChange)="filterStatus.set($event); onFilterChange()"
+                  name="filterStatus"
+                >
+                  <option value="">All statuses</option>
+                  <option value="EN_ATTENTE">Pending</option>
+                  <option value="ACCEPTEE">Accepted</option>
+                  <option value="LIVREE">Delivered</option>
+                  <option value="ANNULEE">Cancelled</option>
+                  <option value="EXPIREE">Expired</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="don-filters__field">
+              <label class="don-label">Association</label>
+              <div class="don-select-wrap">
+                <select
+                  class="don-input don-select"
+                  [ngModel]="filterAssociationId()"
+                  (ngModelChange)="filterAssociationId.set($event ? +$event : null); onFilterChange()"
+                  name="filterAssociation"
+                >
+                  <option [ngValue]="null">All associations</option>
+                  <option *ngFor="let a of associations()" [value]="a.id">
+                    {{ a.name }}
+                  </option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Date range avec flatpickr -->
+          <div class="don-filters__row">
+            <div class="don-filters__field don-filters__field--full">
+              <label class="don-label">Date range</label>
+              <div class="don-daterange">
+                <svg class="don-daterange__icon" xmlns="http://www.w3.org/2000/svg"
+                     width="16" height="16" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                  <line x1="16" y1="2" x2="16" y2="6"/>
+                  <line x1="8" y1="2" x2="8" y2="6"/>
+                  <line x1="3" y1="10" x2="21" y2="10"/>
+                </svg>
+                <input
+                  #dateRangeInput
+                  type="text"
+                  class="don-daterange__input"
+                  placeholder="Select a date range..."
+                  readonly
+                />
+                <button
+                  *ngIf="filterFromDate() || filterToDate()"
+                  type="button"
+                  class="don-daterange__clear"
+                  (click)="clearDateRange()"
+                  aria-label="Clear date range"
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="don-filters__row">
+            <div class="don-filters__field">
+              <label class="don-label">Sort by</label>
+              <div class="don-select-wrap">
+                <select
+                  class="don-input don-select"
+                  [ngModel]="sortBy()"
+                  (ngModelChange)="sortBy.set($event); onFilterChange()"
+                  name="sortBy"
+                >
+                  <option value="createdAt">Creation date</option>
+                  <option value="quantity">Quantity</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="don-filters__field">
+              <label class="don-label">Direction</label>
+              <div class="don-select-wrap">
+                <select
+                  class="don-input don-select"
+                  [ngModel]="sortDir()"
+                  (ngModelChange)="sortDir.set($event); onFilterChange()"
+                  name="sortDir"
+                >
+                  <option value="desc">Newest first</option>
+                  <option value="asc">Oldest first</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Form -->
+      <div *ngIf="showForm()" class="don-form-card">
+        <div class="don-form-card__header">
+          <div class="don-form-card__icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+            </svg>
+          </div>
+          <div>
+            <h4>Create a Donation</h4>
+            <p>Link your unsold offer to a charitable association.</p>
+          </div>
+        </div>
+
+        <div *ngIf="formSuccess()" class="don-alert don-alert--success">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+          {{ formSuccess() }}
+        </div>
+
+        <div *ngIf="formError()" class="don-alert don-alert--danger">
+          {{ formError() }}
+        </div>
+
+        <form (ngSubmit)="submit()" class="don-form">
+
+          <!-- Association -->
+          <div class="don-field">
+            <label class="don-label">Association</label>
+            <div class="don-select-wrap">
+              <select
+                class="don-input don-select"
+                [(ngModel)]="form.associationId"
+                name="associationId"
+                required
+                [disabled]="isAssociationsLoading()"
+              >
+                <option [ngValue]="null" disabled>
+                  {{ isAssociationsLoading() ? 'Loading...' : '-- Select an association --' }}
+                </option>
+                <option *ngFor="let a of associations()" [value]="a.id">
+                  {{ a.name }}{{ a.domain ? ' — ' + a.domain : '' }}
+                </option>
+              </select>
+            </div>
+            <small *ngIf="associations().length === 0 && !isAssociationsLoading()"
+                   class="don-hint">
+              No active associations. Ask admin to add one.
+            </small>
+          </div>
+
+          <!-- Quantity + Unit -->
+          <div class="don-row">
+            <div class="don-field">
+              <label class="don-label">Quantity</label>
+              <input
+                type="number"
+                class="don-input"
+                min="1"
+                [(ngModel)]="form.quantity"
+                name="quantity"
+                required
+              />
+            </div>
+
+            <div class="don-field">
+              <label class="don-label">Unit</label>
+              <div class="don-select-wrap">
+                <select
+                  class="don-input don-select"
+                  [(ngModel)]="form.unit"
+                  name="unit"
+                  required
+                >
+                  <option *ngFor="let u of unitOptions" [value]="u.value">
+                    {{ u.label }}
+                  </option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Offer + Pickup date -->
+          <div class="don-row">
+            <div class="don-field">
+              <label class="don-label">Related Offer</label>
+              <div class="don-select-wrap">
+                <select
+                  class="don-input don-select"
+                  [(ngModel)]="form.offerId"
+                  name="offerId"
+                  required
+                  [disabled]="isOffersLoading()"
+                >
+                  <option [ngValue]="null" disabled>-- Select an offer --</option>
+                  <option *ngFor="let offer of offers()" [value]="offer.id">
+                    {{ offer.title }}
+                  </option>
+                </select>
+              </div>
+            </div>
+
+            <div class="don-field">
+              <label class="don-label">
+                Pickup date <span class="don-optional">(optional)</span>
+              </label>
+              <div class="don-daterange">
+                <svg class="don-daterange__icon" xmlns="http://www.w3.org/2000/svg"
+                     width="16" height="16" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                  <line x1="16" y1="2" x2="16" y2="6"/>
+                  <line x1="8" y1="2" x2="8" y2="6"/>
+                  <line x1="3" y1="10" x2="21" y2="10"/>
+                </svg>
+                <input
+                  #pickupDateInput
+                  type="text"
+                  class="don-daterange__input"
+                  placeholder="Select pickup date and time..."
+                  readonly
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Notes -->
+          <div class="don-field">
+            <label class="don-label">
+              Notes <span class="don-optional">(optional)</span>
+            </label>
+            <textarea
+              class="don-input don-textarea"
+              [(ngModel)]="form.notes"
+              name="notes"
+              rows="3"
+              placeholder="e.g. Keep refrigerated, bread from yesterday..."
+              maxlength="1000"
+            ></textarea>
+          </div>
+
+          <button
+            type="submit"
+            class="don-btn don-btn--primary don-btn--full"
+            [disabled]="isSaving()"
+          >
+            <svg *ngIf="!isSaving()" xmlns="http://www.w3.org/2000/svg"
+              width="16" height="16" viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+            </svg>
+            {{ isSaving() ? 'Saving...' : 'Create Donation' }}
+          </button>
+
+        </form>
+      </div>
+
+      <!-- Success global -->
+      <div *ngIf="formSuccess() && !showForm()" class="don-alert don-alert--success mb-20">
+        {{ formSuccess() }}
+      </div>
+
+      <!-- Loading -->
+      <div *ngIf="isLoading()" class="don-state">
+        <div class="don-spinner"></div>
+        <span>Loading donations...</span>
+      </div>
+
+      <!-- Error -->
+      <div *ngIf="errorMessage() && !isLoading()" class="don-alert don-alert--danger">
+        {{ errorMessage() }}
+      </div>
+
+      <!-- Empty -->
+      <div *ngIf="!isLoading() && donations().length === 0 && !errorMessage()"
+           class="don-empty">
+        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"
+          viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+        </svg>
+        <h4>No donations found</h4>
+        <p *ngIf="activeFiltersCount() > 0">
+          Try adjusting your filters or
+          <a href="javascript:void(0)" (click)="resetFilters()">reset them</a>.
+        </p>
+        <p *ngIf="activeFiltersCount() === 0">Start by creating your first donation.</p>
+        <button *ngIf="activeFiltersCount() === 0" class="don-btn don-btn--primary" (click)="toggleForm()">
+          Create Donation
+        </button>
+      </div>
+
+      <!-- Edit alerts -->
+      <div *ngIf="editSuccess" class="don-alert don-alert--success mb-20">
+        {{ editSuccess }}
+      </div>
+
+      <!-- List -->
+      <div *ngIf="!isLoading() && donations().length > 0" class="don-list">
+        <div *ngFor="let d of donations()" class="don-item">
+
+          <div class="don-item__accent" [ngClass]="getStatusClass(d.status)"></div>
+
+          <div class="don-item__body">
+
+            <!-- ── Mode lecture ── -->
+            <ng-container *ngIf="editingDonation?.id !== d.id">
+
+              <div class="don-item__top">
+                <div class="don-item__info">
+                  <strong class="don-item__name">{{ getAssociationName(d) }}</strong>
+                  <span class="don-item__offer">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"
+                      viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="21 8 21 21 3 21 3 8"/>
+                      <rect x="1" y="3" width="22" height="5"/>
+                    </svg>
+                    {{ d.offer?.title ?? 'N/A' }}
+                  </span>
+                </div>
+                <span [class]="'don-badge ' + getStatusClass(d.status)">
+                  {{ d.status }}
+                </span>
+              </div>
+
+              <div class="don-item__meta">
+                <span class="don-item__chip">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11"
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17"/>
+                  </svg>
+                  {{ d.quantity }} {{ getUnitLabel(d.unit) }}
+                </span>
+
+                <span class="don-item__chip">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11"
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                    <line x1="16" y1="2" x2="16" y2="6"/>
+                    <line x1="8" y1="2" x2="8" y2="6"/>
+                    <line x1="3" y1="10" x2="21" y2="10"/>
+                  </svg>
+                  Created {{ d.createdAt | date:'dd MMM yyyy' }}
+                </span>
+
+                <span *ngIf="d.pickupDate" class="don-item__chip don-item__chip--pickup">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11"
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <polyline points="12 6 12 12 16 14"/>
+                  </svg>
+                  Pickup {{ d.pickupDate | date:'dd MMM, HH:mm' }}
+                </span>
+
+                <span *ngIf="d.deliveredAt" class="don-item__chip don-item__chip--delivered">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11"
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="20 6 9 17 4 12"/>
+                  </svg>
+                  Delivered {{ d.deliveredAt | date:'dd MMM yyyy' }}
+                </span>
+              </div>
+
+              <p *ngIf="d.notes" class="don-item__notes">
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                  <line x1="16" y1="13" x2="8" y2="13"/>
+                  <line x1="16" y1="17" x2="8" y2="17"/>
+                </svg>
+                {{ d.notes }}
+              </p>
+
+              <p *ngIf="d.status === 'ANNULEE' && d.cancellationReason"
+                 class="don-item__cancel-reason">
+                <strong>Cancelled:</strong> {{ d.cancellationReason }}
+              </p>
+
+              <!-- ✅ Badge "Awaiting pickup" si en attente depuis 6h+ -->
+              <span *ngIf="isAwaitingPickup(d)" class="don-item__awaiting-badge">
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"
+                     viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"/>
+                  <polyline points="12 6 12 12 16 14"/>
+                </svg>
+                Awaiting pickup since 6h+ — reminder sent to association
+              </span>
+
+              <!-- ✅ Badge expirée -->
+              <p *ngIf="d.status === 'EXPIREE'" class="don-item__expired-reason">
+                <strong>Expired:</strong> This donation was not collected within 24h and has been automatically expired.
+              </p>
+
+              <div *ngIf="d.status === 'EN_ATTENTE'" class="don-item__actions">
+                <button class="don-action-btn don-action-btn--edit" (click)="startEdit(d)">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13"
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                  </svg>
+                  Edit
+                </button>
+                <button class="don-action-btn don-action-btn--cancel"
+                        (click)="openCancelModal(d.id)">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13"
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="15" y1="9" x2="9" y2="15"/>
+                    <line x1="9" y1="9" x2="15" y2="15"/>
+                  </svg>
+                  Cancel
+                </button>
+                <button class="don-action-btn don-action-btn--delete"
+                        (click)="deleteDonation(d.id)">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13"
+                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                    <path d="M10 11v6M14 11v6"/>
+                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                  </svg>
+                  Delete
+                </button>
+              </div>
+
+            </ng-container>
+
+            <!-- ── Mode édition ── -->
+            <ng-container *ngIf="editingDonation?.id === d.id">
+
+              <div *ngIf="editError" class="don-alert don-alert--danger">{{ editError }}</div>
+
+              <div class="don-edit-form">
+
+                <div class="don-field">
+                  <label class="don-label">Association</label>
+                  <div class="don-select-wrap">
+                    <select class="don-input don-select"
+                            [(ngModel)]="editForm.associationId">
+                      <option [ngValue]="null" disabled>-- Select an association --</option>
+                      <option *ngFor="let a of associations()" [value]="a.id">
+                        {{ a.name }}
+                      </option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="don-row">
+                  <div class="don-field">
+                    <label class="don-label">Quantity</label>
+                    <input type="number" class="don-input" min="1"
+                           [(ngModel)]="editForm.quantity"/>
+                  </div>
+
+                  <div class="don-field">
+                    <label class="don-label">Unit</label>
+                    <div class="don-select-wrap">
+                      <select class="don-input don-select" [(ngModel)]="editForm.unit">
+                        <option *ngFor="let u of unitOptions" [value]="u.value">
+                          {{ u.label }}
+                        </option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="don-field">
+                  <label class="don-label">
+                    Pickup date <span class="don-optional">(optional)</span>
+                  </label>
+                  <div class="don-daterange">
+                    <svg class="don-daterange__icon" xmlns="http://www.w3.org/2000/svg"
+                         width="16" height="16" viewBox="0 0 24 24" fill="none"
+                         stroke="currentColor" stroke-width="2">
+                      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                      <line x1="16" y1="2" x2="16" y2="6"/>
+                      <line x1="8" y1="2" x2="8" y2="6"/>
+                      <line x1="3" y1="10" x2="21" y2="10"/>
+                    </svg>
+                    <input
+                      #editPickupDateInput
+                      type="text"
+                      class="don-daterange__input"
+                      placeholder="Select pickup date and time..."
+                      readonly
+                    />
+                  </div>
+                </div>
+
+                <div class="don-field">
+                  <label class="don-label">
+                    Notes <span class="don-optional">(optional)</span>
+                  </label>
+                  <textarea class="don-input don-textarea" rows="3" maxlength="1000"
+                            [(ngModel)]="editForm.notes"></textarea>
+                </div>
+
+                <div class="don-edit-actions">
+                  <button class="don-action-btn don-action-btn--save"
+                          [disabled]="isUpdating"
+                          (click)="submitEdit()">
+                    {{ isUpdating ? 'Saving...' : 'Save' }}
+                  </button>
+                  <button class="don-action-btn don-action-btn--cancel-edit"
+                          (click)="cancelEdit()">
+                    Cancel
+                  </button>
+                </div>
+
+              </div>
+
+            </ng-container>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- Pagination -->
+      <div *ngIf="totalPages() > 1" class="don-pagination">
+        <button class="don-page-btn" [disabled]="page() === 0"
+                (click)="goToPage(page() - 1)">‹</button>
+        <button *ngFor="let p of pages" class="don-page-btn"
+                [class.active]="p === page()" (click)="goToPage(p)">
+          {{ p + 1 }}
+        </button>
+        <button class="don-page-btn" [disabled]="page() >= totalPages() - 1"
+                (click)="goToPage(page() + 1)">›</button>
+      </div>
+
+    </ng-container>
+  </div>
+
+  <!-- ✅ Modale d'annulation -->
+  <div *ngIf="cancelModalOpen()" class="don-modal-backdrop" (click)="closeCancelModal()">
+    <div class="don-modal" (click)="$event.stopPropagation()">
+      <div class="don-modal__header">
+        <h4>Cancel donation</h4>
+        <button class="don-modal__close" (click)="closeCancelModal()">×</button>
+      </div>
+
+      <div class="don-modal__body">
+        <p>Please tell us why you're cancelling. This helps us improve the platform.</p>
+
+        <textarea
+          class="don-input don-textarea"
+          rows="4"
+          placeholder="e.g. Association unavailable, food no longer suitable..."
+          [(ngModel)]="cancelReason"
+          maxlength="500"
+        ></textarea>
+
+        <div *ngIf="cancelError()" class="don-alert don-alert--danger">
+          {{ cancelError() }}
+        </div>
+      </div>
+
+      <div class="don-modal__footer">
+        <button class="don-action-btn don-action-btn--cancel-edit"
+                (click)="closeCancelModal()">
+          Keep donation
+        </button>
+        <button class="don-action-btn don-action-btn--delete"
+                [disabled]="isCancelling()"
+                (click)="confirmCancel()">
+          {{ isCancelling() ? 'Cancelling...' : 'Confirm cancel' }}
+        </button>
+      </div>
+    </div>
+  </div>
+  <!-- ✅ Modale d'édition objectif -->
+  <div *ngIf="editGoalModalOpen()" class="don-modal-backdrop" (click)="closeEditGoalModal()">
+    <div class="don-modal" (click)="$event.stopPropagation()">
+      <div class="don-modal__header">
+        <h4>Edit Your Weekly Goal</h4>
+        <button type="button" class="don-modal__close" (click)="closeEditGoalModal()">×</button>
+      </div>
+
+      <div class="don-modal__body">
+        <p>Set your personal weekly goal in kilograms. This helps you track your anti-waste progress.</p>
+
+        <div class="don-field">
+          <label class="don-label">Weekly Goal (kg)</label>
+          <input
+            type="number"
+            class="don-input"
+            [(ngModel)]="editGoalValue"
+            min="1"
+            step="0.5"
+            placeholder="e.g. 20"
+          />
+          <small class="don-hint">
+            💡 Tip: Start with a realistic goal you can achieve, then increase it progressively.
+          </small>
+        </div>
+
+        <div *ngIf="editGoalError()" class="don-alert don-alert--danger">
+          {{ editGoalError() }}
+        </div>
+      </div>
+
+      <div class="don-modal__footer">
+        <button type="button" class="don-action-btn don-action-btn--cancel-edit"
+                (click)="resetGoalToAuto()" [disabled]="isSavingGoal()">
+          🤖 Reset to auto
+        </button>
+        <button type="button" class="don-action-btn don-action-btn--save"
+                (click)="saveGoal()" [disabled]="isSavingGoal()">
+          {{ isSavingGoal() ? 'Saving...' : '💾 Save Goal' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+</section>

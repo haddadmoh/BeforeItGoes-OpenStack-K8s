@@ -145,3 +145,14 @@ vite.config.ts.timestamp-*
 # Local AI temporary files
 beforeitgoes-ai/fix_keras_model.py
 beforeitgoes-ai/waste_classifier_original.keras
+
+# Local ML / generated artifacts
+__pycache__/
+*.pyc
+*.pkl
+*.keras
+*.h5
+uploads/
+venv/
+venv-ai/
+food_classifier_api/__pycache__/

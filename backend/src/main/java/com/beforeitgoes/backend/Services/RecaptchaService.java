@@ -25,7 +25,6 @@ public class RecaptchaService {
         this.secret = secret;
         this.siteKey = siteKey;
     }
-
     public boolean verifyToken(String token) {
         if (secret == null || secret.isBlank() || token == null || token.isBlank()) {
             return false;
