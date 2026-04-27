@@ -14,12 +14,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.client.RestTemplateBuilder;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
-import org.springframework.web.util.UriUtils;
+import org.springframework.web.util.UriComponentsBuilder;
 
+import java.text.Normalizer;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
@@ -30,12 +33,15 @@ import java.util.Map;
 public class WeatherService {
 
     private static final Logger logger = LoggerFactory.getLogger(WeatherService.class);
+    private static final String DEFAULT_CITY = "Tunis";
+    private static final String SOUKRA_FALLBACK_CITY = "Ariana";
 
     private final UserRepository userRepository;
     private final UserAccountService userAccountService;
     private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper;
     private final String weatherUrl;
+    private final String countryCode;
     private final String apiKey;
 
     public WeatherService(
@@ -44,6 +50,7 @@ public class WeatherService {
             RestTemplateBuilder restTemplateBuilder,
             ObjectMapper objectMapper,
             @Value("${weather.open-weather.weather-url:https://api.openweathermap.org/data/2.5/weather}") String weatherUrl,
+            @Value("${weather.open-weather.country-code:TN}") String countryCode,
             @Value("${weather.open-weather.api-key:b1fd6e14799699504191b6bdbcadfc35}") String apiKey
     ) {
         this.userRepository = userRepository;
@@ -54,6 +61,7 @@ public class WeatherService {
                 .build();
         this.objectMapper = objectMapper;
         this.weatherUrl = weatherUrl;
+        this.countryCode = countryCode;
         this.apiKey = apiKey;
     }
 
@@ -95,69 +103,25 @@ public class WeatherService {
     }
 
     public WeatherSummaryDto fetchWeatherForCity(String rawCity) {
-        String city = normalizeCity(rawCity);
-        if (city == null) {
-            logger.error("Weather lookup skipped because no valid city could be resolved from value={}", rawCity);
-            return fallbackWeather(rawCity);
-        }
-
-        String url = weatherUrl
-                + "?q=" + UriUtils.encode(city, StandardCharsets.UTF_8)
-                + "&appid=" + UriUtils.encode(apiKey, StandardCharsets.UTF_8)
-                + "&units=metric";
-
-        logger.info("Weather city used={}", city);
-        logger.info("OpenWeather URL={}", url);
-
         try {
-            ResponseEntity<String> response = restTemplate.getForEntity(url, String.class);
-            String body = response.getBody();
-            System.out.println("Weather API response: " + body);
-
-            if (!response.getStatusCode().is2xxSuccessful() || body == null || body.isBlank()) {
-                logger.error("OpenWeather returned an empty or non-success response for city={}", city);
-                return fallbackWeather(city);
+            String primaryCity = normalizeCity(rawCity);
+            WeatherSummaryDto weather = fetchWeatherForNormalizedCity(primaryCity);
+            if (weather != null) {
+                return weather;
             }
 
-            Map<String, Object> root = objectMapper.readValue(body, new TypeReference<>() {
-            });
-            Map<String, Object> main = getMap(root, "main");
-            Map<String, Object> wind = getMap(root, "wind");
-            List<Map<String, Object>> weatherList = getListOfMaps(root, "weather");
-
-            Double temperature = getDouble(main, "temp");
-            Double windSpeed = getDouble(wind, "speed");
-            String conditionLabel = weatherList == null || weatherList.isEmpty()
-                    ? null
-                    : getString(weatherList.get(0), "main");
-
-            if (temperature == null || windSpeed == null || conditionLabel == null || conditionLabel.isBlank()) {
-                logger.error(
-                        "OpenWeather parsing produced null values for city={}. temp={}, windSpeed={}, condition={}",
-                        city,
-                        temperature,
-                        windSpeed,
-                        conditionLabel
-                );
-                return fallbackWeather(city);
+            if (!DEFAULT_CITY.equalsIgnoreCase(primaryCity)) {
+                logger.warn("Retrying weather lookup with fallback city={} after city={}", DEFAULT_CITY, primaryCity);
+                WeatherSummaryDto fallback = fetchWeatherForNormalizedCity(DEFAULT_CITY);
+                if (fallback != null) {
+                    return fallback;
+                }
             }
-
-            boolean favorable = temperature > 5 && windSpeed < 10;
-            return new WeatherSummaryDto(
-                    city,
-                    round(temperature),
-                    round(windSpeed),
-                    conditionLabel.trim(),
-                    favorable,
-                    resolveBestPickupTime(temperature, windSpeed)
-            );
-        } catch (RestClientException exception) {
-            logger.error("OpenWeather request failed for city={}: {}", city, exception.getMessage(), exception);
-            return fallbackWeather(city);
         } catch (Exception exception) {
-            logger.error("Weather parsing failed for city={}: {}", city, exception.getMessage(), exception);
-            return fallbackWeather(city);
+            logger.warn("Weather lookup failed for city={}: {}", rawCity, exception.getMessage());
         }
+
+        return fallbackWeather(normalizeCity(rawCity));
     }
 
     private VendorWeatherDto buildVendorWeather(User vendor) {
@@ -178,11 +142,12 @@ public class WeatherService {
     }
 
     private String resolveCity(User user) {
-        String directCity = normalizeCity(user.getCity());
+        String directCity = normalizeCityCandidate(user.getCity());
         if (directCity != null) {
             return directCity;
         }
-        return extractCityFromAddress(user.getAddress());
+        String addressCity = extractCityFromAddress(user.getAddress());
+        return addressCity != null ? addressCity : DEFAULT_CITY;
     }
 
     private String extractCityFromAddress(String address) {
@@ -197,7 +162,7 @@ public class WeatherService {
 
         String[] parts = normalized.split(",");
         for (String part : parts) {
-            String candidate = normalizeCity(part);
+            String candidate = normalizeCityCandidate(part);
             if (candidate != null) {
                 return candidate;
             }
@@ -207,6 +172,11 @@ public class WeatherService {
     }
 
     private String normalizeCity(String value) {
+        String normalized = normalizeCityCandidate(value);
+        return normalized != null ? normalized : DEFAULT_CITY;
+    }
+
+    private String normalizeCityCandidate(String value) {
         if (value == null || value.isBlank()) {
             return null;
         }
@@ -224,7 +194,7 @@ public class WeatherService {
         if (normalized.contains(",")) {
             String[] parts = normalized.split(",");
             for (String part : parts) {
-                String candidate = normalizeCity(part);
+                String candidate = normalizeCityCandidate(part);
                 if (candidate != null) {
                     return candidate;
                 }
@@ -237,14 +207,130 @@ public class WeatherService {
             return null;
         }
 
-        if (withoutDigits.toLowerCase(Locale.ROOT).startsWith("rue ")
-                || withoutDigits.toLowerCase(Locale.ROOT).startsWith("avenue ")
-                || withoutDigits.toLowerCase(Locale.ROOT).startsWith("av ")
-                || withoutDigits.toLowerCase(Locale.ROOT).startsWith("route ")) {
+        String ascii = Normalizer.normalize(withoutDigits, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "")
+                .toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z\\s-]", " ")
+                .replaceAll("\\s+", " ")
+                .trim();
+
+        ascii = ascii
+                .replaceAll("^delegation de\\s+", "")
+                .replaceAll("^delegation\\s+", "")
+                .replaceAll("^gouvernorat de\\s+", "")
+                .replaceAll("^gouvernorat\\s+", "")
+                .replaceAll("^ville de\\s+", "")
+                .trim();
+
+        if (ascii.isBlank()) {
             return null;
         }
 
+        if (ascii.startsWith("rue ")
+                || ascii.startsWith("avenue ")
+                || ascii.startsWith("av ")
+                || ascii.startsWith("route ")) {
+            return null;
+        }
+
+        if (ascii.contains("soukra")) {
+            return SOUKRA_FALLBACK_CITY;
+        }
+
+        if ("la marsa".equals(ascii)) {
+            return "La Marsa";
+        }
+        if ("sidi bousaid".equals(ascii) || "sidi bou said".equals(ascii)) {
+            return "Sidi Bou Said";
+        }
+        if ("el mourouj".equals(ascii) || "mourouj".equals(ascii)) {
+            return "El Mourouj";
+        }
+
         return withoutDigits;
+    }
+
+    private WeatherSummaryDto fetchWeatherForNormalizedCity(String city) throws Exception {
+        String normalizedCity = normalizeCity(city);
+        String queryCity = normalizedCity;
+        String url = buildWeatherUrl(normalizedCity);
+
+        logger.info("Weather city used={}", normalizedCity);
+
+        try {
+            ResponseEntity<String> response = restTemplate.getForEntity(url, String.class);
+            return toWeatherSummary(normalizedCity, response);
+        } catch (HttpClientErrorException.NotFound exception) {
+            logger.warn("OpenWeather city not found for city={}", queryCity);
+            return null;
+        } catch (HttpClientErrorException exception) {
+            HttpStatusCode status = exception.getStatusCode();
+            logger.warn(
+                    "OpenWeather request failed for city={} with status={}",
+                    queryCity,
+                    status.value()
+            );
+            return fallbackWeather(normalizedCity);
+        } catch (RestClientException exception) {
+            logger.warn("OpenWeather request failed for city={}: {}", queryCity, exception.getMessage());
+            return fallbackWeather(normalizedCity);
+        }
+    }
+
+    private String buildWeatherUrl(String city) {
+        String query = city;
+        if (countryCode != null && !countryCode.isBlank()) {
+            query = query + "," + countryCode.trim();
+        }
+
+        return UriComponentsBuilder.fromHttpUrl(weatherUrl)
+                .queryParam("q", query)
+                .queryParam("appid", apiKey)
+                .queryParam("units", "metric")
+                .encode(StandardCharsets.UTF_8)
+                .toUriString();
+    }
+
+    private WeatherSummaryDto toWeatherSummary(String city, ResponseEntity<String> response) throws Exception {
+        String body = response.getBody();
+
+        if (!response.getStatusCode().is2xxSuccessful() || body == null || body.isBlank()) {
+            logger.warn("OpenWeather returned an empty or non-success response for city={}", city);
+            return fallbackWeather(city);
+        }
+
+        Map<String, Object> root = objectMapper.readValue(body, new TypeReference<>() {
+        });
+        Map<String, Object> main = getMap(root, "main");
+        Map<String, Object> wind = getMap(root, "wind");
+        List<Map<String, Object>> weatherList = getListOfMaps(root, "weather");
+
+        Double temperature = getDouble(main, "temp");
+        Double windSpeed = getDouble(wind, "speed");
+        String conditionLabel = weatherList == null || weatherList.isEmpty()
+                ? null
+                : getString(weatherList.get(0), "main");
+
+        if (temperature == null || windSpeed == null || conditionLabel == null || conditionLabel.isBlank()) {
+            logger.warn(
+                    "OpenWeather parsing produced incomplete values for city={}. temp={}, windSpeed={}, condition={}",
+                    city,
+                    temperature,
+                    windSpeed,
+                    conditionLabel
+            );
+            return fallbackWeather(city);
+        }
+
+        boolean favorable = temperature > 5 && windSpeed < 10;
+        return new WeatherSummaryDto(
+                city,
+                round(temperature),
+                round(windSpeed),
+                conditionLabel.trim(),
+                favorable,
+                resolveBestPickupTime(temperature, windSpeed)
+        );
     }
 
     @SuppressWarnings("unchecked")
@@ -302,7 +388,7 @@ public class WeatherService {
 
     private WeatherSummaryDto fallbackWeather(String city) {
         return new WeatherSummaryDto(
-                city == null || city.isBlank() ? "Unknown city" : city.trim(),
+                city == null || city.isBlank() ? DEFAULT_CITY : city.trim(),
                 null,
                 null,
                 "Weather unavailable",
