@@ -1,179 +1,129 @@
-<!-- Breadcrumb -->
-<section
-  class="ltn__breadcrumb-area ltn__breadcrumb-area-4 ltn__breadcrumb-color-white text-left bg-image"
-  style="background-image: url('img/bg/8.jpg')"
->
+<section class="subscriptions-page">
   <div class="container">
-    <h1 class="page-title">Les Plans d'abonnement disponibles</h1>
-  </div>
-</section>
-
-<!-- 🔹 Abonnement actif + timer -->
-<div *ngIf="!isLoadingSubscription && activeSubscription" class="subscription-header-row">
-  <div class="alert alert-success text-center active-subscription-alert mb-0">
-    <i class="bi bi-check-circle-fill me-2"></i>
-    Vous avez déjà un abonnement actif :
-    <strong>{{ activeSubscription.subscriptionPlan.name }}</strong>
-  </div>
-
-  <div class="subscription-timer-circle" [ngClass]="getTimerStateClass()">
-    <div
-      class="circle progress-circle"
-      [style.--progress]="progressPercent"
-    >
-      <div class="circle-inner">
-        <span class="days">{{ remainingDays }}</span>
+    <header class="subscriptions-hero">
+      <div>
+        <span data-i18n>Subscriptions</span>
+        <h1 data-i18n>Choose the plan that fits your BeforeItGoes workflow.</h1>
+        <p data-i18n>Compare plans, review your current subscription, and keep your billing history in one calm workspace.</p>
       </div>
-    </div>
+      <button class="subscriptions-button subscriptions-button--light" type="button" (click)="loadRecommendation()" [disabled]="isLoadingRecommendation">
+        {{ (isLoadingRecommendation ? 'Analyzing...' : 'Test AI recommendation') | uiTranslate }}
+      </button>
+    </header>
 
-    <div class="circle-label">
-      jour<span *ngIf="remainingDays > 1">s</span> restant<span *ngIf="remainingDays > 1">s</span>
-    </div>
+    <app-notifications *ngIf="isAuthenticated"></app-notifications>
 
-    <div class="circle-status" *ngIf="remainingDays > 3">
-      Temps OK
-    </div>
-    <div class="circle-status warning" *ngIf="remainingDays <= 3 && remainingDays > 0">
-      Bientôt expiré
-    </div>
-    <div class="circle-status danger" *ngIf="remainingDays === 0">
-      Expire aujourd’hui
-    </div>
-  </div>
-</div>
+    <div *ngIf="errorMessage" class="subscriptions-alert subscriptions-alert--danger">{{ errorMessage | uiTranslate }}</div>
+    <div *ngIf="successMessage" class="subscriptions-alert subscriptions-alert--success">{{ successMessage | uiTranslate }}</div>
 
-<!-- 🔹 Top Actions + Notification -->
-<div class="top-actions-wrapper">
-  <div class="top-actions">
-    <button class="btn btn-outline-primary" [routerLink]="['/subscription-history']">
-      📜 L'Historique des abonnements
-    </button>
-
-    <button class="btn btn-outline-primary" [routerLink]="['/my-subscription']">
-      Voir mon abonnement actuel actif
-    </button>
-
-    <!-- 🔹 Bouton test recommandation IA -->
-    <button class="btn btn-outline-warning" (click)="loadRecommendation()">
-      <span *ngIf="!activeSubscription"> Tester la recommandation IA</span>
-      <span *ngIf="activeSubscription"> Recommandation du prochain abonnement</span>
-    </button>
-  </div>
-
-  <div class="notif-slot">
-    <app-notifications></app-notifications>
-  </div>
-</div>
-
-<div class="container">
-  <div class="section-header">
-    <h2 class="section-title">Choisissez votre abonnement</h2>
-    <p class="section-subtitle">Sélectionnez le plan qui vous correspond le mieux</p>
-
-    <!-- 🔹 Affichage chargement recommandation -->
-    <div *ngIf="isLoadingRecommendation" class="alert alert-info text-center mb-4">
-       Analyse de votre profil en cours...
-    </div>
-
-    <!-- 🔹 Affichage recommandation -->
-    <div *ngIf="!isLoadingRecommendation && recommendedPlan && !activeSubscription" class="alert alert-warning text-center mb-4">
-      <strong> Plan recommandé pour vous :</strong> {{ recommendedPlan }}
-    </div>
-
-    <div *ngIf="!isLoadingRecommendation && recommendedPlan && activeSubscription" class="alert alert-info text-center mb-4">
-      <strong>Vous avez déjà un abonnement actif.</strong><br>
-      Recommandation pour votre prochain abonnement :
-      <strong>{{ recommendedPlan }}</strong>
-    </div>
-
-    <!-- Loader -->
-    <div *ngIf="isLoading" class="text-center mb-4">
-      <div class="spinner-border text-primary" role="status">
-        <span class="visually-hidden">Chargement...</span>
-      </div>
-      <p class="mt-2">Chargement des offres...</p>
-    </div>
-  </div>
-
-  <!-- Plans -->
-  <div class="row g-4">
-    <div class="col-xl-4 col-lg-4 col-sm-6" *ngFor="let plan of plans; let i = index">
-      <div class="ltn__product-item h-100 shadow"
-           [ngClass]="{'border-success': isCurrentPlan(plan)}">
-
-        <!-- Badge Best Seller -->
-        <div *ngIf="i === 0 && !isCurrentPlan(plan)" class="best-seller-badge">
-          ⭐ Best Seller
+    <section *ngIf="isAuthenticated" class="subscriptions-current">
+      <article class="subscriptions-current__card" [class.has-plan]="activeSubscription">
+        <div>
+          <span data-i18n>Current subscription</span>
+          <h2 data-no-translate>{{ activeSubscription?.subscriptionPlan?.name || ('No active plan' | uiTranslate) }}</h2>
+          <p *ngIf="activeSubscription" data-no-translate>
+            {{ activeSubscription.startDate | date:'mediumDate' }} - {{ activeSubscription.endDate | date:'mediumDate' }}
+          </p>
+          <p *ngIf="!activeSubscription" data-i18n>You can subscribe to a plan below whenever you are ready.</p>
         </div>
 
-        <div class="product-info p-4">
+        <div *ngIf="activeSubscription" class="subscription-timer-circle" [ngClass]="getTimerStateClass()">
+          <div class="circle progress-circle" [style.--progress]="progressPercent">
+            <div class="circle-inner"><span class="days">{{ remainingDays }}</span></div>
+          </div>
+          <small>{{ 'days remaining' | uiTranslate }}</small>
+        </div>
 
-          <!-- 🔹 Badge recommandation IA -->
-          <div *ngIf="recommendedPlan === plan.name.toUpperCase()" class="recommended-badge">
-             Recommandé pour vous
+        <button
+          *ngIf="activeSubscription"
+          class="subscriptions-button subscriptions-button--danger"
+          type="button"
+          [disabled]="isCancelling"
+          (click)="cancelActiveSubscription()"
+        >
+          {{ (isCancelling ? 'Cancelling...' : 'Cancel plan') | uiTranslate }}
+        </button>
+      </article>
+    </section>
+
+    <div *ngIf="recommendedPlan" class="subscriptions-alert subscriptions-alert--info">
+      <strong data-i18n>Recommended plan</strong>: <span data-no-translate>{{ recommendedPlan }}</span>
+    </div>
+
+    <section class="subscriptions-section">
+      <div class="subscriptions-section__head">
+        <div>
+          <span data-i18n>Available plans</span>
+          <h2 data-i18n>Plans</h2>
+        </div>
+      </div>
+
+      <div *ngIf="isLoadingPlans" class="subscriptions-state" data-i18n>Loading subscription plans...</div>
+      <div *ngIf="!isLoadingPlans && plans.length === 0" class="subscriptions-state" data-i18n>No subscription plans are available right now.</div>
+
+      <div *ngIf="!isLoadingPlans && plans.length > 0" class="subscriptions-grid">
+        <article *ngFor="let plan of plans; let i = index" class="subscription-plan-card" [class.is-current]="isCurrentPlan(plan)">
+          <div class="subscription-plan-card__badges">
+            <span *ngIf="i === 0 && !isCurrentPlan(plan)" class="subscriptions-badge subscriptions-badge--accent" data-i18n>Best seller</span>
+            <span *ngIf="isRecommended(plan)" class="subscriptions-badge subscriptions-badge--warning" data-i18n>Recommended</span>
+            <span *ngIf="isCurrentPlan(plan)" class="subscriptions-badge subscriptions-badge--active" data-i18n>Current plan</span>
           </div>
 
-          <h2 class="plan-name">{{ plan.name }}</h2>
-          <p class="plan-description">{{ plan.description }}</p>
+          <h3 data-no-translate>{{ plan.name }}</h3>
+          <p data-no-translate>{{ plan.description || ('No description provided.' | uiTranslate) }}</p>
 
-          <!-- PRIX AVEC PROMO -->
-          <div *ngIf="plan.activeOffer; else normalPrice" class="price-section">
-            <div class="promo-badge mb-2">
-              🔥 Promo -{{ plan.activeOffer.discountPercentage }}%
-            </div>
-            <div class="old-price">
-              {{ plan.price }} TND
-            </div>
-            <div class="current-price text-success fw-bold">
-              {{ getDiscountedPrice(plan) }} TND
-            </div>
-            <div class="price-period">/ mois</div>
+          <div class="subscription-plan-card__price">
+            <ng-container *ngIf="plan.activeOffer; else normalPrice">
+              <span class="subscriptions-badge subscriptions-badge--danger">-{{ plan.activeOffer.discountPercentage }}%</span>
+              <small data-no-translate>{{ plan.price }} TND</small>
+              <strong data-no-translate>{{ getDiscountedPrice(plan) }} TND</strong>
+            </ng-container>
+            <ng-template #normalPrice>
+              <strong data-no-translate>{{ plan.price }} TND</strong>
+            </ng-template>
+            <em data-i18n>per month</em>
           </div>
 
-          <!-- Prix normal -->
-          <ng-template #normalPrice>
-            <div class="price-section">
-              <div class="current-price fw-bold">
-                {{ plan.price }} TND
-              </div>
-              <div class="price-period">/ mois</div>
-            </div>
-          </ng-template>
-
-          <!-- Prix annuel -->
-          <p class="annual-price text-muted">
-             {{ getAnnualPrice(plan) }} TND / an
-          </p>
-
-          <div class="plan-meta">
-            <span class="meta-item">
-              📅 {{ plan.durationInDays }} jours
-            </span>
-            <span class="meta-item" *ngIf="plan.subscribersCount !== undefined">
-              👥 {{ plan.subscribersCount }} abonnés
-            </span>
-          </div>
-
-          <!-- Badge abonnement actif -->
-          <div *ngIf="isCurrentPlan(plan)" class="active-plan-badge mb-3">
-            ✓ Votre abonnement actuel
+          <div class="subscription-plan-card__meta">
+            <span><strong data-no-translate>{{ plan.durationInDays }}</strong> {{ 'days' | uiTranslate }}</span>
+            <span *ngIf="plan.subscribersCount !== undefined"><strong data-no-translate>{{ plan.subscribersCount }}</strong> {{ 'subscribers' | uiTranslate }}</span>
+            <span><strong data-no-translate>{{ getAnnualPrice(plan) }} TND</strong> {{ 'per year' | uiTranslate }}</span>
           </div>
 
           <button
+            class="subscriptions-button subscriptions-button--primary"
+            type="button"
+            [disabled]="isCurrentPlan(plan) || actionPlanId === plan.idSubscriptionPlan"
             (click)="subscribe(plan)"
-            [disabled]="buttonLoading || isCurrentPlan(plan)"
-            class="btn btn-primary w-100 subscribe-btn"
           >
-            <span *ngIf="!buttonLoading">
-              {{ isCurrentPlan(plan) ? '✓ Abonnement actif' : 'S\'abonner' }}
-            </span>
-            <span *ngIf="buttonLoading">
-              <span class="spinner-border spinner-border-sm me-2" role="status"></span>
-              Chargement...
-            </span>
+            {{ (actionPlanId === plan.idSubscriptionPlan ? 'Loading...' : getPlanActionLabel(plan)) | uiTranslate }}
           </button>
+        </article>
+      </div>
+    </section>
+
+    <section *ngIf="isAuthenticated" class="subscriptions-section">
+      <div class="subscriptions-section__head">
+        <div>
+          <span data-i18n>History</span>
+          <h2 data-i18n>Subscription history</h2>
         </div>
       </div>
-    </div>
+
+      <div *ngIf="isLoadingHistory" class="subscriptions-state" data-i18n>Loading subscription history...</div>
+      <div *ngIf="!isLoadingHistory && history.length === 0" class="subscriptions-state" data-i18n>No subscription history yet.</div>
+
+      <div *ngIf="!isLoadingHistory && history.length > 0" class="subscriptions-history">
+        <article *ngFor="let sub of history" class="subscriptions-history-item">
+          <div>
+            <h3 data-no-translate>{{ sub.subscriptionPlan.name }}</h3>
+            <p data-no-translate>{{ sub.startDate | date:'mediumDate' }} - {{ sub.endDate | date:'mediumDate' }}</p>
+          </div>
+          <span class="subscriptions-badge" [ngClass]="getStatusClass(sub.status)">
+            {{ getStatusLabel(sub.status) | uiTranslate }}
+          </span>
+        </article>
+      </div>
+    </section>
   </div>
-</div>
+</section>

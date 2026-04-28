@@ -1,0 +1,186 @@
+.subscriptions-admin {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.subscriptions-admin__hero,
+.subscriptions-admin__filters,
+.subscriptions-admin__card,
+.subscriptions-admin__state,
+.subscriptions-admin__empty {
+  background: #fff;
+  border: 1px solid var(--big-color-border);
+  border-radius: var(--big-radius-lg);
+  box-shadow: var(--big-shadow-sm);
+}
+
+.subscriptions-admin__hero {
+  align-items: center;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  padding: 1.35rem;
+}
+
+.subscriptions-admin__eyebrow,
+.subscriptions-admin__plan-id {
+  color: var(--big-color-primary-700);
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.subscriptions-admin__hero h2,
+.subscriptions-admin__card h4 {
+  color: var(--big-color-ink);
+  font-weight: 900;
+  margin: 0.25rem 0;
+}
+
+.subscriptions-admin__hero p {
+  color: var(--big-color-muted);
+  margin: 0;
+}
+
+.subscriptions-admin__actions,
+.subscriptions-admin__card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.subscriptions-admin__filters {
+  align-items: end;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(220px, 1fr) minmax(180px, 260px) auto;
+  padding: 1rem;
+}
+
+.subscriptions-admin__grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.subscriptions-admin__card {
+  display: grid;
+  gap: 1rem;
+  padding: 1.2rem;
+}
+
+.subscriptions-admin__card-head,
+.subscriptions-admin__meta {
+  align-items: start;
+  display: flex;
+  gap: 0.8rem;
+  justify-content: space-between;
+}
+
+.subscriptions-admin__price {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.subscriptions-admin__price strong {
+  color: var(--big-color-primary-800);
+  font-size: 1.8rem;
+  font-weight: 950;
+}
+
+.subscriptions-admin__price small,
+.subscriptions-admin__old-price,
+.subscriptions-admin__meta span {
+  color: var(--big-color-muted);
+}
+
+.subscriptions-admin__old-price {
+  text-decoration: line-through;
+}
+
+.subscriptions-admin__features {
+  display: grid;
+  gap: 0.55rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.subscriptions-admin__features li {
+  align-items: center;
+  color: var(--big-color-ink);
+  display: flex;
+  gap: 0.5rem;
+}
+
+.subscriptions-admin__features i {
+  color: var(--big-color-primary-700);
+}
+
+.subscriptions-admin__meta {
+  background: var(--big-color-surface-soft);
+  border-radius: var(--big-radius-sm);
+  padding: 0.85rem;
+}
+
+.subscriptions-admin__meta strong {
+  color: var(--big-color-ink);
+  display: block;
+}
+
+.subscriptions-admin__offer {
+  align-items: center;
+  background: #fff8e8;
+  border: 1px solid #f0dfb7;
+  border-radius: var(--big-radius-sm);
+  color: #8a6420;
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.75rem;
+}
+
+.subscriptions-admin__state,
+.subscriptions-admin__empty {
+  align-items: center;
+  color: var(--big-color-muted);
+  display: flex;
+  gap: 0.65rem;
+  justify-content: center;
+  min-height: 130px;
+  padding: 1.25rem;
+  text-align: center;
+}
+
+.subscriptions-admin__empty {
+  display: grid;
+}
+
+.subscriptions-admin__empty i {
+  color: var(--big-color-primary-700);
+  font-size: 2rem;
+}
+
+@media (max-width: 1199.98px) {
+  .subscriptions-admin__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767.98px) {
+  .subscriptions-admin__hero,
+  .subscriptions-admin__filters {
+    align-items: stretch;
+    grid-template-columns: 1fr;
+  }
+
+  .subscriptions-admin__hero {
+    flex-direction: column;
+  }
+
+  .subscriptions-admin__grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, finalize, map, of, tap, throwError } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
@@ -24,8 +24,22 @@ import {
   UserProfileResponseDto,
   UserProfileUpdateRequestDto,
 } from '../models/auth.model';
+import { AvatarConfig, normalizeAvatarConfig } from '../models/avatar.model';
 
 const STORAGE_KEY = 'beforeitgoes.front.auth';
+const REMEMBERED_ACCOUNTS_KEY = 'beforeitgoes.front.rememberedAccounts';
+const AVATAR_STORAGE_KEY_PREFIX = 'beforeitgoes.front.avatar';
+
+export interface RememberedAccount {
+  userId: number;
+  fullName: string;
+  email: string;
+  role: AuthResponseDto['role'];
+  avatarUrl: string | null;
+  avatar?: AvatarConfig | null;
+  rememberToken: string | null;
+  lastLoginAt: string;
+}
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -53,9 +67,14 @@ export class AuthService {
     }
   }
 
-  signIn(payload: SignInRequestDto): Observable<AuthResponseDto> {
-    return this.http.post<AuthResponseDto>(`${this.authUrl}/signin`, payload).pipe(
-      tap((response) => this.persistSession(response)),
+  signIn(payload: SignInRequestDto, rememberAccount = false): Observable<AuthResponseDto> {
+    return this.http.post<AuthResponseDto>(`${this.authUrl}/signin`, { ...payload, rememberAccount }).pipe(
+      tap((response) => {
+        this.persistSession(response);
+        if (rememberAccount) {
+          this.rememberAccount(response);
+        }
+      }),
     );
   }
 
@@ -65,7 +84,26 @@ export class AuthService {
 
   verifyFaceId(payload: FaceVerifyRequestDto): Observable<AuthResponseDto> {
     return this.http.post<AuthResponseDto>(`${this.faceUrl}/verify`, payload).pipe(
-      tap((response) => this.persistSession(response)),
+      tap((response) => {
+        this.persistSession(response);
+        this.rememberAccount(response);
+      }),
+    );
+  }
+
+  quickLogin(account: RememberedAccount): Observable<AuthResponseDto> {
+    if (!account.rememberToken) {
+      return throwError(() => new Error('Session expired, please sign in again.'));
+    }
+
+    return this.http.post<AuthResponseDto>(`${this.authUrl}/quick-login`, {
+      userId: account.userId,
+      rememberToken: account.rememberToken,
+    }).pipe(
+      tap((response) => {
+        this.persistSession(response);
+        this.rememberAccount(response, account.avatarUrl, account.avatar ?? null);
+      }),
     );
   }
 
@@ -173,17 +211,26 @@ export class AuthService {
   }
 
   validateSession(): Observable<boolean> {
-    const token = this.getToken();
-    if (!token) {
+    const currentSession = this.session();
+    if (!currentSession) {
+      this.clearSession();
+      return of(false);
+    }
+
+    if (this.isSessionExpired(currentSession)) {
       this.forceLogout();
       return of(false);
     }
 
     return this.getProfile().pipe(
       map(() => true),
-      catchError(() => {
-        this.forceLogout();
-        return of(false);
+      catchError((error: unknown) => {
+        if (this.isHardSessionFailure(error)) {
+          this.forceLogout();
+          return of(false);
+        }
+
+        return of(true);
       }),
     );
   }
@@ -194,6 +241,48 @@ export class AuthService {
 
   getSessionId(): string | null {
     return this.hasValidSession() ? this.session()?.sessionId ?? null : null;
+  }
+
+  getRememberedAccounts(): RememberedAccount[] {
+    if (typeof localStorage === 'undefined') {
+      return [];
+    }
+
+    const rawValue = localStorage.getItem(REMEMBERED_ACCOUNTS_KEY);
+    if (!rawValue) {
+      return [];
+    }
+
+    try {
+      const accounts = JSON.parse(rawValue) as RememberedAccount[];
+      return Array.isArray(accounts) ? accounts.filter((account) => !!account.email) : [];
+    } catch {
+      localStorage.removeItem(REMEMBERED_ACCOUNTS_KEY);
+      return [];
+    }
+  }
+
+  removeRememberedAccount(userIdOrEmail: number | string): void {
+    const accounts = this.getRememberedAccounts().filter(
+      (account) => account.userId !== userIdOrEmail && account.email !== userIdOrEmail,
+    );
+    this.persistRememberedAccounts(accounts);
+  }
+
+  updateRememberedAccountAvatar(userId: number, avatar: AvatarConfig): void {
+    if (typeof localStorage === 'undefined' || !userId) {
+      return;
+    }
+
+    const normalizedAvatar = normalizeAvatarConfig(avatar);
+    const accounts = this.getRememberedAccounts();
+    const nextAccounts = accounts.map((account) =>
+      account.userId === userId
+        ? { ...account, avatar: normalizedAvatar, avatarUrl: null }
+        : account,
+    );
+
+    this.persistRememberedAccounts(nextAccounts);
   }
 
   logout(): Observable<void> {
@@ -227,13 +316,7 @@ export class AuthService {
       return false;
     }
 
-    const isValid = new Date(currentSession.expiresAt).getTime() > Date.now();
-
-    if (!isValid) {
-      this.forceLogout();
-    }
-
-    return isValid;
+    return !this.isSessionExpired(currentSession);
   }
 
   private mergeProfile(profile: UserProfileResponseDto): void {
@@ -249,9 +332,11 @@ export class AuthService {
       email: profile.email,
       role: profile.role,
       status: profile.status,
+      photoUrl: profile.photoUrl,
     };
 
     this.persistSession(nextSession);
+    this.rememberAccount(nextSession);
   }
 
   private persistSession(session: AuthResponseDto): void {
@@ -282,7 +367,12 @@ export class AuthService {
 
     try {
       const session = JSON.parse(rawValue) as AuthResponseDto;
-      return new Date(session.expiresAt).getTime() > Date.now() ? session : null;
+      if (this.isSessionExpired(session)) {
+        localStorage.removeItem(STORAGE_KEY);
+        return null;
+      }
+
+      return session;
     } catch {
       localStorage.removeItem(STORAGE_KEY);
       return null;
@@ -315,6 +405,97 @@ export class AuthService {
         expiresAt: new Date(payload.exp * 1000).toISOString(),
       };
     } catch {
+      return null;
+    }
+  }
+
+  private isSessionExpired(session: AuthResponseDto): boolean {
+    const expiresAt = new Date(session.expiresAt).getTime();
+    if (Number.isFinite(expiresAt)) {
+      return expiresAt <= Date.now();
+    }
+
+    const tokenExpiry = this.readTokenExpiryMs(session.token);
+    if (tokenExpiry) {
+      return tokenExpiry <= Date.now();
+    }
+
+    return true;
+  }
+
+  private readTokenExpiryMs(token: string | null | undefined): number | null {
+    if (!token) {
+      return null;
+    }
+
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) as { exp?: number };
+      return typeof payload.exp === 'number' ? payload.exp * 1000 : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private isHardSessionFailure(error: unknown): boolean {
+    return error instanceof HttpErrorResponse && (error.status === 401 || error.status === 423);
+  }
+
+  private rememberAccount(
+    session: AuthResponseDto,
+    avatarUrl: string | null = null,
+    avatar: AvatarConfig | null = null,
+  ): void {
+    if (typeof localStorage === 'undefined' || !session.userId || !session.email) {
+      return;
+    }
+
+    const existing = this.getRememberedAccounts();
+    const existingAccount = existing.find((account) => account.userId === session.userId || account.email === session.email);
+    if (!session.rememberToken && !existingAccount) {
+      return;
+    }
+
+    const nextAccount: RememberedAccount = {
+      userId: session.userId,
+      fullName: session.fullName,
+      email: session.email,
+      role: session.role,
+      avatar: avatar ?? existingAccount?.avatar ?? this.readStoredAvatarConfig(session.userId),
+      avatarUrl: avatarUrl ?? existingAccount?.avatarUrl ?? null,
+      rememberToken: session.rememberToken ?? existingAccount?.rememberToken ?? null,
+      lastLoginAt: new Date().toISOString(),
+    };
+
+    const nextAccounts = [
+      nextAccount,
+      ...existing.filter((account) => account.userId !== session.userId && account.email !== session.email),
+    ].slice(0, 8);
+
+    this.persistRememberedAccounts(nextAccounts);
+  }
+
+  private persistRememberedAccounts(accounts: RememberedAccount[]): void {
+    if (typeof localStorage === 'undefined') {
+      return;
+    }
+
+    localStorage.setItem(REMEMBERED_ACCOUNTS_KEY, JSON.stringify(accounts));
+  }
+
+  private readStoredAvatarConfig(userId: number): AvatarConfig | null {
+    if (typeof localStorage === 'undefined' || !userId) {
+      return null;
+    }
+
+    const rawValue = localStorage.getItem(`${AVATAR_STORAGE_KEY_PREFIX}.${userId}`);
+    if (!rawValue) {
+      return null;
+    }
+
+    try {
+      return normalizeAvatarConfig(JSON.parse(rawValue) as Partial<AvatarConfig>);
+    } catch {
+      localStorage.removeItem(`${AVATAR_STORAGE_KEY_PREFIX}.${userId}`);
       return null;
     }
   }

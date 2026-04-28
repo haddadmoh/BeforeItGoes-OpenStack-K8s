@@ -1,127 +1,131 @@
-<div class="home-page">
-  <section class="ltn__slider-area ltn__slider-3 section-bg-1">
-    <div class="ltn__slide-item">
-      <div class="container">
-        <div class="row align-items-center">
-          <div class="col-lg-6">
-            <div class="slide-item-info">
-              <div class="slide-item-info-inner">
-                <h6 data-i18n class="slide-sub-title">Circular Marketplace</h6>
-                <h1 data-i18n class="slide-title">Move products before they go to waste.</h1>
-                <div class="slide-brief">
-                  <p data-i18n>BeforeItGoes connects surplus stock with buyers, charities and recycling flows.</p>
-                </div>
-                <div class="btn-wrapper">
-                  <a data-i18n routerLink="/shop" class="theme-btn-1 btn btn-effect-1">Explore Offers</a>
-                  <a data-i18n routerLink="/about" class="btn btn-transparent btn-effect-3">How It Works</a>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="col-lg-6">
-            <div class="slide-item-img">
-              <img src="img/banner/banner-1.jpg" alt="Fresh products" />
-            </div>
-          </div>
+<main class="home-page">
+  <section class="home-hero section-bg-1">
+    <div class="container home-hero__grid">
+      <div class="home-hero__copy">
+        <span class="home-hero__eyebrow" data-i18n>Circular Marketplace</span>
+        <h1 data-i18n>BeforeItGoes: Reduce, Reuse, Recycle.</h1>
+        <p data-i18n>
+          Move surplus products into better paths before they become waste: sell what can still be used,
+          donate what can help, and recycle what needs recovery.
+        </p>
+
+        <div class="home-hero__actions">
+          <a routerLink="/shop" class="home-btn home-btn--primary" data-i18n>Browse offers</a>
+          <a routerLink="/donations" class="home-btn home-btn--ghost" data-i18n>Donate</a>
+          <a routerLink="/sign-up" class="home-btn home-btn--soft" data-i18n>Join</a>
+        </div>
+      </div>
+
+      <div class="home-hero__visual" aria-hidden="true">
+        <img src="img/banner/banner-1.jpg" alt="" />
+        <div class="home-hero__badge">
+          <strong data-i18n>Smart recovery</strong>
+          <span data-i18n>Offers, donations and recycling in one flow</span>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="ltn__feature-area pt-115 pb-90">
+  <section class="home-stats">
+    <div class="container home-stats__grid">
+      <article>
+        <strong>{{ stats.vendors }}</strong>
+        <span data-i18n>Active vendors</span>
+      </article>
+      <article>
+        <strong>{{ stats.offers }}</strong>
+        <span data-i18n>Available offers</span>
+      </article>
+      <article>
+        <strong>{{ stats.availableUnits }}</strong>
+        <span data-i18n>Units ready to move</span>
+      </article>
+      <article>
+        <strong>{{ stats.recyclingPartners }}</strong>
+        <span data-i18n>Recycling partners</span>
+      </article>
+    </div>
+  </section>
+
+  <section class="home-section">
     <div class="container">
-      <div class="section-title-area text-center">
-        <h2 data-i18n class="section-title">A cleaner flow for surplus products</h2>
+      <div class="home-section__head">
+        <span data-i18n>How it works</span>
+        <h2 data-i18n>A cleaner path for every product</h2>
       </div>
-      <div class="row">
-        <div class="col-lg-4 col-sm-6">
-          <div class="ltn__feature-item ltn__feature-item-6 text-center">
-            <div class="ltn__feature-icon">
-              <img src="img/icons/icon-img/11.png" alt="Sell surplus" />
-            </div>
-            <div class="ltn__feature-info">
-              <h4 data-i18n>Sell Surplus</h4>
-              <p data-i18n>Publish near-expiry inventory fast and reduce stock loss.</p>
-            </div>
-          </div>
-        </div>
-        <div class="col-lg-4 col-sm-6">
-          <div class="ltn__feature-item ltn__feature-item-6 text-center">
-            <div class="ltn__feature-icon">
-              <img src="img/icons/icon-img/12.png" alt="Donate" />
-            </div>
-            <div class="ltn__feature-info">
-              <h4 data-i18n>Donate</h4>
-              <p data-i18n>Redirect usable products to social impact organizations.</p>
-            </div>
-          </div>
-        </div>
-        <div class="col-lg-4 col-sm-6">
-          <div class="ltn__feature-item ltn__feature-item-6 text-center">
-            <div class="ltn__feature-icon">
-              <img src="img/icons/icon-img/13.png" alt="Recycle" />
-            </div>
-            <div class="ltn__feature-info">
-              <h4 data-i18n>Recycle</h4>
-              <p data-i18n>Track the last recovery path when products can no longer be sold.</p>
-            </div>
-          </div>
-        </div>
+
+      <div class="home-steps">
+        <article>
+          <i class="fa fa-tags"></i>
+          <h3 data-i18n>Publish surplus</h3>
+          <p data-i18n>Vendors list near-expiry or overstock products with quantity, price and pickup windows.</p>
+        </article>
+        <article>
+          <i class="fa fa-handshake"></i>
+          <h3 data-i18n>Reuse or donate</h3>
+          <p data-i18n>Clients buy discounted products and associations receive useful donations before waste happens.</p>
+        </article>
+        <article>
+          <i class="fa fa-recycle"></i>
+          <h3 data-i18n>Recover the rest</h3>
+          <p data-i18n>Recycle partners handle remaining waste operations with traceable collections.</p>
+        </article>
       </div>
     </div>
   </section>
 
-  <section class="ltn__product-area ltn__product-gutter pt-85 pb-70">
+  <section class="home-section home-section--offers">
     <div class="container">
-      <div class="section-title-area text-center">
-        <h2 data-i18n class="section-title">Featured offers</h2>
+      <div class="home-section__head home-section__head--split">
+        <div>
+          <span data-i18n>Featured offers</span>
+          <h2 data-i18n>Fresh chances to save products</h2>
+        </div>
+        <a routerLink="/shop" class="home-link" data-i18n>View all offers</a>
       </div>
-      <div class="row">
-        <div class="col-xl-3 col-lg-4 col-sm-6 col-6">
-          <div class="ltn__product-item text-center">
-            <div class="product-img">
-              <a routerLink="/shop"><img src="img/product/1.png" alt="Tomatoes" /></a>
-            </div>
-            <div class="product-info">
-              <h2 class="product-title"><a data-i18n routerLink="/shop">Vegetable Pack</a></h2>
-              <div class="product-price"><span>$12.00</span></div>
-            </div>
-          </div>
-        </div>
-        <div class="col-xl-3 col-lg-4 col-sm-6 col-6">
-          <div class="ltn__product-item text-center">
-            <div class="product-img">
-              <a routerLink="/shop"><img src="img/product/2.png" alt="Lettuce" /></a>
-            </div>
-            <div class="product-info">
-              <h2 class="product-title"><a data-i18n routerLink="/shop">Leafy Bundle</a></h2>
-              <div class="product-price"><span>$8.50</span></div>
-            </div>
-          </div>
-        </div>
-        <div class="col-xl-3 col-lg-4 col-sm-6 col-6">
-          <div class="ltn__product-item text-center">
-            <div class="product-img">
-              <a routerLink="/shop"><img src="img/product/3.png" alt="Carrots" /></a>
-            </div>
-            <div class="product-info">
-              <h2 class="product-title"><a data-i18n routerLink="/shop">Carrot Crate</a></h2>
-              <div class="product-price"><span>$10.20</span></div>
+
+      <div *ngIf="isLoading" class="home-state">
+        <span class="spinner-border spinner-border-sm"></span>
+        <span data-i18n>Loading featured offers...</span>
+      </div>
+
+      <div *ngIf="!isLoading && errorMessage" class="home-state home-state--warning" data-i18n>
+        {{ errorMessage }}
+      </div>
+
+      <div *ngIf="!isLoading && featuredOffers.length === 0" class="home-state">
+        <span data-i18n>No featured offers are available right now.</span>
+      </div>
+
+      <div *ngIf="!isLoading && featuredOffers.length > 0" class="home-offers">
+        <article *ngFor="let offer of featuredOffers; trackBy: trackOffer" class="home-offer-card">
+          <a routerLink="/shop" class="home-offer-card__image">
+            <img [src]="imageFor(offer)" [alt]="offer.title" />
+          </a>
+          <div class="home-offer-card__body">
+            <span class="home-offer-card__category" data-no-translate>{{ offer.category }}</span>
+            <h3 data-no-translate>{{ offer.title }}</h3>
+            <p data-no-translate>{{ offer.vendor.fullName }}</p>
+            <div class="home-offer-card__meta">
+              <strong>{{ offer.discountedPrice | currency:'TND':'symbol':'1.0-2' }}</strong>
+              <span><b data-no-translate>{{ offer.quantityAvailable }}</b> <em data-i18n>available</em></span>
             </div>
           </div>
-        </div>
-        <div class="col-xl-3 col-lg-4 col-sm-6 col-6">
-          <div class="ltn__product-item text-center">
-            <div class="product-img">
-              <a routerLink="/shop"><img src="img/product/4.png" alt="Juice" /></a>
-            </div>
-            <div class="product-info">
-              <h2 class="product-title"><a data-i18n routerLink="/shop">Juice Batch</a></h2>
-              <div class="product-price"><span>$14.90</span></div>
-            </div>
-          </div>
-        </div>
+        </article>
       </div>
     </div>
   </section>
-</div>
+
+  <section class="home-cta">
+    <div class="container home-cta__inner">
+      <div>
+        <span data-i18n>Ready to act?</span>
+        <h2 data-i18n>Turn surplus into value before it goes.</h2>
+      </div>
+      <div class="home-cta__actions">
+        <a routerLink="/shop" class="home-btn home-btn--primary" data-i18n>Browse offers</a>
+        <a routerLink="/sign-up" class="home-btn home-btn--ghost" data-i18n>Join BeforeItGoes</a>
+      </div>
+    </div>
+  </section>
+</main>

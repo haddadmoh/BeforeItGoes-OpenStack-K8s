@@ -1,13 +1,16 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, effect, inject, signal } from '@angular/core';
 
 import { AvatarConfig, DEFAULT_AVATAR_CONFIG, normalizeAvatarConfig } from '../models/avatar.model';
+import { AuthService } from './auth.service';
 
-const STORAGE_KEY = 'beforeitgoes.front.avatar';
+const STORAGE_KEY_PREFIX = 'beforeitgoes.front.avatar';
 
 @Injectable({ providedIn: 'root' })
 export class AvatarService {
+  private readonly authService = inject(AuthService);
+  private activeStorageKey = this.currentStorageKey();
   private readonly storageHandler = (event: StorageEvent) => {
-    if (event.key !== STORAGE_KEY) {
+    if (event.key !== this.activeStorageKey) {
       return;
     }
 
@@ -22,6 +25,17 @@ export class AvatarService {
   readonly wizardAvatar = this.wizardState.asReadonly();
 
   constructor() {
+    effect(
+      () => {
+        this.authService.session()?.userId;
+        this.activeStorageKey = this.currentStorageKey();
+        const storedAvatar = this.readStoredAvatar();
+        this.avatarState.set(storedAvatar);
+        this.wizardState.set(storedAvatar);
+      },
+      { allowSignalWrites: true },
+    );
+
     if (typeof window !== 'undefined') {
       window.addEventListener('storage', this.storageHandler);
     }
@@ -37,7 +51,12 @@ export class AvatarService {
     this.wizardState.set(nextAvatar);
 
     if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextAvatar));
+      localStorage.setItem(this.activeStorageKey, JSON.stringify(nextAvatar));
+    }
+
+    const userId = this.authService.session()?.userId;
+    if (userId) {
+      this.authService.updateRememberedAccountAvatar(userId, nextAvatar);
     }
 
     return nextAvatar;
@@ -75,7 +94,7 @@ export class AvatarService {
       return DEFAULT_AVATAR_CONFIG;
     }
 
-    const rawValue = localStorage.getItem(STORAGE_KEY);
+    const rawValue = localStorage.getItem(this.activeStorageKey);
     if (!rawValue) {
       return DEFAULT_AVATAR_CONFIG;
     }
@@ -83,8 +102,13 @@ export class AvatarService {
     try {
       return normalizeAvatarConfig(JSON.parse(rawValue) as Partial<AvatarConfig>);
     } catch {
-      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(this.activeStorageKey);
       return DEFAULT_AVATAR_CONFIG;
     }
+  }
+
+  private currentStorageKey(): string {
+    const userId = this.authService.session()?.userId;
+    return userId ? `${STORAGE_KEY_PREFIX}.${userId}` : `${STORAGE_KEY_PREFIX}.guest`;
   }
 }

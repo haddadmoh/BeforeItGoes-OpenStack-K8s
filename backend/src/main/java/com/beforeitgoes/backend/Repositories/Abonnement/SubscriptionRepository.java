@@ -3,6 +3,7 @@ package com.beforeitgoes.backend.Repositories.Abonnement;
 import com.beforeitgoes.backend.Entities.Abonnement.Subscription;
 import com.beforeitgoes.backend.Entities.Abonnement.SubscriptionStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -12,7 +13,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Repository
-public interface SubscriptionRepository extends JpaRepository<Subscription,Long> {
+public interface SubscriptionRepository extends JpaRepository<Subscription,Long>, JpaSpecificationExecutor<Subscription> {
     List<Subscription> findByUserIdAndSubscriptionPlan_IdSubscriptionPlanAndStatus(
             Long userId, Long idSubscriptionPlan, SubscriptionStatus status);
     // Pour récupérer l'abonnement actif d'un utilisateur

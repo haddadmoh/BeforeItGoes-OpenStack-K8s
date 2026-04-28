@@ -52,6 +52,7 @@ export class HeaderComponent implements AfterViewInit {
   readonly currentUserName = computed(() => this.authService.currentUserName() || 'My Account');
   readonly currentUserWeather = signal<CurrentUserWeatherDto | null>(null);
   readonly userMenuOpen = signal(false);
+  readonly moreMenuOpen = signal(false);
   @HostBinding('class.is-sticky') isSticky = false;
 
   constructor() {
@@ -91,6 +92,8 @@ export class HeaderComponent implements AfterViewInit {
   }
 
   toggleMobileMenu(): void {
+    this.closeMoreMenu();
+    this.closeUserMenu();
     this.layoutService.toggleMobileMenu();
   }
 
@@ -99,6 +102,7 @@ export class HeaderComponent implements AfterViewInit {
   }
 
   toggleUserMenu(): void {
+    this.closeMoreMenu();
     this.userMenuOpen.update((open) => !open);
   }
 
@@ -106,28 +110,50 @@ export class HeaderComponent implements AfterViewInit {
     this.userMenuOpen.set(false);
   }
 
+  toggleMoreMenu(): void {
+    this.closeUserMenu();
+    this.moreMenuOpen.update((open) => !open);
+  }
+
+  closeMoreMenu(): void {
+    this.moreMenuOpen.set(false);
+  }
+
   logout(): void {
     this.closeUserMenu();
+    this.closeMoreMenu();
     this.authService.logout().subscribe(() => {
       this.closeMobileMenu();
       void this.router.navigate(['/sign-in']);
     });
   }
 
+  switchAccount(): void {
+    this.closeUserMenu();
+    this.closeMoreMenu();
+    this.authService.logout().subscribe(() => {
+      this.closeMobileMenu();
+      void this.router.navigate(['/quick-login']);
+    });
+  }
+
   openAdminPortal(): void {
     this.authService.redirectToAdminPortal();
     this.closeUserMenu();
+    this.closeMoreMenu();
     this.closeMobileMenu();
   }
 
   openProfile(): void {
     this.closeUserMenu();
+    this.closeMoreMenu();
     this.closeMobileMenu();
     void this.router.navigate(['/profile']);
   }
 
   openAvatarSetup(): void {
     this.closeUserMenu();
+    this.closeMoreMenu();
     this.closeMobileMenu();
     void this.router.navigate(['/avatar-setup']);
   }
@@ -169,11 +195,13 @@ export class HeaderComponent implements AfterViewInit {
     }
 
     this.closeUserMenu();
+    this.closeMoreMenu();
   }
 
   @HostListener('document:keydown.escape')
   handleEscapeKey(): void {
     this.closeUserMenu();
+    this.closeMoreMenu();
   }
 
   private bindHeaderResize(headerElement: HTMLElement): void {

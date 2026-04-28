@@ -1,3 +1,4 @@
+@use '../../shared/styles/beforeitgoes-design-system';
 @use './styles/premium-form-shell';
 
 html,
@@ -13,8 +14,29 @@ body.auth-layout-active {
 
 body {
   background: #ffffff;
+  color: var(--big-color-ink);
+  font-family: var(--big-font-body);
   overscroll-behavior: none;
   overflow-x: hidden;
+  --ltn__secondary-color: var(--big-color-primary-600);
+}
+
+body.is-rtl {
+  direction: rtl;
+  text-align: right;
+}
+
+body.is-rtl .row,
+body.is-rtl .home-hero__actions,
+body.is-rtl .home-cta__actions,
+body.is-rtl .quick-login-card__actions {
+  direction: rtl;
+}
+
+body.is-rtl input,
+body.is-rtl textarea,
+body.is-rtl select {
+  text-align: right;
 }
 
 a {
@@ -28,4 +50,27 @@ app-root {
 
 .body-wrapper {
   overflow: visible;
+}
+
+.theme-btn-1,
+.theme-btn-1.btn,
+.btn-effect-1 {
+  background: var(--big-gradient-action);
+  border-color: transparent;
+  border-radius: var(--big-radius-sm);
+  box-shadow: 0 14px 28px rgb(23 147 108 / 18%);
+  color: #fff;
+  font-weight: 800;
+}
+
+.theme-btn-1:hover,
+.theme-btn-1.btn:hover,
+.btn-effect-1:hover {
+  background: var(--big-gradient-primary);
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+.alert {
+  border-radius: var(--big-radius-sm);
 }

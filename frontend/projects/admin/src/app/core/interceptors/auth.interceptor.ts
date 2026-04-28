@@ -3,6 +3,7 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 
+import { environment } from '../../../environments/environment';
 import { AuthService } from '../services/auth.service';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
@@ -10,11 +11,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   const token = authService.getToken();
   const sessionId = authService.getSessionId();
-  console.log('token', token);
-console.log('sessionId', sessionId);
-console.log('url', req.url);
+  const isInternalApiRequest = req.url.startsWith(environment.apiBaseUrl);
 
-  const request = token && sessionId
+  const request = token && sessionId && isInternalApiRequest
     ? req.clone({
         setHeaders: {
           Authorization: `Bearer ${token}`,
@@ -28,7 +27,8 @@ console.log('url', req.url);
       if (
         error instanceof HttpErrorResponse &&
         token &&
-        (error.status === 401 || error.status === 403 || error.status === 423)
+        isInternalApiRequest &&
+        (error.status === 401 || error.status === 423)
       ) {
         authService.forceLogout();
         void router.navigate(['/sign-in'], {

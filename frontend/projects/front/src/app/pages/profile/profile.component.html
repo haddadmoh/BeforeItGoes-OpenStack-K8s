@@ -58,6 +58,61 @@
           </div>
         </article>
 
+        <article class="profile-role-card" [ngClass]="heroThemeClass">
+          <div class="profile-role-card__head">
+            <div>
+              <span class="profile-pill">{{ profileTypeLabel | uiTranslate }}</span>
+              <h3>{{ roleHeadline | uiTranslate }}</h3>
+              <p>{{ roleSummary | uiTranslate }}</p>
+            </div>
+          </div>
+
+          <div class="profile-role-actions">
+            <ng-container *ngFor="let action of roleActionCards">
+              <a
+                *ngIf="action.route; else adminRoleAction"
+                class="profile-role-action"
+                [ngClass]="'profile-role-action--' + action.accent"
+                [routerLink]="action.route"
+              >
+                <strong>{{ action.label | uiTranslate }}</strong>
+                <span>{{ action.description | uiTranslate }}</span>
+              </a>
+
+              <ng-template #adminRoleAction>
+                <button
+                  type="button"
+                  class="profile-role-action"
+                  [ngClass]="'profile-role-action--' + action.accent"
+                  (click)="openAdminPortal()"
+                >
+                  <strong>{{ action.label | uiTranslate }}</strong>
+                  <span>{{ action.description | uiTranslate }}</span>
+                </button>
+              </ng-template>
+            </ng-container>
+          </div>
+        </article>
+
+        <article *ngIf="isClient || isVendor" class="profile-reclamations-summary profile-card">
+          <div>
+            <span class="profile-pill">{{ (isVendor ? 'Vendor claims' : 'Client claims') | uiTranslate }}</span>
+            <h3>{{ (isVendor ? 'Reclamations on my offers' : 'My Reclamations') | uiTranslate }}</h3>
+            <p class="profile-copy">
+              {{ (isVendor ? 'Open the dedicated claims page to review customer issues on your offers.' : 'Open your dedicated claims page to create a claim or continue the admin chat.') | uiTranslate }}
+            </p>
+          </div>
+
+          <div class="profile-reclamations-summary__metric">
+            <span>{{ 'Total' | uiTranslate }}</span>
+            <strong>{{ isLoadingReclamationSummary ? '...' : reclamationSummaryCount }}</strong>
+          </div>
+
+          <button class="profile-action profile-action--avatar" type="button" (click)="openReclamations()">
+            {{ 'Open' | uiTranslate }}
+          </button>
+        </article>
+
         <div class="profile-grid">
           <article class="profile-card">
             <h3>{{ (isVendor ? 'Store Overview' : isRecyclePartner ? 'Partner Overview' : 'Profile Overview') | uiTranslate }}</h3>
@@ -593,6 +648,7 @@
           </div>
         </div>
       </section>
+
     </ng-container>
   </div>
 </section>

@@ -46,6 +46,11 @@ public class SubscriptionPlanController {
         return subscriptionPlanServices.modifierSubscriptionPlan(subscriptionPlan);
     }
 
+    @PatchMapping("/{idP}/toggle-status")
+    SubscriptionPlan togglePlanStatus(@PathVariable Long idP) {
+        return subscriptionPlanServices.toggleSubscriptionPlanStatus(idP);
+    }
+
     // Supprimer / Désactiver un plan
     @DeleteMapping("/{idP}")
     public ResponseEntity<?> deleteSubscriptionPlan(@PathVariable("idP") long idSubscriptionPlan) {

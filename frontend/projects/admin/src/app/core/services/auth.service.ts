@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, finalize, map, of, tap, throwError } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
@@ -64,16 +64,24 @@ export class AuthService {
   }
 
   validateSession(): Observable<boolean> {
-    const token = this.getToken();
-    if (!token) {
+    const currentSession = this.session();
+    if (!currentSession) {
+      this.forceLogout();
+      return of(false);
+    }
+
+    if (this.isSessionExpired(currentSession)) {
       this.forceLogout();
       return of(false);
     }
 
     return this.refreshProfile().pipe(
       map(() => true),
-      catchError(() => {
-        this.forceLogout();
+      catchError((error: unknown) => {
+        if (this.isHardSessionFailure(error)) {
+          this.forceLogout();
+          return of(false);
+        }
         return of(false);
       }),
     );
@@ -146,12 +154,7 @@ export class AuthService {
       return false;
     }
 
-    const isValid = new Date(currentSession.expiresAt).getTime() > Date.now();
-    if (!isValid) {
-      this.forceLogout();
-    }
-
-    return isValid;
+    return !this.isSessionExpired(currentSession);
   }
 
   private persistSession(session: AuthResponseDto): void {
@@ -174,7 +177,12 @@ export class AuthService {
 
     try {
       const session = JSON.parse(rawValue) as AuthResponseDto;
-      return new Date(session.expiresAt).getTime() > Date.now() ? session : null;
+      if (this.isSessionExpired(session)) {
+        localStorage.removeItem(STORAGE_KEY);
+        return null;
+      }
+
+      return session;
     } catch {
       localStorage.removeItem(STORAGE_KEY);
       return null;
@@ -209,5 +217,36 @@ export class AuthService {
     } catch {
       return null;
     }
+  }
+
+  private isSessionExpired(session: AuthResponseDto): boolean {
+    const expiresAt = new Date(session.expiresAt).getTime();
+    if (Number.isFinite(expiresAt)) {
+      return expiresAt <= Date.now();
+    }
+
+    const tokenExpiry = this.readTokenExpiryMs(session.token);
+    if (tokenExpiry) {
+      return tokenExpiry <= Date.now();
+    }
+
+    return true;
+  }
+
+  private readTokenExpiryMs(token: string | null | undefined): number | null {
+    if (!token) {
+      return null;
+    }
+
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) as { exp?: number };
+      return typeof payload.exp === 'number' ? payload.exp * 1000 : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private isHardSessionFailure(error: unknown): boolean {
+    return error instanceof HttpErrorResponse && (error.status === 401 || error.status === 423);
   }
 }

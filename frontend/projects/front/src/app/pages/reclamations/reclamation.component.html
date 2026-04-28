@@ -1,25 +1,33 @@
-<!-- Breadcrumb -->
-<section
-  class="ltn__breadcrumb-area ltn__breadcrumb-area-4 bg-image"
-  style="background-image: url('img/bg/16.jpg')"
->
+<section class="recl-hero">
   <div class="container">
-    <div class="row">
-      <div class="col-lg-12">
-        <div class="ltn__breadcrumb-inner">
-          <h1 class="page-title">Reclamations</h1>
-          <p>Submit a complaint about an offer and track its resolution.</p>
-        </div>
+    <div class="recl-hero__grid">
+      <div>
+        <span class="recl-hero__eyebrow">Support center</span>
+        <h1>Submit a Claim</h1>
+        <p>Tell us what happened, attach the related offer, and let the support workflow route your claim clearly.</p>
+      </div>
+      <div class="recl-hero__cards">
+        <article>
+          <strong>{{ prediction()?.label || 'Smart estimate' }}</strong>
+          <span>Resolution guidance</span>
+        </article>
+        <article>
+          <strong>AI assist</strong>
+          <span>Type and priority suggestion</span>
+        </article>
+        <article>
+          <strong>Private option</strong>
+          <span>Anonymous vendor view</span>
+        </article>
       </div>
     </div>
   </div>
 </section>
 
-<!-- Main -->
 <section class="recl-page-area">
   <div class="container">
-    <div class="row justify-content-center">
-      <div class="col-lg-7">
+    <div class="recl-layout">
+      <main>
 
         <!-- Not authenticated -->
         <div *ngIf="!isAuthenticated()" class="recl-auth-wall">
@@ -396,7 +404,19 @@
           </p>
 
         </div>
-      </div>
+      </main>
+
+      <aside *ngIf="isAuthenticated()" class="recl-help-card">
+        <span class="recl-hero__eyebrow">How it works</span>
+        <h3>Claims are handled in four clear steps.</h3>
+        <div class="recl-help-card__steps">
+          <div><strong>1</strong><span>Submit the claim with the related offer.</span></div>
+          <div><strong>2</strong><span>Admin reviews context, priority and AI hint.</span></div>
+          <div><strong>3</strong><span>Vendor/admin responses are tracked in the claim thread.</span></div>
+          <div><strong>4</strong><span>Status is updated until resolution or rejection.</span></div>
+        </div>
+        <a routerLink="/profile">Open profile dashboard</a>
+      </aside>
     </div>
   </div>
 </section>

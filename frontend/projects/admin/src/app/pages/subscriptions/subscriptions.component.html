@@ -1,0 +1,166 @@
+<div class="container-xxl flex-grow-1 container-p-y subscriptions-admin">
+  <div class="subscriptions-admin__hero">
+    <div>
+      <span class="subscriptions-admin__eyebrow">Admin billing</span>
+      <h2>User Subscriptions</h2>
+      <p>Track active, expired and cancelled subscriptions across users and roles.</p>
+    </div>
+  </div>
+
+  <div *ngIf="successMessage" class="alert alert-success">{{ successMessage }}</div>
+  <div *ngIf="errorMessage" class="alert alert-danger">{{ errorMessage }}</div>
+
+  <form [formGroup]="filterForm" class="subscriptions-admin__filters" (ngSubmit)="applyFilters()">
+    <div>
+      <label class="form-label">User</label>
+      <input type="text" class="form-control" placeholder="Name or email" formControlName="user">
+    </div>
+    <div>
+      <label class="form-label">Plan</label>
+      <input type="text" class="form-control" placeholder="Plan name" formControlName="plan">
+    </div>
+    <div>
+      <label class="form-label">Status</label>
+      <select class="form-select" formControlName="status">
+        <option value="">All statuses</option>
+        <option value="ACTIVE">Active</option>
+        <option value="EXPIRED">Expired</option>
+        <option value="SUSPENDED">Suspended</option>
+        <option value="CANCELLED">Cancelled</option>
+      </select>
+    </div>
+    <div>
+      <label class="form-label">From</label>
+      <input type="date" class="form-control" formControlName="fromDate">
+    </div>
+    <div>
+      <label class="form-label">To</label>
+      <input type="date" class="form-control" formControlName="toDate">
+    </div>
+    <div class="subscriptions-admin__filter-actions">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <button type="button" class="btn btn-outline-secondary" (click)="clearFilters()">Reset</button>
+    </div>
+  </form>
+
+  <div class="subscriptions-admin__table-card">
+    <div class="subscriptions-admin__table-head">
+      <div>
+        <strong>{{ totalElements }}</strong>
+        <span>subscriptions</span>
+      </div>
+    </div>
+
+    <div *ngIf="isLoading" class="subscriptions-admin__state">
+      <span class="spinner-border spinner-border-sm"></span>
+      Loading subscriptions...
+    </div>
+
+    <div *ngIf="!isLoading && subscriptions.length === 0" class="subscriptions-admin__empty">
+      <i class="bx bx-credit-card"></i>
+      <h5>No subscriptions found</h5>
+      <p>Try adjusting filters or check back after users subscribe.</p>
+    </div>
+
+    <div *ngIf="!isLoading && subscriptions.length > 0" class="table-responsive">
+      <table class="table subscriptions-admin__table">
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Role</th>
+            <th>Plan</th>
+            <th>Price</th>
+            <th>Start date</th>
+            <th>End date</th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let subscription of subscriptions">
+            <td>
+              <strong>{{ subscription.userFullName }}</strong>
+              <small>{{ subscription.userEmail }}</small>
+            </td>
+            <td>{{ subscription.userRole }}</td>
+            <td>{{ subscription.planName }}</td>
+            <td>{{ subscription.price | currency:'TND':'symbol':'1.2-2' }}</td>
+            <td>{{ subscription.startDate | date:'mediumDate' }}</td>
+            <td>{{ subscription.endDate | date:'mediumDate' }}</td>
+            <td>
+              <span [class]="statusClass(subscription.status)">{{ subscription.status }}</span>
+            </td>
+            <td class="text-end">
+              <div class="subscriptions-admin__row-actions">
+                <button type="button" class="btn btn-sm btn-outline-primary" (click)="openDetails(subscription)">View</button>
+                <select class="form-select form-select-sm" [value]="subscription.status" (change)="updateStatus(subscription, $any($event.target).value)">
+                  <option value="ACTIVE">Active</option>
+                  <option value="EXPIRED">Expired</option>
+                  <option value="SUSPENDED">Suspended</option>
+                  <option value="CANCELLED">Cancelled</option>
+                </select>
+                <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="subscription.status === 'CANCELLED'" (click)="cancel(subscription)">
+                  Cancel
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <nav *ngIf="totalPages > 1" class="subscriptions-admin__pagination" aria-label="Subscription pages">
+      <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="page === 0" (click)="loadSubscriptions(page - 1)">Previous</button>
+      <button
+        *ngFor="let pageIndex of pages()"
+        type="button"
+        class="btn btn-sm"
+        [class.btn-primary]="pageIndex === page"
+        [class.btn-outline-secondary]="pageIndex !== page"
+        (click)="loadSubscriptions(pageIndex)"
+      >
+        {{ pageIndex + 1 }}
+      </button>
+      <button type="button" class="btn btn-outline-secondary btn-sm" [disabled]="page + 1 >= totalPages" (click)="loadSubscriptions(page + 1)">Next</button>
+    </nav>
+  </div>
+</div>
+
+<div *ngIf="selectedSubscription" class="subscriptions-admin__modal-backdrop" (click)="closeDetails()">
+  <section class="subscriptions-admin__modal" (click)="$event.stopPropagation()">
+    <header>
+      <div>
+        <span class="subscriptions-admin__eyebrow">Subscription details</span>
+        <h3>#{{ selectedSubscription.id }}</h3>
+      </div>
+      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="closeDetails()">Close</button>
+    </header>
+
+    <dl>
+      <div>
+        <dt>User</dt>
+        <dd>{{ selectedSubscription.userFullName }} - {{ selectedSubscription.userEmail }}</dd>
+      </div>
+      <div>
+        <dt>Role</dt>
+        <dd>{{ selectedSubscription.userRole }}</dd>
+      </div>
+      <div>
+        <dt>Plan</dt>
+        <dd>{{ selectedSubscription.planName }}</dd>
+      </div>
+      <div>
+        <dt>Price</dt>
+        <dd>{{ selectedSubscription.price | currency:'TND':'symbol':'1.2-2' }}</dd>
+      </div>
+      <div>
+        <dt>Period</dt>
+        <dd>{{ selectedSubscription.startDate | date:'medium' }} - {{ selectedSubscription.endDate | date:'medium' }}</dd>
+      </div>
+      <div>
+        <dt>Status</dt>
+        <dd><span [class]="statusClass(selectedSubscription.status)">{{ selectedSubscription.status }}</span></dd>
+      </div>
+    </dl>
+  </section>
+</div>

@@ -112,6 +112,11 @@
                 </div>
               </div>
 
+              <label class="sign-in-remember-account">
+                <input type="checkbox" formControlName="rememberAccount" />
+                <span data-i18n>Remember this account on this device</span>
+              </label>
+
               <button type="submit" class="btn premium-form-submit" [disabled]="isSubmitting || signInForm.invalid">
                 {{ isSubmitting ? 'Signing In...' : 'Sign In' }}
               </button>
@@ -126,6 +131,8 @@
             <button type="button" class="premium-form-button premium-form-button--secondary sign-in-face-trigger" (click)="openFaceIdMode()" data-i18n>
               Continue with Face ID
             </button>
+
+            <a class="premium-form-link sign-in-quick-link" routerLink="/quick-login" data-i18n>Choose a remembered account</a>
           </ng-container>
 
           <ng-template #faceIdMode>

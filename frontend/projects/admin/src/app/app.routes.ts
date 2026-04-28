@@ -85,6 +85,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'subscriptions',
+        loadComponent: () =>
+          import('./pages/subscriptions/subscriptions.component').then(
+            (m) => m.SubscriptionsComponent,
+          ),
+      },
+      {
         path: 'subscriptions/add',
         loadComponent: () =>
           import('./pages/subscription-add/subscription-add.component').then(

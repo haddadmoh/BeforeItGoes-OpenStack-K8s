@@ -137,6 +137,28 @@
   min-height: 44px;
 }
 
+.sign-in-remember-account {
+  align-items: center;
+  color: var(--big-color-muted);
+  display: flex;
+  font-size: 0.86rem;
+  gap: 10px;
+  margin: 0;
+}
+
+.sign-in-remember-account input {
+  accent-color: var(--big-color-primary-700);
+  height: 16px;
+  width: 16px;
+}
+
+.sign-in-quick-link {
+  display: inline-flex;
+  justify-content: center;
+  margin-top: 10px;
+  width: 100%;
+}
+
 :host ::ng-deep .sign-in-card--face app-face-capture .face-capture__header {
   display: none;
 }

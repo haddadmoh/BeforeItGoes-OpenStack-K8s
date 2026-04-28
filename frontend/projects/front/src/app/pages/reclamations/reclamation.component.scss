@@ -693,3 +693,221 @@ $ltn-bg-soft:       #fafafa;
     font-size: 0.72rem;
   }
 }
+
+// Modern BeforeItGoes harmonization layer
+.recl-hero {
+  background:
+    radial-gradient(circle at top left, rgb(255 255 255 / 15%), transparent 22rem),
+    linear-gradient(135deg, #0d4f43 0%, #0c6171 100%);
+  color: #fff;
+  padding: clamp(42px, 6vw, 74px) 0;
+}
+
+.recl-hero__grid {
+  align-items: center;
+  display: grid;
+  gap: 28px;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 0.82fr);
+}
+
+.recl-hero__eyebrow {
+  background: rgb(255 255 255 / 14%);
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 999px;
+  display: inline-flex;
+  font-size: 0.76rem;
+  font-weight: 900;
+  letter-spacing: 0.13em;
+  margin-bottom: 16px;
+  padding: 9px 14px;
+  text-transform: uppercase;
+}
+
+.recl-hero h1 {
+  color: #fff;
+  font-size: clamp(2.4rem, 5vw, 4.8rem);
+  font-weight: 900;
+  letter-spacing: -0.06em;
+  line-height: 0.98;
+  margin: 0 0 16px;
+}
+
+.recl-hero p {
+  color: rgb(255 255 255 / 84%);
+  font-size: 1.08rem;
+  line-height: 1.75;
+  margin: 0;
+  max-width: 680px;
+}
+
+.recl-hero__cards {
+  display: grid;
+  gap: 14px;
+}
+
+.recl-hero__cards article {
+  background: rgb(255 255 255 / 12%);
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 22px;
+  padding: 18px;
+}
+
+.recl-hero__cards strong {
+  color: #fff;
+  display: block;
+  font-size: 1.3rem;
+  font-weight: 900;
+}
+
+.recl-hero__cards span {
+  color: rgb(255 255 255 / 74%);
+  font-size: 0.84rem;
+}
+
+.recl-page-area {
+  background: var(--big-color-page);
+  padding: clamp(22px, 3vw, 34px) 0 90px;
+}
+
+.recl-layout {
+  align-items: start;
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
+}
+
+.recl-form-card,
+.recl-auth-wall,
+.recl-help-card {
+  border: 1px solid var(--big-color-border);
+  border-radius: var(--big-radius-lg);
+  box-shadow: var(--big-shadow-sm);
+}
+
+.recl-form-card__header {
+  background:
+    radial-gradient(circle at top right, rgb(23 147 108 / 7%), transparent 20rem),
+    linear-gradient(180deg, #fff 0%, #f7fbf9 100%);
+  border-bottom-color: var(--big-color-border);
+}
+
+.recl-form-card__header h3,
+.recl-help-card h3 {
+  color: var(--big-color-ink);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+
+.recl-label svg,
+.recl-form-card__icon,
+.recl-ai-spinner {
+  color: var(--big-color-primary-700);
+}
+
+.recl-input,
+.recl-anonymous-wrap,
+.recl-ai-result,
+.recl-predict-card {
+  border-color: #d7e2db;
+  border-radius: var(--big-radius-sm);
+}
+
+.recl-input:focus {
+  border-color: #7fb39b;
+  box-shadow: 0 0 0 4px rgb(23 147 108 / 11%);
+}
+
+.recl-submit-btn,
+.recl-ai-apply-btn,
+.recl-predict-card__label {
+  background: var(--big-gradient-action);
+  border-radius: var(--big-radius-sm);
+  box-shadow: 0 14px 28px rgb(23 147 108 / 18%);
+}
+
+.recl-submit-btn:hover:not(:disabled),
+.recl-ai-apply-btn:hover {
+  background: var(--big-gradient-primary);
+}
+
+.recl-voice-lang-btn,
+.recl-voice-btn,
+.recl-anonymous-badge,
+.recl-ai-confidence,
+.recl-ai-badge {
+  border-radius: 999px;
+}
+
+.recl-help-card {
+  background:
+    radial-gradient(circle at top right, rgb(215 169 71 / 12%), transparent 18rem),
+    #fff;
+  display: grid;
+  gap: 18px;
+  padding: 24px;
+  position: sticky;
+  top: 96px;
+}
+
+.recl-help-card .recl-hero__eyebrow {
+  background: var(--big-color-primary-100);
+  border-color: transparent;
+  color: var(--big-color-primary-800);
+  margin-bottom: 0;
+  width: fit-content;
+}
+
+.recl-help-card__steps {
+  display: grid;
+  gap: 12px;
+}
+
+.recl-help-card__steps div {
+  align-items: flex-start;
+  background: #f7fbf9;
+  border: 1px solid #e4efe9;
+  border-radius: 16px;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 32px 1fr;
+  padding: 12px;
+}
+
+.recl-help-card__steps strong {
+  align-items: center;
+  background: var(--big-gradient-primary);
+  border-radius: 11px;
+  color: #fff;
+  display: inline-flex;
+  height: 32px;
+  justify-content: center;
+  width: 32px;
+}
+
+.recl-help-card__steps span {
+  color: var(--big-color-muted);
+  line-height: 1.55;
+}
+
+.recl-help-card a {
+  align-items: center;
+  background: var(--big-color-primary-100);
+  border-radius: 999px;
+  color: var(--big-color-primary-800);
+  display: inline-flex;
+  font-weight: 900;
+  justify-content: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+@media (max-width: 991.98px) {
+  .recl-hero__grid,
+  .recl-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .recl-help-card {
+    position: static;
+  }
+}

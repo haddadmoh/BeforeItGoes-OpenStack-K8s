@@ -16,6 +16,10 @@ public class AuthTokenService {
     }
 
     public AuthResponseDto issue(User user) {
+        return issue(user, null);
+    }
+
+    public AuthResponseDto issue(User user, String rememberToken) {
         CustomUserDetails userDetails = new CustomUserDetails(user);
         String token = jwtService.generateToken(userDetails, user.getCurrentSessionId());
 
@@ -28,7 +32,9 @@ public class AuthTokenService {
                 user.getCurrentSessionId(),
                 token,
                 jwtService.getExpirationInMs(),
-                jwtService.extractExpiration(token)
+                jwtService.extractExpiration(token),
+                rememberToken,
+                user.getPhotoUrl()
         );
     }
 }

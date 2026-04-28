@@ -1,0 +1,509 @@
+.reclamations-page {
+  background: var(--big-color-page);
+  padding: clamp(28px, 4vw, 56px) 0 90px;
+}
+
+.reclamations-hero {
+  align-items: center;
+  background:
+    radial-gradient(circle at top right, rgb(215 169 71 / 14%), transparent 18rem),
+    linear-gradient(135deg, #0b5d4b 0%, #0c6171 100%);
+  border-radius: var(--big-radius-lg);
+  color: #fff;
+  display: flex;
+  gap: 24px;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  padding: clamp(24px, 4vw, 42px);
+}
+
+.reclamations-hero span,
+.reclamations-card__head span {
+  background: rgb(255 255 255 / 14%);
+  border-radius: 999px;
+  color: inherit;
+  display: inline-flex;
+  font-size: 0.74rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  margin-bottom: 10px;
+  padding: 7px 12px;
+  text-transform: uppercase;
+}
+
+.reclamations-hero h1 {
+  color: #fff;
+  font-size: clamp(2rem, 4vw, 3.6rem);
+  font-weight: 900;
+  line-height: 1.04;
+  margin: 0 0 10px;
+}
+
+.reclamations-hero p {
+  color: rgb(255 255 255 / 84%);
+  line-height: 1.7;
+  margin: 0;
+  max-width: 760px;
+}
+
+.reclamations-card,
+.reclamation-item {
+  background: #fff;
+  border: 1px solid var(--big-color-border);
+  border-radius: var(--big-radius-lg);
+  box-shadow: var(--big-shadow-sm);
+}
+
+.reclamations-card {
+  margin-top: 22px;
+  overflow: hidden;
+}
+
+.reclamations-card__head {
+  align-items: center;
+  background: linear-gradient(180deg, #fff 0%, #f7fbf9 100%);
+  border-bottom: 1px solid var(--big-color-border);
+  display: flex;
+  justify-content: space-between;
+  padding: 22px 24px;
+}
+
+.reclamations-card__head span {
+  background: var(--big-color-primary-100);
+  color: var(--big-color-primary-800);
+}
+
+.reclamations-card__head h2 {
+  color: var(--big-color-ink);
+  font-size: 1.35rem;
+  font-weight: 900;
+  margin: 0;
+}
+
+.reclamations-form,
+.reclamations-filters,
+.reclamations-list {
+  padding: 24px;
+}
+
+.reclamations-form {
+  display: grid;
+  gap: 16px;
+}
+
+.reclamations-form__row,
+.reclamations-filters {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.reclamations-filters {
+  border-bottom: 1px solid var(--big-color-border);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.reclamations-form label {
+  color: var(--big-color-ink);
+  display: grid;
+  font-weight: 800;
+  gap: 8px;
+}
+
+.reclamations-form span {
+  font-size: 0.86rem;
+}
+
+.reclamations-form input,
+.reclamations-form select,
+.reclamations-form textarea,
+.reclamations-filters input,
+.reclamations-filters select,
+.reclamations-chat__composer input {
+  background: #fff;
+  border: 1px solid #d7e2db;
+  border-radius: var(--big-radius-sm);
+  color: var(--big-color-ink);
+  min-height: 44px;
+  padding: 10px 12px;
+  width: 100%;
+}
+
+.reclamations-form textarea {
+  resize: vertical;
+}
+
+.reclamations-check {
+  align-items: center;
+  display: flex !important;
+  flex-direction: row;
+  gap: 10px;
+}
+
+.reclamations-check input {
+  accent-color: var(--big-color-primary-700);
+  height: 16px;
+  min-height: 16px;
+  width: 16px;
+}
+
+.reclamations-button {
+  align-items: center;
+  border: 0;
+  border-radius: var(--big-radius-sm);
+  cursor: pointer;
+  display: inline-flex;
+  font-weight: 900;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 16px;
+  text-decoration: none;
+}
+
+.reclamations-button--primary {
+  background: var(--big-gradient-action);
+  color: #fff;
+}
+
+.reclamations-button--ghost {
+  background: #f7fbf9;
+  color: var(--big-color-primary-800);
+}
+
+.reclamations-button--danger {
+  background: #fff0ed;
+  color: #b23a26;
+}
+
+.reclamations-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.reclamations-alert,
+.reclamations-empty {
+  background: #fff;
+  border: 1px solid var(--big-color-border);
+  border-radius: var(--big-radius-sm);
+  color: var(--big-color-muted);
+  margin: 16px 0;
+  padding: 14px 16px;
+}
+
+.reclamations-alert--success {
+  background: #e8f5ee;
+  border-color: #bfe4cf;
+  color: #155724;
+}
+
+.reclamations-alert--danger {
+  background: #fff0ed;
+  border-color: #f5c8bd;
+  color: #8b2e1e;
+}
+
+.reclamations-list {
+  display: grid;
+  gap: 14px;
+}
+
+.reclamation-item {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+}
+
+.reclamation-item__main {
+  align-items: flex-start;
+  display: flex;
+  gap: 18px;
+  justify-content: space-between;
+}
+
+.reclamation-item h3 {
+  color: var(--big-color-ink);
+  font-size: 1.1rem;
+  font-weight: 900;
+  margin: 0 0 6px;
+}
+
+.reclamation-item p,
+.reclamations-copy {
+  color: var(--big-color-muted);
+  line-height: 1.65;
+  margin: 0;
+}
+
+.reclamation-item__badges,
+.reclamation-item__actions,
+.reclamation-item__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.reclamation-item__meta {
+  color: var(--big-color-muted);
+  font-size: 0.88rem;
+}
+
+.reclamation-item__response {
+  background: #f7fbf9;
+  border: 1px solid #e4efe9;
+  border-radius: var(--big-radius-sm);
+  padding: 12px;
+}
+
+.reclamation-item__response strong {
+  color: var(--big-color-primary-800);
+  display: block;
+  margin-bottom: 4px;
+}
+
+.reclamations-badge {
+  background: #eef6f1;
+  border-radius: 999px;
+  color: var(--big-color-primary-800);
+  display: inline-flex;
+  font-size: 0.75rem;
+  font-weight: 900;
+  padding: 6px 10px;
+}
+
+.reclamations-badge--en-cours,
+.reclamations-badge--priority-moyenne {
+  background: #fff7df;
+  color: #8a641b;
+}
+
+.reclamations-badge--resolue,
+.reclamations-badge--priority-basse {
+  background: #e6f6ed;
+  color: #16603f;
+}
+
+.reclamations-badge--rejetee,
+.reclamations-badge--priority-haute {
+  background: #fff0ed;
+  color: #a13422;
+}
+
+.reclamations-pagination {
+  border-top: 1px solid var(--big-color-border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  padding: 18px 24px 24px;
+}
+
+.reclamations-pagination button {
+  background: #fff;
+  border: 1px solid var(--big-color-border);
+  border-radius: 999px;
+  color: var(--big-color-primary-800);
+  cursor: pointer;
+  font-weight: 900;
+  height: 38px;
+  width: 38px;
+}
+
+.reclamations-pagination button.active {
+  background: var(--big-gradient-primary);
+  color: #fff;
+}
+
+.reclamations-modal-backdrop {
+  align-items: center;
+  background: rgb(7 28 31 / 58%);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 18px;
+  position: fixed;
+  z-index: 1100;
+}
+
+.reclamations-modal {
+  background: #fff;
+  border-radius: var(--big-radius-lg);
+  box-shadow: 0 30px 90px rgb(7 28 31 / 28%);
+  max-height: min(86vh, 780px);
+  max-width: 880px;
+  overflow: auto;
+  width: min(100%, 880px);
+}
+
+.reclamations-modal__header {
+  align-items: flex-start;
+  border-bottom: 1px solid var(--big-color-border);
+  display: flex;
+  justify-content: space-between;
+  padding: 22px 24px;
+}
+
+.reclamations-modal__header h2 {
+  color: var(--big-color-ink);
+  font-size: 1.25rem;
+  font-weight: 900;
+  margin: 8px 0 0;
+}
+
+.reclamations-modal__close {
+  background: #f7fbf9;
+  border: 0;
+  border-radius: 50%;
+  color: var(--big-color-primary-800);
+  cursor: pointer;
+  height: 36px;
+  width: 36px;
+}
+
+.reclamations-modal__tabs {
+  border-bottom: 1px solid var(--big-color-border);
+  display: flex;
+  gap: 8px;
+  padding: 12px 24px;
+}
+
+.reclamations-modal__tabs button {
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  color: var(--big-color-muted);
+  cursor: pointer;
+  font-weight: 900;
+  padding: 9px 14px;
+}
+
+.reclamations-modal__tabs button.active {
+  background: var(--big-color-primary-100);
+  color: var(--big-color-primary-800);
+}
+
+.reclamations-modal__body {
+  padding: 24px;
+}
+
+.reclamations-info-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 16px;
+}
+
+.reclamations-info-grid div {
+  background: #f7fbf9;
+  border: 1px solid #e4efe9;
+  border-radius: var(--big-radius-sm);
+  padding: 12px;
+}
+
+.reclamations-info-grid span {
+  color: var(--big-color-muted);
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.reclamations-info-grid strong {
+  color: var(--big-color-ink);
+  display: block;
+  margin-top: 4px;
+}
+
+.reclamations-history {
+  display: grid;
+  gap: 12px;
+}
+
+.reclamations-history article {
+  border-left: 4px solid var(--big-color-primary-700);
+  padding-left: 12px;
+}
+
+.reclamations-history strong,
+.reclamations-history span {
+  display: block;
+}
+
+.reclamations-history span {
+  color: var(--big-color-muted);
+  font-size: 0.86rem;
+}
+
+.reclamations-chat {
+  display: grid;
+  gap: 14px;
+}
+
+.reclamations-chat__messages {
+  display: grid;
+  gap: 10px;
+  max-height: 360px;
+  overflow: auto;
+}
+
+.reclamations-chat__messages article {
+  background: #f7fbf9;
+  border-radius: var(--big-radius-sm);
+  justify-self: start;
+  max-width: 78%;
+  padding: 12px;
+}
+
+.reclamations-chat__messages article.is-me {
+  background: var(--big-color-primary-100);
+  justify-self: end;
+}
+
+.reclamations-chat__messages strong {
+  color: var(--big-color-ink);
+  display: block;
+  font-size: 0.9rem;
+}
+
+.reclamations-chat__messages strong span {
+  color: var(--big-color-muted);
+  font-size: 0.76rem;
+  margin-left: 6px;
+}
+
+.reclamations-chat__messages small {
+  color: var(--big-color-muted);
+}
+
+.reclamations-chat__composer {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+@media (max-width: 991.98px) {
+  .reclamations-hero,
+  .reclamation-item__main {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .reclamations-form__row,
+  .reclamations-filters,
+  .reclamations-info-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .reclamations-card__head,
+  .reclamations-form,
+  .reclamations-filters,
+  .reclamations-list,
+  .reclamations-modal__body {
+    padding: 18px;
+  }
+
+  .reclamations-chat__composer {
+    grid-template-columns: 1fr;
+  }
+}

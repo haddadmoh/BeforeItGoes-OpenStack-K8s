@@ -25,7 +25,7 @@ export class UiTranslatePipe implements PipeTransform, OnDestroy {
       return '';
     }
 
-    if (currentLanguage === 'en' || nextValue.trim().length > 50) {
+    if (currentLanguage === 'en' || nextValue.trim().length > 300) {
       this.lastValue = nextValue;
       this.lastLanguage = currentLanguage;
       this.translatedValue = nextValue;

@@ -71,6 +71,28 @@ export class SubscriptionsPlanComponent implements OnInit {
       });
   }
 
+  toggleStatus(plan: SubscriptionPlan): void {
+    if (!plan.idSubscriptionPlan) return;
+
+    this.successMessage = '';
+    this.errorMessage = '';
+    this.planService.toggleStatus(plan.idSubscriptionPlan)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.subscriptionPlans = this.subscriptionPlans.map((item) =>
+            item.idSubscriptionPlan === updated.idSubscriptionPlan
+              ? { ...item, status: updated.status, updatedAt: updated.updatedAt }
+              : item
+          );
+          this.successMessage = `Plan ${updated.status === 'ACTIVE' ? 'activé' : 'désactivé'} avec succès.`;
+        },
+        error: (error) => {
+          this.errorMessage = this.extractErrorMessage(error, 'Impossible de changer le statut du plan.');
+        },
+      });
+  }
+
   // Getter pour les plans filtrés
   get filteredPlans(): SubscriptionPlan[] {
     const query = this.filterForm.value.query?.toLowerCase() || '';
@@ -117,5 +139,13 @@ export class SubscriptionsPlanComponent implements OnInit {
     const end = new Date(plan.activeOffer.endDate);
 
     return now >= start && now <= end;
+  }
+
+  getPlanFeatures(plan: SubscriptionPlan): string[] {
+    return (plan.description || 'Standard BeforeItGoes subscription plan')
+      .split(/[.;\n]/)
+      .map((feature) => feature.trim())
+      .filter(Boolean)
+      .slice(0, 4);
   }
 }

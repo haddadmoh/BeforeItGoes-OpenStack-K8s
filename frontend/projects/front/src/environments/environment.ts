@@ -1,6 +1,7 @@
 export const environment = {
   apiBaseUrl: 'http://localhost:8089/backend',
   adminAppUrl: 'http://localhost:4201',
+  faceIdApiUrl: 'http://localhost:8002',
 
   firebase: {
     apiKey: "AIzaSyAmImhiM28b7n5JgQDkci6Fhct8XuoUSEQ",

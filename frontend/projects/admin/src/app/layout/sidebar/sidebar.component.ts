@@ -29,6 +29,7 @@ export class SidebarComponent {
   readonly isDashboardActive = computed(() => this.currentUrl().startsWith('/admin/dashboard'));
   readonly isUsersActive = computed(() => this.currentUrl().startsWith('/admin/users'));
   readonly isReclamationsActive = computed(() => this.currentUrl().startsWith('/admin/reclamations'));
+  readonly isSubscriptionsActive = computed(() => this.currentUrl() === '/admin/subscriptions');
   readonly isDonationsActive = computed(() => {
     const currentUrl = this.currentUrl();
     return currentUrl.startsWith('/admin/donations') || currentUrl.startsWith('/admin/associations');

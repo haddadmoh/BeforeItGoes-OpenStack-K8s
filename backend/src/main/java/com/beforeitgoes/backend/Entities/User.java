@@ -106,6 +106,12 @@ public class User {
     @Column(length = 120)
     private String currentSessionId;
 
+    @Column(length = 128)
+    private String rememberTokenHash;
+
+    @Column
+    private LocalDateTime rememberTokenExpiresAt;
+
     @PrePersist
     protected void onCreate() {
         LocalDateTime now = LocalDateTime.now();
