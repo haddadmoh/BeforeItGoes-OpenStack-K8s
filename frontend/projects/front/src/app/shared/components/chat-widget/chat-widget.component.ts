@@ -4,12 +4,13 @@ import { AfterViewChecked, Component, ElementRef, ViewChild, inject } from '@ang
 
 import { ChatAutocompleteSuggestionDto, ChatMessageDto } from '../../../core/models/chat.model';
 import { ChatService } from '../../../core/services/chat.service';
+import { UiTranslatePipe } from '../../pipes/ui-translate.pipe';
 import { ChatInputComponent } from '../chat-input/chat-input.component';
 import { ChatMessageComponent } from '../chat-message/chat-message.component';
 
 @Component({
   selector: 'app-chat-widget',
-  imports: [CommonModule, ChatInputComponent, ChatMessageComponent],
+  imports: [CommonModule, ChatInputComponent, ChatMessageComponent, UiTranslatePipe],
   templateUrl: './chat-widget.component.html',
   styleUrl: './chat-widget.component.scss',
 })

@@ -27,7 +27,7 @@
   padding: 8px 12px;
 
   &--mine {
-    background: #696cff;
+    background: var(--big-color-primary-700);
     border-bottom-right-radius: 4px;
     color: #fff;
   }
@@ -67,15 +67,15 @@
 }
 // ── ✅ AI Suggestion ──
 .btn-outline-primary {
-  border-color: #696cff;
-  color: #696cff;
+  border-color: var(--big-color-primary-700);
+  color: var(--big-color-primary-700);
   transition: all 0.2s ease;
 
   &:hover:not(:disabled) {
-    background: #696cff;
+    background: var(--big-color-primary-700);
     color: #fff;
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(105, 108, 255, 0.25);
+    box-shadow: 0 4px 12px rgb(15 118 96 / 25%);
   }
 
   &:disabled {

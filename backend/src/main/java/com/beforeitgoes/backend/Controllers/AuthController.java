@@ -5,6 +5,7 @@ import com.beforeitgoes.backend.dto.auth.EmailVerificationResponseDto;
 import com.beforeitgoes.backend.dto.auth.EmailVerificationCodeRequestDto;
 import com.beforeitgoes.backend.dto.auth.ForgotPasswordRequestDto;
 import com.beforeitgoes.backend.dto.auth.PasswordResetTokenStatusResponseDto;
+import com.beforeitgoes.backend.dto.auth.QuickLoginRequestDto;
 import com.beforeitgoes.backend.dto.auth.RecaptchaConfigResponseDto;
 import com.beforeitgoes.backend.dto.auth.ResendVerificationCodeRequestDto;
 import com.beforeitgoes.backend.dto.auth.ResetPasswordRequestDto;
@@ -47,6 +48,11 @@ public class AuthController {
     @PostMapping("/signin")
     public ResponseEntity<AuthResponseDto> signIn(@Valid @RequestBody SignInRequestDto requestDto) {
         return ResponseEntity.ok(authService.signIn(requestDto));
+    }
+
+    @PostMapping("/quick-login")
+    public ResponseEntity<AuthResponseDto> quickLogin(@Valid @RequestBody QuickLoginRequestDto requestDto) {
+        return ResponseEntity.ok(authService.quickLogin(requestDto));
     }
 
     @GetMapping("/recaptcha-config")

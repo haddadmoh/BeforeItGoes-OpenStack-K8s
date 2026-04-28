@@ -12,6 +12,7 @@ export interface SubscriptionPlan {
   status: 'ACTIVE' | 'INACTIVE';
   createdAt?: string;
   updatedAt?: string;
+  subscribersCount?: number;
 
     activeOffer?: {
     discountPercentage: number;
@@ -44,6 +45,10 @@ export class SubscriptionPlanService {
 
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
+  }
+
+  toggleStatus(id: number): Observable<SubscriptionPlan> {
+    return this.http.patch<SubscriptionPlan>(`${this.apiUrl}/${id}/toggle-status`, {});
   }
   getAllWithOffers() {
   return this.http.get<SubscriptionPlan[]>(`${this.apiUrl}/withCount`);

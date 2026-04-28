@@ -2,6 +2,7 @@ package com.beforeitgoes.backend.Services.Abonnement;
 
 import com.beforeitgoes.backend.Entities.Abonnement.OfferPlan;
 import com.beforeitgoes.backend.Entities.Abonnement.SubscriptionPlan;
+import com.beforeitgoes.backend.Entities.Abonnement.SubscriptionPlanStatus;
 import com.beforeitgoes.backend.Repositories.Abonnement.SubscriptionPlanRepository;
 import com.beforeitgoes.backend.Repositories.Abonnement.SubscriptionRepository;
 import com.beforeitgoes.backend.dto.SubscriptionPlan.OfferDto;
@@ -71,6 +72,22 @@ public class SubscriptionPlanServiceImp implements ISubscriptionPlanServices{
             existingPlan.setDescription(subscriptionPlan.getDescription());
         }
 
+        existingPlan.setUpdatedAt(LocalDateTime.now());
+
+        return subscriptionPlanRepository.save(existingPlan);
+    }
+
+    @Override
+    public SubscriptionPlan toggleSubscriptionPlanStatus(Long idSubscriptionPlan) {
+        SubscriptionPlan existingPlan = subscriptionPlanRepository
+                .findById(idSubscriptionPlan)
+                .orElseThrow(() -> new RuntimeException("Plan not found"));
+
+        existingPlan.setStatus(
+                existingPlan.getStatus() == SubscriptionPlanStatus.ACTIVE
+                        ? SubscriptionPlanStatus.INACTIVE
+                        : SubscriptionPlanStatus.ACTIVE
+        );
         existingPlan.setUpdatedAt(LocalDateTime.now());
 
         return subscriptionPlanRepository.save(existingPlan);

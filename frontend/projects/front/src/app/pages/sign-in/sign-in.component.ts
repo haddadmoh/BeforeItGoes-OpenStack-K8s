@@ -33,6 +33,7 @@ export class SignInComponent implements OnInit {
   readonly signInForm = this.formBuilder.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required]],
+    rememberAccount: [true],
   });
 
   readonly faceIdForm = this.formBuilder.group({
@@ -61,6 +62,12 @@ export class SignInComponent implements OnInit {
       this.infoMessage = 'Please sign in to continue.';
     } else if (reason === 'external') {
       this.errorMessage = message?.trim() || 'The external authentication flow could not be completed.';
+    }
+
+    const rememberedEmail = this.route.snapshot.queryParamMap.get('email');
+    if (rememberedEmail) {
+      this.signInForm.patchValue({ email: rememberedEmail });
+      this.faceIdForm.patchValue({ email: rememberedEmail });
     }
   }
 
@@ -93,7 +100,7 @@ export class SignInComponent implements OnInit {
       .signIn({
         email: (this.signInForm.controls.email.value ?? '').trim(),
         password: this.signInForm.controls.password.value ?? '',
-      })
+      }, this.signInForm.controls.rememberAccount.value === true)
       .subscribe({
         next: (response) => {
           this.isSubmitting = false;

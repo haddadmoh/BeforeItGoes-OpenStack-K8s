@@ -19,10 +19,18 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.LocalDateTime;
+import java.util.HexFormat;
+import java.util.UUID;
+
 @Service
 public class AuthService {
 
     private static final int MAX_FAILED_ATTEMPTS = 3;
+    private static final int REMEMBER_TOKEN_DAYS = 30;
     private static final String FORGOT_PASSWORD_GENERIC_MESSAGE = "If an account exists for this email, a reset link has been sent.";
 
     private final UserRepository userRepository;
@@ -152,7 +160,32 @@ public class AuthService {
 
         userAccountService.rotateSession(user);
         userAccountService.save(user);
-        return authTokenService.issue(user);
+        String rememberToken = Boolean.TRUE.equals(requestDto.rememberAccount()) ? issueRememberToken(user) : null;
+        userAccountService.save(user);
+        return authTokenService.issue(user, rememberToken);
+    }
+
+    @Transactional
+    public AuthResponseDto quickLogin(QuickLoginRequestDto requestDto) {
+        User user = userRepository.findById(requestDto.userId())
+                .orElseThrow(() -> new InvalidCredentialsException("Session expired, please sign in again.", null));
+
+        userAccountService.ensureStatusActive(user);
+
+        if (user.getRememberTokenHash() == null
+                || user.getRememberTokenExpiresAt() == null
+                || user.getRememberTokenExpiresAt().isBefore(LocalDateTime.now())
+                || !user.getRememberTokenHash().equals(hashRememberToken(requestDto.rememberToken()))) {
+            user.setRememberTokenHash(null);
+            user.setRememberTokenExpiresAt(null);
+            userAccountService.save(user);
+            throw new InvalidCredentialsException("Session expired, please sign in again.", null);
+        }
+
+        userAccountService.rotateSession(user);
+        String nextRememberToken = issueRememberToken(user);
+        userAccountService.save(user);
+        return authTokenService.issue(user, nextRememberToken);
     }
 
     @Transactional
@@ -298,5 +331,22 @@ public class AuthService {
                 .queryParam("token", token)
                 .build()
                 .toUriString();
+    }
+
+    private String issueRememberToken(User user) {
+        String rawToken = UUID.randomUUID() + "." + UUID.randomUUID();
+        user.setRememberTokenHash(hashRememberToken(rawToken));
+        user.setRememberTokenExpiresAt(LocalDateTime.now().plusDays(REMEMBER_TOKEN_DAYS));
+        return rawToken;
+    }
+
+    private String hashRememberToken(String rawToken) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(rawToken.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash);
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("SHA-256 is not available.", exception);
+        }
     }
 }

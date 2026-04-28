@@ -11,11 +11,13 @@ import {
   Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { RouterLink } from '@angular/router';
 
 import { LinkedAuthProviderDto, UserProfileResponseDto, UserRole } from '../../core/models/auth.model';
 import { AvatarConfig } from '../../core/models/avatar.model';
 import { AuthService } from '../../core/services/auth.service';
 import { AvatarService } from '../../core/services/avatar.service';
+import { ReclamationService } from '../../core/services/reclamation.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { formatOpeningRange, getTimeValueInMinutes } from '../../core/utils/opening-hours.util';
 import { AvatarDisplayComponent } from '../../shared/components/avatar-display/avatar-display.component';
@@ -34,6 +36,7 @@ const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 type ProfileMode = 'view' | 'edit' | 'password' | 'face';
 type FaceStatusShape = Pick<UserProfileResponseDto, 'faceEnrolled' | 'faceEnrolledAt' | 'faceLastVerifiedAt' | 'faceDisabledAt'>;
 type ProfileField = { label: string; value: string | null | undefined };
+type RoleActionCard = { label: string; description: string; route?: string; adminPortal?: boolean; accent: string };
 
 @Component({
   selector: 'app-profile',
@@ -45,6 +48,7 @@ type ProfileField = { label: string; value: string | null | undefined };
     AvatarDisplayComponent,
     AutocompleteInputComponent,
     UiTranslatePipe,
+    RouterLink,
   ],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
@@ -58,6 +62,7 @@ export class ProfileComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly translationService = inject(TranslationService);
+  private readonly reclamationService = inject(ReclamationService);
 
   isLoading = true;
   isSavingProfile = false;
@@ -74,6 +79,8 @@ export class ProfileComponent implements OnInit {
   selectedPhotoFile: File | null = null;
   selectedPhotoPreview = '';
   private initialProfileValue = '';
+  reclamationSummaryCount = 0;
+  isLoadingReclamationSummary = false;
 
   readonly profileForm = this.formBuilder.group({
     fullName: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(120)]],
@@ -98,7 +105,6 @@ export class ProfileComponent implements OnInit {
   );
 
   ngOnInit(): void {
-    console.log('PROFILE LOADED');
     this.translatePage();
 
     this.route.data.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((data) => {
@@ -153,6 +159,10 @@ export class ProfileComponent implements OnInit {
     return this.isVendor || this.isRecyclePartner;
   }
 
+  get isAdmin(): boolean {
+    return this.currentRole === 'ADMIN';
+  }
+
   get profileTypeLabel(): string {
     if (this.isVendor) {
       return 'Vendor Store';
@@ -175,6 +185,70 @@ export class ProfileComponent implements OnInit {
     }
 
     return 'Your profile stays simple and readable, with actions separated from the account overview.';
+  }
+
+  get roleHeadline(): string {
+    if (this.isAdmin) {
+      return 'Administration cockpit';
+    }
+
+    if (this.isVendor) {
+      return 'Vendor operations';
+    }
+
+    if (this.isRecyclePartner) {
+      return 'Recycling partner workspace';
+    }
+
+    return 'Client activity hub';
+  }
+
+  get roleSummary(): string {
+    if (this.isAdmin) {
+      return 'Jump quickly into moderation, users and platform analytics from a profile view that keeps admin actions separate.';
+    }
+
+    if (this.isVendor) {
+      return 'Manage food recovery flows: marketplace visibility, donations, weekly goals and waste declarations.';
+    }
+
+    if (this.isRecyclePartner) {
+      return 'Focus on assigned lots, collections, treatment records and traceable recycling outcomes.';
+    }
+
+    return 'Find your support, marketplace and event actions without mixing them with account security.';
+  }
+
+  get roleActionCards(): RoleActionCard[] {
+    if (this.isAdmin) {
+      return [
+        { label: 'Admin dashboard', description: 'Open the operational analytics workspace.', adminPortal: true, accent: 'primary' },
+        { label: 'Manage claims', description: 'Review customer support and escalation queues.', adminPortal: true, accent: 'danger' },
+        { label: 'Manage users', description: 'Audit users, roles and account status.', adminPortal: true, accent: 'gold' },
+      ];
+    }
+
+    if (this.isVendor) {
+      return [
+        { label: 'Create donation', description: 'Redistribute eligible unsold food to associations.', route: '/donations', accent: 'primary' },
+        { label: 'Declare waste lot', description: 'Send non-consumable stock into the recycling flow.', route: '/recyclage/declarer', accent: 'success' },
+        { label: 'My waste lots', description: 'Track declared lots and treatment progress.', route: '/recyclage/mes-dechets', accent: 'gold' },
+      ];
+    }
+
+    if (this.isRecyclePartner) {
+      return [
+        { label: 'Available waste', description: 'Review lots ready for partner assignment.', route: '/recyclage/available-waste', accent: 'primary' },
+        { label: 'Assigned lots', description: 'Manage lots already taken in charge.', route: '/recyclage/dechets-assignes', accent: 'success' },
+        { label: 'Collections', description: 'Track collection planning and completion.', route: '/recyclage/collectes', accent: 'gold' },
+      ];
+    }
+
+    return [
+      { label: 'Browse offers', description: 'Find discounted food offers nearby.', route: '/shop', accent: 'primary' },
+      { label: 'Submit a claim', description: 'Open a support request for an order or offer.', route: '/reclamations', accent: 'danger' },
+      { label: 'Events', description: 'Discover community food recovery events.', route: '/events', accent: 'gold' },
+    ];
   }
 
   get heroThemeClass(): string {
@@ -498,6 +572,10 @@ export class ProfileComponent implements OnInit {
     void this.router.navigate(['/avatar-setup']);
   }
 
+  openAdminPortal(): void {
+    this.authService.redirectToAdminPortal();
+  }
+
   handlePhotoSelection(file: File | null): void {
     if (!this.isVendor) {
       this.selectedPhotoFile = null;
@@ -542,6 +620,34 @@ export class ProfileComponent implements OnInit {
       .join(' ');
   }
 
+  openReclamations(): void {
+    void this.router.navigate(['/reclamations']);
+  }
+
+  private loadReclamationSummary(): void {
+    const userId = this.profile?.id ?? this.authService.session()?.userId;
+    if (!userId || (!this.isClient && !this.isVendor)) {
+      this.reclamationSummaryCount = 0;
+      return;
+    }
+
+    this.isLoadingReclamationSummary = true;
+    const request = this.isVendor
+      ? this.reclamationService.searchByVendor(userId, {}, 0, 1)
+      : this.reclamationService.getAllByClient(userId, 0, 1);
+
+    request.subscribe({
+      next: (data) => {
+        this.reclamationSummaryCount = data.totalElements ?? data.content?.length ?? 0;
+        this.isLoadingReclamationSummary = false;
+      },
+      error: () => {
+        this.reclamationSummaryCount = 0;
+        this.isLoadingReclamationSummary = false;
+      },
+    });
+  }
+
   private loadProfile(): void {
     this.isLoading = true;
     this.errorMessage = '';
@@ -556,6 +662,7 @@ export class ProfileComponent implements OnInit {
         this.handlePhotoSelection(null);
         this.applyRouteMode();
         this.isLoading = false;
+        this.loadReclamationSummary();
       },
       error: (error) => {
         this.isLoading = false;

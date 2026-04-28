@@ -34,7 +34,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         error instanceof HttpErrorResponse &&
         token &&
         isInternalApiRequest &&
-        (error.status === 401 || error.status === 403 || error.status === 423)
+        (error.status === 401 || error.status === 423)
       ) {
         authService.forceLogout();
         void router.navigate(['/sign-in'], {

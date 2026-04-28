@@ -3,8 +3,11 @@
 }
 
 .chat-input {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 10px;
+  max-height: min(260px, 42vh);
+  min-height: 0;
 }
 
 .chat-input__suggestions {
@@ -12,6 +15,8 @@
   border: 1px solid rgb(15 92 77 / 9%);
   border-radius: 16px;
   box-shadow: 0 12px 24px rgb(23 23 23 / 8%);
+  max-height: 118px;
+  overflow-y: auto;
   padding: 8px;
 }
 
@@ -22,6 +27,7 @@
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%);
   display: grid;
   gap: 10px;
+  min-height: 0;
   padding: 10px;
 }
 
@@ -34,7 +40,7 @@
   line-height: 1.45;
   max-height: 80px;
   min-height: 52px;
-  overflow-y: hidden;
+  overflow-y: auto;
   padding: 8px 10px 0;
   resize: none;
   width: 100%;
@@ -47,6 +53,7 @@
 .chat-input__toolbar {
   align-items: center;
   display: flex;
+  flex: 0 0 auto;
   gap: 12px;
   justify-content: space-between;
 }
@@ -85,11 +92,12 @@
 
 @media (max-width: 767px) {
   .chat-input__toolbar {
-    align-items: flex-start;
-    flex-direction: column;
+    align-items: center;
+    flex-direction: row;
   }
 
   .chat-input__send {
     align-self: flex-end;
+    min-width: 92px;
   }
 }

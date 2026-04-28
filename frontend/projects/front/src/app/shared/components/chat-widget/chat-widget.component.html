@@ -6,17 +6,17 @@
     [attr.aria-label]="isOpen ? 'Close BeforeItGoes assistant' : 'Open BeforeItGoes assistant'"
     (click)="toggle()"
   >
-    {{ isOpen ? 'Close' : 'Ask BeforeItGoes' }}
+    {{ (isOpen ? 'Close' : 'Ask BeforeItGoes') | uiTranslate }}
   </button>
 
   <section *ngIf="isOpen" class="chat-widget__panel" aria-label="BeforeItGoes assistant">
     <header class="chat-widget__header">
       <div class="chat-widget__header-copy">
-        <span class="chat-widget__eyebrow">BeforeItGoes Assistant</span>
-        <h3>AI Help</h3>
-        <p>Ask about routes, settings, donations, reclamations, recycling, subscriptions, events, and account help.</p>
+        <span class="chat-widget__eyebrow" data-i18n>BeforeItGoes Assistant</span>
+        <h3 data-i18n>AI Help</h3>
+        <p data-i18n>Ask about routes, settings, donations, reclamations, recycling, subscriptions, events, and account help.</p>
       </div>
-      <button type="button" class="chat-widget__clear" [disabled]="isSending" (click)="clearConversation()">Clear</button>
+      <button type="button" class="chat-widget__clear" [disabled]="isSending" (click)="clearConversation()" data-i18n>Clear</button>
     </header>
 
     <div #messagesContainer class="chat-widget__messages" data-no-translate>

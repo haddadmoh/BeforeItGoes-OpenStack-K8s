@@ -37,11 +37,11 @@
 
     <div class="chat-input__toolbar">
       <div class="chat-input__meta">
-        <span>Type for live suggestions</span>
-        <span *ngIf="isLoading()">Updating suggestions...</span>
+        <span data-i18n>Type for live suggestions</span>
+        <span *ngIf="isLoading()" data-i18n>Updating suggestions...</span>
       </div>
 
-      <button type="button" class="chat-input__send" [disabled]="disabled || !value.trim()" (click)="submit()">Send</button>
+      <button type="button" class="chat-input__send" [disabled]="disabled || !value.trim()" (click)="submit()" data-i18n>Send</button>
     </div>
   </div>
 </div>

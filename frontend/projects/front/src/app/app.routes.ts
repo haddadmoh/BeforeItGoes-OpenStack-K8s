@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 
 import { authGuard } from './core/guards/auth.guard';
 import { guestGuard } from './core/guards/guest.guard';
+import { roleGuard } from './core/guards/role.guard';
 
 export const routes: Routes = [
   {
@@ -21,6 +22,12 @@ export const routes: Routes = [
         canActivate: [guestGuard],
         loadComponent: () =>
           import('./pages/sign-in/sign-in.component').then((module) => module.SignInComponent),
+      },
+      {
+        path: 'quick-login',
+        canActivate: [guestGuard],
+        loadComponent: () =>
+          import('./pages/quick-login/quick-login.component').then((module) => module.QuickLoginComponent),
       },
       {
         path: 'sign-up',
@@ -91,9 +98,9 @@ export const routes: Routes = [
       },
       {
         path: 'reclamations',
-        canActivate: [authGuard],
+        canActivate: [roleGuard(['CLIENT', 'VENDOR'])],
         loadComponent: () =>
-          import('./pages/reclamations/reclamation.component').then((m) => m.ReclamationComponent),
+          import('./pages/reclamations-page/reclamations-page.component').then((m) => m.ReclamationsPageComponent),
       },
       {
         path: 'recycle-partners',

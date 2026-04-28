@@ -1,0 +1,231 @@
+.subscriptions-admin {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.subscriptions-admin__hero,
+.subscriptions-admin__filters,
+.subscriptions-admin__table-card,
+.subscriptions-admin__state,
+.subscriptions-admin__empty,
+.subscriptions-admin__modal {
+  background: #fff;
+  border: 1px solid var(--big-color-border);
+  border-radius: var(--big-radius-lg);
+  box-shadow: var(--big-shadow-sm);
+}
+
+.subscriptions-admin__hero {
+  padding: 1.35rem;
+}
+
+.subscriptions-admin__eyebrow {
+  color: var(--big-color-primary-700);
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.subscriptions-admin__hero h2,
+.subscriptions-admin__modal h3 {
+  color: var(--big-color-ink);
+  font-weight: 900;
+  margin: 0.25rem 0;
+}
+
+.subscriptions-admin__hero p {
+  color: var(--big-color-muted);
+  margin: 0;
+}
+
+.subscriptions-admin__filters {
+  align-items: end;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+  padding: 1rem;
+}
+
+.subscriptions-admin__filter-actions,
+.subscriptions-admin__row-actions,
+.subscriptions-admin__pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.subscriptions-admin__table-card {
+  overflow: hidden;
+}
+
+.subscriptions-admin__table-head {
+  align-items: center;
+  border-bottom: 1px solid var(--big-color-border);
+  display: flex;
+  justify-content: space-between;
+  padding: 1rem 1.2rem;
+}
+
+.subscriptions-admin__table-head strong {
+  color: var(--big-color-primary-800);
+  font-size: 1.4rem;
+  font-weight: 950;
+}
+
+.subscriptions-admin__table-head span,
+.subscriptions-admin__table small {
+  color: var(--big-color-muted);
+}
+
+.subscriptions-admin__table {
+  margin: 0;
+}
+
+.subscriptions-admin__table th {
+  color: var(--big-color-muted);
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.subscriptions-admin__table td {
+  vertical-align: middle;
+}
+
+.subscriptions-admin__table td strong,
+.subscriptions-admin__table td small {
+  display: block;
+}
+
+.subscriptions-admin__row-actions {
+  justify-content: flex-end;
+}
+
+.subscriptions-admin__row-actions .form-select {
+  min-width: 120px;
+  width: auto;
+}
+
+.subscriptions-admin__status {
+  border-radius: 999px;
+  display: inline-flex;
+  font-size: 0.74rem;
+  font-weight: 900;
+  padding: 0.35rem 0.65rem;
+  text-transform: uppercase;
+}
+
+.subscriptions-admin__status--active {
+  background: #e6f7ed;
+  color: #177245;
+}
+
+.subscriptions-admin__status--expired {
+  background: #eef1f5;
+  color: #667085;
+}
+
+.subscriptions-admin__status--suspended {
+  background: #fff6df;
+  color: #93640d;
+}
+
+.subscriptions-admin__status--cancelled {
+  background: #fff0ed;
+  color: #9b2d1f;
+}
+
+.subscriptions-admin__state,
+.subscriptions-admin__empty {
+  align-items: center;
+  color: var(--big-color-muted);
+  display: flex;
+  gap: 0.65rem;
+  justify-content: center;
+  min-height: 130px;
+  padding: 1.25rem;
+  text-align: center;
+}
+
+.subscriptions-admin__empty {
+  border: 0;
+  box-shadow: none;
+  display: grid;
+}
+
+.subscriptions-admin__empty i {
+  color: var(--big-color-primary-700);
+  font-size: 2rem;
+}
+
+.subscriptions-admin__pagination {
+  border-top: 1px solid var(--big-color-border);
+  justify-content: flex-end;
+  padding: 1rem 1.2rem;
+}
+
+.subscriptions-admin__modal-backdrop {
+  align-items: center;
+  background: rgb(7 28 31 / 38%);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 1rem;
+  position: fixed;
+  z-index: 2000;
+}
+
+.subscriptions-admin__modal {
+  max-width: 620px;
+  padding: 1.25rem;
+  width: min(100%, 620px);
+}
+
+.subscriptions-admin__modal header {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.subscriptions-admin__modal dl {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.subscriptions-admin__modal dl div {
+  background: var(--big-color-surface-soft);
+  border-radius: var(--big-radius-sm);
+  padding: 0.85rem;
+}
+
+.subscriptions-admin__modal dt {
+  color: var(--big-color-muted);
+  font-size: 0.75rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.subscriptions-admin__modal dd {
+  color: var(--big-color-ink);
+  font-weight: 800;
+  margin: 0.2rem 0 0;
+}
+
+@media (max-width: 1199.98px) {
+  .subscriptions-admin__filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767.98px) {
+  .subscriptions-admin__filters {
+    grid-template-columns: 1fr;
+  }
+
+  .subscriptions-admin__row-actions {
+    justify-content: flex-start;
+  }
+}

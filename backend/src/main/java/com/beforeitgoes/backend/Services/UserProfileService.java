@@ -104,7 +104,7 @@ public class UserProfileService {
         }
 
         String photoUrl = (user.getRole() == Role.VENDOR || user.getRole() == Role.RECYCLE_PARTNER) && localFileStorageService.hasFile(photo)
-                ? localFileStorageService.storeBusinessPhoto(photo)
+                ? localFileStorageService.storeBusinessPhoto(photo, user.getId())
                 : requestDto.photoUrl();
 
         if (user.getRole() == Role.CLIENT) {

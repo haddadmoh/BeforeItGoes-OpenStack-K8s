@@ -1,93 +1,78 @@
-<header class="ltn__header-area ltn__header-5 ltn__header-transparent gradient-color-4---">
-  <div class="ltn__header-top-area">
+<header class="front-header">
+  <div class="front-header__top" aria-label="BeforeItGoes contact bar">
     <div class="container">
-      <div class="row">
-        <div class="col-md-7">
-          <div class="ltn__top-bar-menu">
-            <ul>
-              <li><a href="mailto:contact@beforeitgoes.com" data-no-translate><i class="icon-mail"></i> contact@beforeitgoes.com</a></li>
-              <li><i class="icon-placeholder"></i> <span data-i18n>Tunisia</span></li>
-            </ul>
-          </div>
+      <div class="front-header__top-inner">
+        <div class="front-header__support">
+          <a href="mailto:contact@beforeitgoes.com" data-no-translate>
+            <i class="icon-mail" aria-hidden="true"></i>
+            <span>contact@beforeitgoes.com</span>
+          </a>
+          <span>
+            <i class="icon-placeholder" aria-hidden="true"></i>
+            <span data-i18n>Tunisia</span>
+          </span>
         </div>
-        <div class="col-md-5">
-          <div class="top-bar-right text-end">
-            <div *ngIf="currentUserWeather() as userWeather" class="header-weather-chip" data-no-translate>
-              <strong>{{ userWeatherLabel() }}</strong>
-              <span>{{ userWeatherHint() }}</span>
-            </div>
-            <div class="ltn__social-media">
-              <ul>
-                <li><a href="#" title="Facebook"><i class="fab fa-facebook-f"></i></a></li>
-                <li><a href="#" title="Twitter"><i class="fab fa-twitter"></i></a></li>
-                <li><a href="#" title="Instagram"><i class="fab fa-instagram"></i></a></li>
-              </ul>
-            </div>
+
+        <div class="front-header__top-actions">
+          <div *ngIf="currentUserWeather() as userWeather" class="header-weather-chip" data-no-translate>
+            <strong>{{ userWeatherLabel() }}</strong>
+            <span>{{ userWeatherHint() }}</span>
+          </div>
+
+          <div class="front-header__social" aria-label="Social links">
+            <a href="#" title="Facebook" aria-label="Facebook"><i class="fab fa-facebook-f" aria-hidden="true"></i></a>
+            <a href="#" title="Twitter" aria-label="Twitter"><i class="fab fa-twitter" aria-hidden="true"></i></a>
+            <a href="#" title="Instagram" aria-label="Instagram"><i class="fab fa-instagram" aria-hidden="true"></i></a>
           </div>
         </div>
       </div>
     </div>
   </div>
 
-  <div class="ltn__header-middle-area ltn__header-sticky ltn__sticky-bg-white">
+  <div class="front-header__bar">
     <div class="container">
-      <div class="row align-items-center">
-        <div class="col">
-          <div class="site-logo">
-            <a routerLink="/home" (click)="closeMobileMenu()">
-              <img src="img/logo.png" alt="BeforeItGoes" height="90" />
-            </a>
-          </div>
-        </div>
+      <div class="front-header__bar-inner">
+        <a class="front-header__brand" routerLink="/home" (click)="closeMobileMenu()" aria-label="BeforeItGoes home">
+          <span class="front-header__logo-shell">
+            <img src="img/logo.png" alt="BeforeItGoes" />
+          </span>
+          <span class="front-header__brand-copy">
+            <strong data-no-translate>BeforeItGoes</strong>
+            <small data-i18n>Circular food platform</small>
+          </span>
+        </a>
 
-        <div class="col header-menu-column d-none d-xl-block">
-          <nav>
-            <div class="ltn__main-menu">
-              <ul>
-                <li><a data-i18n routerLink="/home" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: true }">Home</a></li>
-                <li><a data-i18n routerLink="/about" routerLinkActive="active-link">About</a></li>
-                <li><a data-i18n routerLink="/events" routerLinkActive="active-link">Events</a></li>
-                <li><a data-i18n routerLink="/shop" routerLinkActive="active-link">Shop</a></li>
-                <li><a data-i18n routerLink="/recycle-partners" routerLinkActive="active-link">Recycle Partners</a></li>
-                <li *ngIf="isAuthenticated() && isVendor()"><a data-i18n routerLink="/donations" routerLinkActive="active-link">My Donations</a></li>
-                <li *ngIf="isAuthenticated() && isClient()"><a data-i18n routerLink="/reclamations" routerLinkActive="active-link">Reclamations</a></li>
-                <li><a data-i18n routerLink="/recyclage" routerLinkActive="active-link">Recyclage</a></li>
-                <li><a data-i18n routerLink="/subscriptions" routerLinkActive="active-link">Abonnements</a></li>
-                <li><a data-i18n routerLink="/contact" routerLinkActive="active-link">Contact</a></li>
-                <li *ngIf="!isAuthenticated()"><a data-i18n routerLink="/sign-in" routerLinkActive="active-link">Sign In</a></li>
-                <li *ngIf="!isAuthenticated()"><a data-i18n routerLink="/sign-up" routerLinkActive="active-link">Sign Up</a></li>
-                <li *ngIf="isAuthenticated()"><a data-i18n routerLink="/profile" routerLinkActive="active-link">Profile</a></li>
-                <li *ngIf="isAuthenticated()"><a data-i18n routerLink="/my-registrations" routerLinkActive="active-link">My Registrations</a></li>
-                <li *ngIf="canAccessAdmin()">
-                  <button data-i18n type="button" class="header-action-button" (click)="openAdminPortal()">Admin Portal</button>
-                </li>
-              </ul>
-            </div>
-          </nav>
-        </div>
+        <nav class="front-header__nav d-none d-xl-flex" aria-label="Primary navigation">
+          <a data-i18n routerLink="/home" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: true }">Home</a>
+          <a data-i18n routerLink="/events" routerLinkActive="active-link">Events</a>
+          <a data-i18n routerLink="/shop" routerLinkActive="active-link">Shop</a>
+          <a data-i18n routerLink="/recyclage" routerLinkActive="active-link">Recyclage</a>
+          <a data-i18n routerLink="/recycle-partners" routerLinkActive="active-link">Partners</a>
+          <a data-i18n routerLink="/subscriptions" routerLinkActive="active-link">Subscriptions</a>
 
-        <div *ngIf="isAuthenticated()" class="col-auto d-none d-xl-block">
-          <div class="header-user-menu" [class.is-open]="userMenuOpen()">
-            <button type="button" class="header-user-menu__trigger" (click)="toggleUserMenu()" [attr.aria-expanded]="userMenuOpen()">
-              <app-avatar-display [avatar]="currentAvatar()" size="sm" title="Navbar avatar"></app-avatar-display>
-
-              <span class="header-user-menu__meta">
-                <strong data-no-translate>{{ currentUserName() }}</strong>
-                <small data-i18n>Profile menu</small>
-              </span>
-
+          <div class="front-header-more" [class.is-open]="moreMenuOpen()">
+            <button
+              type="button"
+              class="front-header-more__trigger"
+              (click)="toggleMoreMenu()"
+              [attr.aria-expanded]="moreMenuOpen()"
+              aria-haspopup="menu"
+            >
+              <span data-i18n>More</span>
               <i class="fas fa-chevron-down" aria-hidden="true"></i>
             </button>
 
-            <div *ngIf="userMenuOpen()" class="header-user-menu__dropdown">
-              <button data-i18n type="button" (click)="openProfile()">Profile</button>
-              <button data-i18n type="button" (click)="openAvatarSetup()">Setup Avatar</button>
-              <button data-i18n type="button" (click)="logout()">Logout</button>
+            <div *ngIf="moreMenuOpen()" class="front-header-more__dropdown" role="menu">
+              <a data-i18n routerLink="/about" routerLinkActive="active-link" (click)="closeMoreMenu()" role="menuitem">About</a>
+              <a data-i18n routerLink="/contact" routerLinkActive="active-link" (click)="closeMoreMenu()" role="menuitem">Contact</a>
+              <a data-i18n *ngIf="isAuthenticated() && isVendor()" routerLink="/donations" routerLinkActive="active-link" (click)="closeMoreMenu()" role="menuitem">My Donations</a>
+              <a data-i18n *ngIf="isAuthenticated() && isClient()" routerLink="/reclamations" routerLinkActive="active-link" (click)="closeMoreMenu()" role="menuitem">Reclamations</a>
+              <a data-i18n *ngIf="isAuthenticated()" routerLink="/my-registrations" routerLinkActive="active-link" (click)="closeMoreMenu()" role="menuitem">My Registrations</a>
             </div>
           </div>
-        </div>
+        </nav>
 
-        <div class="col-auto d-none d-xl-block">
+        <div class="front-header__actions d-none d-xl-flex">
           <div class="header-language header-language--desktop" data-no-translate>
             <label class="header-language__label" for="front-language-select">Language</label>
             <select
@@ -98,27 +83,65 @@
             >
               <option value="en">English</option>
               <option value="fr">Francais</option>
-              <option value="ar">العربية</option>
+              <option value="ar">Arabic</option>
             </select>
           </div>
+
+          <ng-container *ngIf="!isAuthenticated(); else authenticatedDesktopActions">
+            <a data-i18n routerLink="/sign-in" class="front-header__signin">Sign In</a>
+            <a data-i18n routerLink="/sign-up" class="front-header__signup">Sign Up</a>
+          </ng-container>
+
+          <ng-template #authenticatedDesktopActions>
+            <div class="header-user-menu" [class.is-open]="userMenuOpen()">
+              <button
+                type="button"
+                class="header-user-menu__trigger"
+                (click)="toggleUserMenu()"
+                [attr.aria-expanded]="userMenuOpen()"
+                aria-haspopup="menu"
+              >
+                <app-avatar-display [avatar]="currentAvatar()" size="sm" title="Navbar avatar"></app-avatar-display>
+
+                <span class="header-user-menu__meta">
+                  <strong data-no-translate>{{ currentUserName() }}</strong>
+                  <small data-i18n>Account</small>
+                </span>
+
+                <i class="fas fa-chevron-down" aria-hidden="true"></i>
+              </button>
+
+              <div *ngIf="userMenuOpen()" class="header-user-menu__dropdown" role="menu">
+                <button data-i18n type="button" (click)="openProfile()" role="menuitem">Profile</button>
+                <button data-i18n type="button" (click)="openAvatarSetup()" role="menuitem">Setup Avatar</button>
+                <button data-i18n *ngIf="canAccessAdmin()" type="button" (click)="openAdminPortal()" role="menuitem">Admin Portal</button>
+                <button data-i18n type="button" (click)="switchAccount()" role="menuitem">Switch Account</button>
+                <button data-i18n type="button" (click)="logout()" role="menuitem">Logout</button>
+              </div>
+            </div>
+          </ng-template>
         </div>
 
-        <div class="col-auto">
-          <button class="front-mobile-toggle d-xl-none" type="button" (click)="toggleMobileMenu()">
-            <i class="fas fa-bars"></i>
-          </button>
-        </div>
+        <button
+          class="front-mobile-toggle d-xl-none"
+          type="button"
+          (click)="toggleMobileMenu()"
+          [attr.aria-expanded]="mobileMenuOpen()"
+          aria-label="Toggle navigation"
+        >
+          <i class="fas" [ngClass]="mobileMenuOpen() ? 'fa-times' : 'fa-bars'" aria-hidden="true"></i>
+        </button>
       </div>
     </div>
   </div>
 
   <div class="front-mobile-nav d-xl-none" [class.front-mobile-nav--open]="mobileMenuOpen()">
-    <nav>
+    <nav aria-label="Mobile navigation">
       <div *ngIf="isAuthenticated()" class="front-mobile-user">
         <app-avatar-display [avatar]="currentAvatar()" size="sm" title="Mobile avatar"></app-avatar-display>
         <div>
           <strong data-no-translate>{{ currentUserName() }}</strong>
-          <span data-i18n>Customize your mascot anytime</span>
+          <span data-i18n>Account and platform shortcuts</span>
         </div>
       </div>
 
@@ -132,27 +155,33 @@
         >
           <option value="en">English</option>
           <option value="fr">Francais</option>
-          <option value="ar">العربية</option>
+          <option value="ar">Arabic</option>
         </select>
       </div>
 
+      <span class="front-mobile-nav__section" data-i18n>Main navigation</span>
       <a data-i18n routerLink="/home" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMobileMenu()">Home</a>
-      <a data-i18n routerLink="/about" routerLinkActive="active-link" (click)="closeMobileMenu()">About</a>
       <a data-i18n routerLink="/events" routerLinkActive="active-link" (click)="closeMobileMenu()">Events</a>
       <a data-i18n routerLink="/shop" routerLinkActive="active-link" (click)="closeMobileMenu()">Shop</a>
+      <a data-i18n routerLink="/recyclage" routerLinkActive="active-link" (click)="closeMobileMenu()">Recyclage</a>
       <a data-i18n routerLink="/recycle-partners" routerLinkActive="active-link" (click)="closeMobileMenu()">Recycle Partners</a>
+      <a data-i18n routerLink="/subscriptions" routerLinkActive="active-link" (click)="closeMobileMenu()">Subscriptions</a>
+
+      <span class="front-mobile-nav__section" data-i18n>More</span>
+      <a data-i18n routerLink="/about" routerLinkActive="active-link" (click)="closeMobileMenu()">About</a>
+      <a data-i18n routerLink="/contact" routerLinkActive="active-link" (click)="closeMobileMenu()">Contact</a>
       <a data-i18n *ngIf="isAuthenticated() && isVendor()" routerLink="/donations" routerLinkActive="active-link" (click)="closeMobileMenu()">My Donations</a>
       <a data-i18n *ngIf="isAuthenticated() && isClient()" routerLink="/reclamations" routerLinkActive="active-link" (click)="closeMobileMenu()">Reclamations</a>
-      <a data-i18n routerLink="/recyclage" routerLinkActive="active-link" (click)="closeMobileMenu()">Recyclage</a>
-      <a data-i18n routerLink="/subscriptions" routerLinkActive="active-link" (click)="closeMobileMenu()">Abonnements</a>
-      <a data-i18n routerLink="/contact" routerLinkActive="active-link" (click)="closeMobileMenu()">Contact</a>
+      <a data-i18n *ngIf="isAuthenticated()" routerLink="/my-registrations" routerLinkActive="active-link" (click)="closeMobileMenu()">My Registrations</a>
+
+      <span class="front-mobile-nav__section" data-i18n>Account</span>
+      <a data-i18n *ngIf="isAuthenticated()" routerLink="/profile" routerLinkActive="active-link" (click)="closeMobileMenu()">Profile</a>
+      <a data-i18n *ngIf="isAuthenticated()" routerLink="/avatar-setup" routerLinkActive="active-link" (click)="closeMobileMenu()">Setup Avatar</a>
       <a data-i18n *ngIf="!isAuthenticated()" routerLink="/sign-in" routerLinkActive="active-link" (click)="closeMobileMenu()">Sign In</a>
       <a data-i18n *ngIf="!isAuthenticated()" routerLink="/sign-up" routerLinkActive="active-link" (click)="closeMobileMenu()">Sign Up</a>
-      <a data-i18n *ngIf="isAuthenticated()" routerLink="/profile" routerLinkActive="active-link" (click)="closeMobileMenu()">Profile</a>
-      <a data-i18n *ngIf="isAuthenticated()" routerLink="/my-registrations" routerLinkActive="active-link" (click)="closeMobileMenu()">My Registrations</a>
-      <a data-i18n *ngIf="isAuthenticated()" routerLink="/avatar-setup" routerLinkActive="active-link" (click)="closeMobileMenu()">Setup Avatar</a>
       <button data-i18n *ngIf="canAccessAdmin()" type="button" class="front-mobile-action" (click)="openAdminPortal()">Admin Portal</button>
-      <button data-i18n *ngIf="isAuthenticated()" type="button" class="front-mobile-action" (click)="logout()">Logout</button>
+      <button data-i18n *ngIf="isAuthenticated()" type="button" class="front-mobile-action" (click)="switchAccount()">Switch Account</button>
+      <button data-i18n *ngIf="isAuthenticated()" type="button" class="front-mobile-action front-mobile-action--danger" (click)="logout()">Logout</button>
     </nav>
   </div>
 </header>

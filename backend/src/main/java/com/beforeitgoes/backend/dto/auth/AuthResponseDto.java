@@ -14,6 +14,8 @@ public record AuthResponseDto(
         String sessionId,
         String token,
         long expiresInMs,
-        Instant expiresAt
+        Instant expiresAt,
+        String rememberToken,
+        String photoUrl
 ) {
 }

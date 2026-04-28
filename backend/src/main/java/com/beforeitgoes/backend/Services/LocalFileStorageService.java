@@ -40,10 +40,15 @@ public class LocalFileStorageService {
     }
 
     public String storeBusinessPhoto(MultipartFile file) {
+        return storeBusinessPhoto(file, null);
+    }
+
+    public String storeBusinessPhoto(MultipartFile file, Long userId) {
         validateImage(file);
 
         String extension = resolveExtension(file);
-        String generatedFileName = UUID.randomUUID() + extension;
+        String ownerPrefix = userId != null ? "user-" + userId : "pending";
+        String generatedFileName = ownerPrefix + "-" + System.currentTimeMillis() + "-" + UUID.randomUUID() + extension;
         Path targetDirectory = uploadRoot.resolve("vendor-photos");
         Path targetFile = targetDirectory.resolve(generatedFileName);
 

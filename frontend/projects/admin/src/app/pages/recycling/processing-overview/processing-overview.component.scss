@@ -30,7 +30,7 @@
   font-weight: 600;
   border-radius: 999px;
   background: #e7f1ff;
-  color: #696cff;
+  color: var(--big-color-primary-700);
 }
 
 .refresh-btn {
@@ -114,8 +114,8 @@
     color: #566a7f;
 
     &:focus {
-      border-color: #696cff;
-      box-shadow: 0 0 0 0.2rem rgba(105, 108, 255, 0.15);
+      border-color: var(--big-color-primary-700);
+      box-shadow: 0 0 0 0.2rem rgb(15 118 96 / 15%);
     }
   }
 }

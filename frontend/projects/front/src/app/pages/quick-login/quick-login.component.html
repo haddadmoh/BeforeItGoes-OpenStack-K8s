@@ -1,0 +1,55 @@
+<section class="quick-login section-bg-1">
+  <div class="container">
+    <div class="quick-login__head">
+      <span data-i18n>Choose account</span>
+      <h1 data-i18n>Continue with a remembered account</h1>
+      <p data-i18n>Pick an account to prefill sign-in. Password or a valid secure session is still required.</p>
+    </div>
+
+    <div *ngIf="errorMessage" class="quick-login__alert" data-i18n>{{ errorMessage }}</div>
+
+    <div *ngIf="rememberedAccounts.length === 0" class="quick-login__empty">
+      <h2 data-i18n>No remembered accounts yet</h2>
+      <p data-i18n>Sign in once with “Remember this account” enabled and it will appear here.</p>
+      <a routerLink="/sign-in" class="quick-login__primary" data-i18n>Go to sign in</a>
+    </div>
+
+    <div *ngIf="rememberedAccounts.length > 0" class="quick-login__grid">
+      <article *ngFor="let account of rememberedAccounts" class="quick-login-card">
+        <div class="quick-login-card__avatar" data-no-translate>
+          <app-avatar-display
+            *ngIf="account.avatar; else legacyAvatar"
+            [avatar]="account.avatar"
+            [hoverable]="false"
+            size="md"
+            [title]="account.fullName || account.email"
+          />
+          <ng-template #legacyAvatar>
+            <img
+              *ngIf="showImage(account); else initialAvatar"
+              [src]="account.avatarUrl"
+              [alt]="account.fullName"
+              (error)="markAvatarFailed(account)"
+            />
+            <ng-template #initialAvatar>{{ initials(account) }}</ng-template>
+          </ng-template>
+        </div>
+
+        <div class="quick-login-card__body">
+          <h2 data-no-translate>{{ account.fullName || account.email }}</h2>
+          <p data-no-translate>{{ account.role }}</p>
+          <small data-no-translate>{{ account.email }}</small>
+        </div>
+
+        <div class="quick-login-card__actions">
+          <button type="button" class="quick-login__primary" [disabled]="loadingUserId === account.userId" (click)="continue(account)">
+            {{ (loadingUserId === account.userId ? 'Opening...' : 'Continue') | uiTranslate }}
+          </button>
+          <button type="button" class="quick-login__ghost" (click)="remove(account)" data-i18n>Remove</button>
+        </div>
+      </article>
+    </div>
+
+    <a routerLink="/sign-in" class="quick-login__link" data-i18n>Use another account</a>
+  </div>
+</section>

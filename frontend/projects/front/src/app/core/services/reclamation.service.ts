@@ -132,8 +132,8 @@ searchByVendor(
   if (filters.status)           params = params.set('status', filters.status);
   if (filters.type)             params = params.set('type', filters.type);
   if (filters.priority)         params = params.set('priority', filters.priority);
-  if (filters.fromDate)         params = params.set('fromDate', filters.fromDate);
-  if (filters.toDate)           params = params.set('toDate', filters.toDate);
+  if (filters.fromDate)         params = params.set('fromDate', filters.fromDate.length === 10 ? `${filters.fromDate}T00:00:00` : filters.fromDate);
+  if (filters.toDate)           params = params.set('toDate', filters.toDate.length === 10 ? `${filters.toDate}T23:59:59` : filters.toDate);
 
   return this.http.get<ReclamationPageResponse>(
     `${this.reclamationUrl}/vendor/${vendorId}/search`,

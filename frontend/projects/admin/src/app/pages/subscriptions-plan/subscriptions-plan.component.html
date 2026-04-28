@@ -1,72 +1,106 @@
-<div class="container-xxl flex-grow-1 container-p-y">
- <div class="d-flex justify-content-between align-items-center mb-3">
-  <h2>Plans d'Abonnement</h2>
-  <div class="d-flex gap-2">
-    <a class="btn btn-primary" [routerLink]="['/admin/subscriptions/add']">Ajouter un Plan</a>
-    <a class="btn btn-success" [routerLink]="['/admin/offers']">Gérer les Offres</a>  </div>
-</div>
-  <!-- Formulaire de filtre -->
-  <form [formGroup]="filterForm" class="row g-3 mb-3">
-    <div class="col-md-6">
-      <input type="text" class="form-control" placeholder="Rechercher par nom" formControlName="query">
+<div class="container-xxl flex-grow-1 container-p-y subscriptions-admin">
+  <div class="subscriptions-admin__hero">
+    <div>
+      <span class="subscriptions-admin__eyebrow">Admin billing</span>
+      <h2>Subscription Plans</h2>
+      <p>Manage pricing, duration, status and plan usage from one consistent dashboard view.</p>
     </div>
-    <div class="col-md-4">
-      <select class="form-select" formControlName="status">
-        <option value="">Tous les statuts</option>
-        <option value="ACTIVE">ACTIVE</option>
-        <option value="INACTIVE">INACTIVE</option>
-      </select>
+    <div class="subscriptions-admin__actions">
+      <a class="btn btn-primary" [routerLink]="['/admin/subscriptions/add']">
+        <i class="bx bx-plus"></i>
+        Add Plan
+      </a>
+      <a class="btn btn-outline-primary" [routerLink]="['/admin/offers']">
+        <i class="bx bx-purchase-tag"></i>
+        Offers
+      </a>
     </div>
-    <div class="col-md-2">
-      <button type="button" class="btn btn-secondary w-100" (click)="clearFilters()">Réinitialiser</button>
-    </div>
-  </form>
-
-  <div *ngIf="isLoading" class="text-muted">Chargement en cours...</div>
-  <div *ngIf="errorMessage" class="alert alert-danger">{{ errorMessage }}</div>
-
-  <div *ngIf="!isLoading && filteredPlans.length === 0" class="text-center text-muted py-4">
-    Aucun plan trouvé.
   </div>
 
-  <div *ngIf="filteredPlans.length > 0" class="table-responsive">
-    <table class="table table-striped">
-      <thead>
-        <tr>
+  <div *ngIf="successMessage" class="alert alert-success">{{ successMessage }}</div>
+  <div *ngIf="errorMessage" class="alert alert-danger">{{ errorMessage }}</div>
 
-          <th>Nom</th>
-          <th>Description</th>
-          <th>Prix</th>
-          <th>Durée (jours)</th>
-          <th>Status</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let plan of filteredPlans">
+  <form [formGroup]="filterForm" class="subscriptions-admin__filters">
+    <div>
+      <label class="form-label">Search</label>
+      <input type="text" class="form-control" placeholder="Plan name" formControlName="query">
+    </div>
+    <div>
+      <label class="form-label">Status</label>
+      <select class="form-select" formControlName="status">
+        <option value="">All statuses</option>
+        <option value="ACTIVE">Active</option>
+        <option value="INACTIVE">Inactive</option>
+      </select>
+    </div>
+    <button type="button" class="btn btn-outline-secondary" (click)="clearFilters()">Reset</button>
+  </form>
 
-          <td>{{ plan.name }}</td>
-          <td>{{ plan.description }}</td>
-        <td>
-  <span *ngIf="hasActiveOffer(plan)" class="text-muted text-decoration-line-through me-1">
-    {{ plan.price | number:'1.2-2' }}
-  </span>
-  {{ getPlanPrice(plan) | number:'1.2-2' }}
-  <span *ngIf="hasActiveOffer(plan)" class="text-success ms-1">
-    (-{{ plan.activeOffer?.discountPercentage }}%)
-  </span>
-</td>
-          <td>{{ plan.durationInDays }}</td>
-          <td>
-            <span class="badge" [class.bg-success]="plan.status==='ACTIVE'" [class.bg-secondary]="plan.status==='INACTIVE'">
-              {{ plan.status }}
-            </span>
-          </td>
-          <td>
-            <a class="btn btn-sm btn-outline-primary" [routerLink]="['/admin/subscriptions', plan.idSubscriptionPlan]">Voir Détails</a>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+  <div *ngIf="isLoading" class="subscriptions-admin__state">
+    <span class="spinner-border spinner-border-sm"></span>
+    Loading subscription plans...
+  </div>
+
+  <div *ngIf="!isLoading && filteredPlans.length === 0" class="subscriptions-admin__empty">
+    <i class="bx bx-credit-card"></i>
+    <h5>No plans found</h5>
+    <p>Try adjusting filters or create a new plan.</p>
+  </div>
+
+  <div *ngIf="!isLoading && filteredPlans.length > 0" class="subscriptions-admin__grid">
+    <article *ngFor="let plan of filteredPlans" class="subscriptions-admin__card">
+      <div class="subscriptions-admin__card-head">
+        <div>
+          <span class="subscriptions-admin__plan-id">#{{ plan.idSubscriptionPlan }}</span>
+          <h4>{{ plan.name }}</h4>
+        </div>
+        <span class="badge" [class.bg-success]="plan.status === 'ACTIVE'" [class.bg-secondary]="plan.status === 'INACTIVE'">
+          {{ plan.status }}
+        </span>
+      </div>
+
+      <div class="subscriptions-admin__price">
+        <span *ngIf="hasActiveOffer(plan)" class="subscriptions-admin__old-price">
+          {{ plan.price | number:'1.2-2' }}
+        </span>
+        <strong>{{ getPlanPrice(plan) | number:'1.2-2' }}</strong>
+        <small>TND / {{ plan.durationInDays }} days</small>
+      </div>
+
+      <ul class="subscriptions-admin__features">
+        <li *ngFor="let feature of getPlanFeatures(plan)">
+          <i class="bx bx-check"></i>
+          <span>{{ feature }}</span>
+        </li>
+      </ul>
+
+      <div class="subscriptions-admin__meta">
+        <div>
+          <span>Subscribers</span>
+          <strong>{{ plan.subscribersCount ?? 0 }}</strong>
+        </div>
+        <div>
+          <span>Duration</span>
+          <strong>{{ plan.durationInDays }} days</strong>
+        </div>
+      </div>
+
+      <div *ngIf="hasActiveOffer(plan)" class="subscriptions-admin__offer">
+        <i class="bx bx-purchase-tag"></i>
+        <span>{{ plan.activeOffer?.title }} - {{ plan.activeOffer?.discountPercentage }}% off</span>
+      </div>
+
+      <div class="subscriptions-admin__card-actions">
+        <a class="btn btn-sm btn-outline-primary" [routerLink]="['/admin/subscriptions', plan.idSubscriptionPlan]">
+          Edit
+        </a>
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="toggleStatus(plan)">
+          {{ plan.status === 'ACTIVE' ? 'Deactivate' : 'Activate' }}
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-danger" (click)="deletePlan(plan)">
+          Delete
+        </button>
+      </div>
+    </article>
   </div>
 </div>

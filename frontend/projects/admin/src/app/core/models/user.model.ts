@@ -11,6 +11,8 @@ export interface AuthResponseDto {
   token: string;
   expiresInMs: number;
   expiresAt: string;
+  rememberToken?: string | null;
+  photoUrl?: string | null;
 }
 
 export interface SignInRequestDto {

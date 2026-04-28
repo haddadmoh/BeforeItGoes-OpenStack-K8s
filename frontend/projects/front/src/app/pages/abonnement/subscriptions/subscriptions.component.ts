@@ -1,141 +1,103 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, OnDestroy, inject } from '@angular/core';
-import { SubscriptionPlan, SubscriptionPlanService } from '../../../core/services/subscription-plan.service';
-import { SubscriptionService, Subscription } from '../../../core/services/subscription.service';
-import { AuthService } from '../../../core/services/auth.service';
+import { Component, ElementRef, OnDestroy, OnInit, inject } from '@angular/core';
 import { Router, RouterModule } from '@angular/router';
+
+import { AuthService } from '../../../core/services/auth.service';
+import { SubscriptionPlan, SubscriptionPlanService } from '../../../core/services/subscription-plan.service';
+import { Subscription, SubscriptionService } from '../../../core/services/subscription.service';
+import { TranslationService } from '../../../core/services/translation.service';
+import { UiTranslatePipe } from '../../../shared/pipes/ui-translate.pipe';
 import { NotificationsComponent } from '../../../pages/abonnement/notification/notifications.component';
 
 @Component({
   selector: 'app-subscriptions',
   standalone: true,
-  imports: [CommonModule, RouterModule, NotificationsComponent],
+  imports: [CommonModule, RouterModule, NotificationsComponent, UiTranslatePipe],
   templateUrl: './subscriptions.component.html',
   styleUrls: ['./subscriptions.component.scss'],
 })
 export class SubscriptionsComponent implements OnInit, OnDestroy {
-
-  private planService = inject(SubscriptionPlanService);
-  private subscriptionService = inject(SubscriptionService);
-  private authService = inject(AuthService);
-  private router = inject(Router);
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly planService = inject(SubscriptionPlanService);
+  private readonly subscriptionService = inject(SubscriptionService);
+  private readonly authService = inject(AuthService);
+  private readonly translationService = inject(TranslationService);
+  private readonly router = inject(Router);
 
   plans: SubscriptionPlan[] = [];
-  isLoading = true;
-  isLoadingSubscription = true;
-  isLoadingRecommendation = false;
-  buttonLoading = false;
-
+  history: Subscription[] = [];
   activeSubscription: Subscription | null = null;
   recommendedPlan: string | null = null;
-  remainingDays: number = 0;
-  progressPercent: number = 100;
-  private remainingDaysInterval: any;
+  errorMessage = '';
+  successMessage = '';
+  isLoadingPlans = true;
+  isLoadingSubscription = false;
+  isLoadingHistory = false;
+  isLoadingRecommendation = false;
+  actionPlanId: number | null = null;
+  isCancelling = false;
+  remainingDays = 0;
+  progressPercent = 100;
+  private remainingDaysInterval: ReturnType<typeof setInterval> | null = null;
 
   ngOnInit(): void {
-    this.loadActiveSubscription();
+    this.translatePage();
     this.loadPlans();
-    //this.loadRecommendation();
+    this.loadUserSubscriptionData();
   }
 
-  // 🔹 Charger abonnement actif
-  private loadActiveSubscription(): void {
-    const user = this.authService.session();
-    if (!user?.userId) {
-      this.isLoadingSubscription = false;
-      return;
+  ngOnDestroy(): void {
+    if (this.remainingDaysInterval) {
+      clearInterval(this.remainingDaysInterval);
     }
-
-    this.subscriptionService.getActiveSubscription().subscribe({
-      next: (sub) => {
-        this.activeSubscription = sub;
-        this.calculateRemainingDays();
-        this.startRemainingDaysTimer();
-        this.isLoadingSubscription = false;
-      },
-      error: (err) => {
-        console.error('Erreur récupération abonnement actif:', err);
-        this.isLoadingSubscription = false;
-      }
-    });
   }
 
-  // 🔹 Charger recommandation IA
+  get isAuthenticated(): boolean {
+    return this.authService.isAuthenticated();
+  }
+
+  get isPageLoading(): boolean {
+    return this.isLoadingPlans || this.isLoadingSubscription;
+  }
+
   loadRecommendation(): void {
-    const user = this.authService.session();
-    if (!user?.userId || !user?.token) {
-      this.isLoadingRecommendation = false;
+    if (!this.isAuthenticated) {
+      void this.router.navigate(['/sign-in'], { queryParams: { redirectTo: '/subscriptions', reason: 'auth' } });
       return;
     }
 
     this.isLoadingRecommendation = true;
-
+    this.errorMessage = '';
     this.subscriptionService.getMyPlanRecommendation().subscribe({
       next: (response) => {
-        console.log('Recommendation response:', response);
         this.recommendedPlan = response?.recommended_plan || null;
         this.isLoadingRecommendation = false;
-
-        if (this.activeSubscription) {
-          alert('Vous avez déjà un abonnement actif. Voici la recommandation pour votre prochain abonnement.');
-        }
+        this.translatePage();
       },
-      error: (err) => {
-        console.error('Erreur chargement recommandation IA:', err);
-        console.error('Status:', err.status);
-        console.error('Error body:', err.error);
+      error: () => {
+        this.errorMessage = 'Unable to load the AI recommendation right now.';
         this.isLoadingRecommendation = false;
-        alert('Erreur recommandation IA : ' + err.status);
-      }
-    });
-  }
-
-  // 🔥 Charger les plans avec l'offre active
-  private loadPlans(): void {
-    this.planService.getAllWithCount().subscribe({
-      next: (data) => {
-        console.log('PLANS BACKEND 👉', data);
-
-        const mappedPlans: SubscriptionPlan[] = data.map(plan => {
-          return {
-            ...plan
-          } as SubscriptionPlan;
-        });
-
-        this.plans = mappedPlans.filter(p => p.status === 'ACTIVE');
-
-        // 🔥 Tri par popularité (BEST SELLER)
-        this.plans.sort((a, b) => (b.subscribersCount ?? 0) - (a.subscribersCount ?? 0));
-
-        this.isLoading = false;
       },
-      error: (err) => {
-        console.error(err);
-        alert('Erreur chargement plans');
-        this.isLoading = false;
-      }
     });
   }
 
-  // 🔹 Souscription
   subscribe(plan: SubscriptionPlan): void {
-    if (!this.authService.session()?.token) {
-      alert('Connecte-toi !');
+    if (!this.isAuthenticated) {
+      void this.router.navigate(['/sign-in'], { queryParams: { redirectTo: '/subscriptions', reason: 'auth' } });
       return;
     }
 
-    if (this.activeSubscription) {
-      alert('Vous avez déjà un abonnement actif.');
+    if (!plan.idSubscriptionPlan || this.isCurrentPlan(plan)) {
       return;
     }
 
-    this.buttonLoading = true;
-
-    this.subscriptionService.validateSubscription(plan.idSubscriptionPlan!).subscribe({
+    this.actionPlanId = plan.idSubscriptionPlan;
+    this.errorMessage = '';
+    this.subscriptionService.validateSubscription(plan.idSubscriptionPlan).subscribe({
       next: (validation) => {
         if (!validation.valid) {
-          alert(validation.message);
-          this.buttonLoading = false;
+          this.errorMessage = validation.message || 'This subscription cannot be started right now.';
+          this.actionPlanId = null;
           return;
         }
 
@@ -143,56 +105,145 @@ export class SubscriptionsComponent implements OnInit, OnDestroy {
           next: (res) => {
             window.location.href = res.url;
           },
-          error: (err) => {
-            console.error(err);
-            alert('Erreur paiement');
-            this.buttonLoading = false;
-          }
+          error: () => {
+            this.errorMessage = 'Unable to start payment.';
+            this.actionPlanId = null;
+          },
         });
       },
-      error: (err) => {
-        console.error(err);
-        alert('Erreur validation');
-        this.buttonLoading = false;
-      }
+      error: () => {
+        this.errorMessage = 'Unable to validate this subscription.';
+        this.actionPlanId = null;
+      },
     });
   }
 
-  goToSubscription(): void {
-    this.router.navigate(['/my-subscription']);
+  cancelActiveSubscription(): void {
+    if (!this.activeSubscription?.idSubscription) {
+      return;
+    }
+
+    this.isCancelling = true;
+    this.errorMessage = '';
+    this.subscriptionService.cancelSubscription(this.activeSubscription.idSubscription).subscribe({
+      next: () => {
+        this.successMessage = 'Subscription cancelled successfully.';
+        this.isCancelling = false;
+        this.loadUserSubscriptionData();
+      },
+      error: () => {
+        this.errorMessage = 'Unable to cancel your subscription.';
+        this.isCancelling = false;
+      },
+    });
   }
 
-  // 🔹 Vérifier si l'abonnement actif expire bientôt
-  isExpiringSoon(): boolean {
-    if (!this.activeSubscription?.endDate) return false;
-
-    const endDate = new Date(this.activeSubscription.endDate);
-    const now = new Date();
-    const diffDays = (endDate.getTime() - now.getTime()) / (1000 * 3600 * 24);
-
-    return diffDays >= 0 && diffDays <= 3;
-  }
-
-  // 🔹 Vérifier si c'est le plan courant
   isCurrentPlan(plan: SubscriptionPlan): boolean {
-    if (!this.activeSubscription?.subscriptionPlan) return false;
-    return this.activeSubscription.subscriptionPlan.idSubscriptionPlan === plan.idSubscriptionPlan;
+    return this.activeSubscription?.subscriptionPlan?.idSubscriptionPlan === plan.idSubscriptionPlan;
   }
 
-  isPageLoading(): boolean {
-    return this.isLoading || this.isLoadingSubscription;
+  isRecommended(plan: SubscriptionPlan): boolean {
+    return !!this.recommendedPlan && this.recommendedPlan.toUpperCase() === plan.name.toUpperCase();
   }
 
-  // 🔹 Calculer le prix avec réduction
+  getPlanActionLabel(plan: SubscriptionPlan): string {
+    if (this.isCurrentPlan(plan)) {
+      return 'Current plan';
+    }
+
+    return this.activeSubscription ? 'Upgrade' : 'Subscribe';
+  }
+
   getDiscountedPrice(plan: SubscriptionPlan): number {
     if (!plan.activeOffer?.discountPercentage) return plan.price;
     const discount = plan.activeOffer.discountPercentage;
     return +(plan.price - (plan.price * discount / 100)).toFixed(2);
   }
 
-  getAnnualPrice(plan: any): number {
+  getAnnualPrice(plan: SubscriptionPlan): number {
     const monthly = plan.activeOffer ? this.getDiscountedPrice(plan) : plan.price;
     return monthly * 12;
+  }
+
+  getStatusLabel(status: string | null | undefined): string {
+    const labels: Record<string, string> = {
+      ACTIVE: 'Active',
+      INACTIVE: 'Inactive',
+      EXPIRED: 'Expired',
+      CANCELLED: 'Cancelled',
+      SOLD_OUT: 'Sold out',
+    };
+    return labels[status ?? ''] ?? (status || 'Unknown');
+  }
+
+  getStatusClass(status: string | null | undefined): string {
+    return `subscriptions-badge--${(status || 'unknown').toLowerCase().replace('_', '-')}`;
+  }
+
+  getTimerStateClass(): string {
+    if (this.remainingDays === 0) return 'timer-danger';
+    if (this.remainingDays <= 3) return 'timer-warning';
+    return 'timer-normal';
+  }
+
+  private loadPlans(): void {
+    this.isLoadingPlans = true;
+    this.errorMessage = '';
+    this.planService.getAllWithCount().subscribe({
+      next: (data) => {
+        this.plans = (data ?? [])
+          .filter((plan) => plan.status === 'ACTIVE')
+          .sort((a, b) => (b.subscribersCount ?? 0) - (a.subscribersCount ?? 0));
+        this.isLoadingPlans = false;
+        this.translatePage();
+      },
+      error: () => {
+        this.errorMessage = 'Unable to load subscription plans.';
+        this.plans = [];
+        this.isLoadingPlans = false;
+      },
+    });
+  }
+
+  private loadUserSubscriptionData(): void {
+    if (!this.isAuthenticated) {
+      return;
+    }
+
+    this.loadActiveSubscription();
+    this.loadHistory();
+  }
+
+  private loadActiveSubscription(): void {
+    this.isLoadingSubscription = true;
+    this.subscriptionService.getActiveSubscription().subscribe({
+      next: (sub) => {
+        this.activeSubscription = sub;
+        this.calculateRemainingDays();
+        this.startRemainingDaysTimer();
+        this.isLoadingSubscription = false;
+        this.translatePage();
+      },
+      error: () => {
+        this.activeSubscription = null;
+        this.isLoadingSubscription = false;
+      },
+    });
+  }
+
+  private loadHistory(): void {
+    this.isLoadingHistory = true;
+    this.subscriptionService.getHistory().subscribe({
+      next: (subscriptions) => {
+        this.history = subscriptions ?? [];
+        this.isLoadingHistory = false;
+        this.translatePage();
+      },
+      error: () => {
+        this.history = [];
+        this.isLoadingHistory = false;
+      },
+    });
   }
 
   private calculateRemainingDays(): void {
@@ -205,47 +256,22 @@ export class SubscriptionsComponent implements OnInit, OnDestroy {
     const startDate = new Date(this.activeSubscription.startDate);
     const endDate = new Date(this.activeSubscription.endDate);
     const now = new Date();
+    const totalTime = endDate.getTime() - startDate.getTime();
+    const remainingTime = endDate.getTime() - now.getTime();
 
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const start = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
-    const end = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
-
-    const totalTime = end.getTime() - start.getTime();
-    const remainingTime = end.getTime() - today.getTime();
-
-    const diffDays = Math.ceil(remainingTime / (1000 * 60 * 60 * 24));
-    this.remainingDays = diffDays > 0 ? diffDays : 0;
-
-    if (totalTime > 0) {
-      const rawPercent = (remainingTime / totalTime) * 100;
-      this.progressPercent = Math.max(0, Math.min(100, rawPercent));
-    } else {
-      this.progressPercent = 0;
-    }
+    this.remainingDays = Math.max(0, Math.ceil(remainingTime / (1000 * 60 * 60 * 24)));
+    this.progressPercent = totalTime > 0 ? Math.max(0, Math.min(100, (remainingTime / totalTime) * 100)) : 0;
   }
 
   private startRemainingDaysTimer(): void {
-    this.calculateRemainingDays();
-
     if (this.remainingDaysInterval) {
       clearInterval(this.remainingDaysInterval);
     }
 
-    // mise à jour chaque heure
-    this.remainingDaysInterval = setInterval(() => {
-      this.calculateRemainingDays();
-    }, 1000 * 60 * 60);
+    this.remainingDaysInterval = setInterval(() => this.calculateRemainingDays(), 1000 * 60 * 60);
   }
 
-  getTimerStateClass(): string {
-    if (this.remainingDays === 0) return 'timer-danger';
-    if (this.remainingDays <= 3) return 'timer-warning';
-    return 'timer-normal';
-  }
-
-  ngOnDestroy(): void {
-    if (this.remainingDaysInterval) {
-      clearInterval(this.remainingDaysInterval);
-    }
+  private translatePage(): void {
+    globalThis.setTimeout(() => this.translationService.translatePage(this.host.nativeElement), 200);
   }
 }

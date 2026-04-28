@@ -1,91 +1,215 @@
-<div class="container-xxl flex-grow-1 container-p-y">
-  <div class="d-flex justify-content-between align-items-center mb-4">
+<div class="container-xxl flex-grow-1 container-p-y dashboard-page">
+  <section class="dashboard-hero">
     <div>
-      <h4 class="fw-bold mb-1">Dashboard</h4>
-      <p class="mb-0 text-muted">Operational snapshot for the BeforeItGoes workspace.</p>
+      <span class="dashboard-eyebrow">Circular operations</span>
+      <h1>Dashboard</h1>
+      <p>Operational snapshot of the BeforeItGoes circular platform across reduce, reuse, recycle and reintegrate flows.</p>
+      <small>Last updated: {{ lastUpdatedLabel() }}</small>
     </div>
-    <span class="badge bg-label-primary">Architecture Ready</span>
+
+    <div class="dashboard-hero__actions">
+      <div class="dashboard-periods" aria-label="Dashboard period">
+        <button type="button" [class.active]="selectedPeriod() === '7'" (click)="setPeriod('7')">7 days</button>
+        <button type="button" [class.active]="selectedPeriod() === '30'" (click)="setPeriod('30')">30 days</button>
+        <button type="button" [class.active]="selectedPeriod() === '90'" (click)="setPeriod('90')">90 days</button>
+        <button type="button" [class.active]="selectedPeriod() === 'all'" (click)="setPeriod('all')">All</button>
+      </div>
+      <button class="dashboard-refresh" type="button" [disabled]="isLoading()" (click)="loadDashboard()">
+        <i class="bx bx-refresh" [class.dashboard-spin]="isLoading()"></i>
+        {{ isLoading() ? 'Refreshing...' : 'Refresh' }}
+      </button>
+    </div>
+  </section>
+
+  <div *ngIf="errorMessage()" class="dashboard-alert">
+    <div>
+      <strong>Dashboard unavailable</strong>
+      <span>{{ errorMessage() }}</span>
+    </div>
+    <button type="button" (click)="loadDashboard()">Retry</button>
   </div>
 
-  <div class="row">
-    <div class="col-lg-4 col-md-6 mb-4">
-      <div class="card h-100">
-        <div class="card-body">
-          <div class="card-title d-flex align-items-start justify-content-between">
-            <div class="avatar flex-shrink-0">
-              <img src="assets/img/icons/unicons/chart-success.png" alt="Orders" class="rounded" />
-            </div>
-            <span class="badge bg-label-success">Stable</span>
-          </div>
-          <span class="fw-semibold d-block mb-1">Routing Foundation</span>
-          <h3 class="card-title mb-2">Admin Shell</h3>
-          <small class="text-success fw-semibold"><i class="bx bx-check-circle"></i> Layout modularized</small>
-        </div>
+  <section class="dashboard-kpis">
+    <article *ngFor="let card of kpiCards()" class="dashboard-kpi" [ngClass]="'dashboard-kpi--' + card.tone">
+      <div class="dashboard-kpi__icon">
+        <i class="bx" [ngClass]="card.icon"></i>
       </div>
-    </div>
+      <div>
+        <span>{{ card.label }}</span>
+        <ng-container *ngIf="isLoading(); else kpiValue">
+          <div class="dashboard-skeleton dashboard-skeleton--value"></div>
+        </ng-container>
+        <ng-template #kpiValue>
+          <strong>{{ card.value | number:'1.0-1' }}<small *ngIf="card.suffix"> {{ card.suffix }}</small></strong>
+        </ng-template>
+        <p>{{ card.value === 0 && !isLoading() ? 'No data yet' : card.helper }}</p>
+      </div>
+    </article>
+  </section>
 
-    <div class="col-lg-4 col-md-6 mb-4">
-      <div class="card h-100">
-        <div class="card-body">
-          <div class="card-title d-flex align-items-start justify-content-between">
-            <div class="avatar flex-shrink-0">
-              <img src="assets/img/icons/unicons/wallet-info.png" alt="Users" class="rounded" />
-            </div>
-            <span class="badge bg-label-warning">Pending</span>
+  <ng-container *ngIf="overview() as dashboard">
+    <section class="dashboard-grid">
+      <article class="dashboard-panel dashboard-panel--wide">
+        <div class="dashboard-panel__head">
+          <div>
+            <span class="dashboard-eyebrow">Activity trend</span>
+            <h2>Monthly platform activity</h2>
           </div>
-          <span class="fw-semibold d-block mb-1">Users Module</span>
-          <h3 class="card-title mb-2">Placeholder</h3>
-          <small class="text-muted">Ready to receive CRUD screens later.</small>
+          <span class="dashboard-muted">Reservations + donations + claims + waste lots</span>
         </div>
-      </div>
-    </div>
 
-    <div class="col-lg-4 col-md-6 mb-4">
-      <div class="card h-100">
-        <div class="card-body">
-          <div class="card-title d-flex align-items-start justify-content-between">
-            <div class="avatar flex-shrink-0">
-              <img src="assets/img/icons/unicons/cc-primary.png" alt="Template" class="rounded" />
-            </div>
-            <span class="badge bg-label-info">Integrated</span>
+        <div class="dashboard-bars" *ngIf="chartTotal(dashboard.charts.monthlyActivity) > 0; else emptyTrend">
+          <div *ngFor="let item of dashboard.charts.monthlyActivity" class="dashboard-bar">
+            <span class="dashboard-bar__track">
+              <span [style.height.%]="monthlyBarHeight(item, dashboard.charts.monthlyActivity)"></span>
+            </span>
+            <strong>{{ item.value }}</strong>
+            <small>{{ item.label }}</small>
           </div>
-          <span class="fw-semibold d-block mb-1">Sneat Behaviors</span>
-          <h3 class="card-title mb-2">Sidebar Active</h3>
-          <small class="text-muted">Collapse and route state handled safely in Angular.</small>
         </div>
-      </div>
-    </div>
-  </div>
+        <ng-template #emptyTrend>
+          <div class="dashboard-empty">No monthly activity has been recorded yet.</div>
+        </ng-template>
+      </article>
 
-  <div class="row">
-    <div class="col-12 mb-4">
-      <div class="card">
-        <div class="card-header">
-          <h5 class="mb-0">Next Integration Step</h5>
-        </div>
-        <div class="card-body">
-          <div class="row g-4">
-            <div class="col-md-4">
-              <div class="border rounded p-3 h-100">
-                <h6 class="mb-2">Core</h6>
-                <p class="mb-0 text-muted">Add API services in `core/services` and centralize contracts.</p>
-              </div>
-            </div>
-            <div class="col-md-4">
-              <div class="border rounded p-3 h-100">
-                <h6 class="mb-2">Pages</h6>
-                <p class="mb-0 text-muted">Plug user list, create and edit screens under `pages/users`.</p>
-              </div>
-            </div>
-            <div class="col-md-4">
-              <div class="border rounded p-3 h-100">
-                <h6 class="mb-2">Shared</h6>
-                <p class="mb-0 text-muted">Promote reusable table, filters and form field components.</p>
-              </div>
-            </div>
+      <article class="dashboard-panel">
+        <div class="dashboard-panel__head">
+          <div>
+            <span class="dashboard-eyebrow">Users</span>
+            <h2>Users by role</h2>
           </div>
         </div>
-      </div>
-    </div>
-  </div>
+        <div class="dashboard-slices">
+          <div *ngFor="let item of dashboard.charts.usersByRole" class="dashboard-slice">
+            <span>{{ item.label }}</span>
+            <strong>{{ item.value }}</strong>
+            <div><i [style.width.%]="slicePercent(item, dashboard.charts.usersByRole)"></i></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="dashboard-panel">
+        <div class="dashboard-panel__head">
+          <div>
+            <span class="dashboard-eyebrow">Reuse</span>
+            <h2>Donations by status</h2>
+          </div>
+        </div>
+        <div class="dashboard-slices" *ngIf="chartTotal(dashboard.charts.donationsByStatus) > 0; else noDonations">
+          <div *ngFor="let item of dashboard.charts.donationsByStatus" class="dashboard-slice">
+            <span>{{ item.label }}</span>
+            <strong>{{ item.value }}</strong>
+            <div><i [style.width.%]="slicePercent(item, dashboard.charts.donationsByStatus)"></i></div>
+          </div>
+        </div>
+        <ng-template #noDonations><div class="dashboard-empty">No donations yet.</div></ng-template>
+      </article>
+
+      <article class="dashboard-panel">
+        <div class="dashboard-panel__head">
+          <div>
+            <span class="dashboard-eyebrow">Support</span>
+            <h2>Claims by status</h2>
+          </div>
+        </div>
+        <div class="dashboard-slices" *ngIf="chartTotal(dashboard.charts.reclamationsByStatus) > 0; else noClaims">
+          <div *ngFor="let item of dashboard.charts.reclamationsByStatus" class="dashboard-slice">
+            <span>{{ item.label }}</span>
+            <strong>{{ item.value }}</strong>
+            <div><i [style.width.%]="slicePercent(item, dashboard.charts.reclamationsByStatus)"></i></div>
+          </div>
+        </div>
+        <ng-template #noClaims><div class="dashboard-empty">No reclamations yet.</div></ng-template>
+      </article>
+
+      <article class="dashboard-panel">
+        <div class="dashboard-panel__head">
+          <div>
+            <span class="dashboard-eyebrow">Recycle</span>
+            <h2>Waste lots by status</h2>
+          </div>
+        </div>
+        <div class="dashboard-slices" *ngIf="chartTotal(dashboard.charts.wasteLotsByStatus) > 0; else noWaste">
+          <div *ngFor="let item of dashboard.charts.wasteLotsByStatus" class="dashboard-slice">
+            <span>{{ item.label }}</span>
+            <strong>{{ item.value }}</strong>
+            <div><i [style.width.%]="slicePercent(item, dashboard.charts.wasteLotsByStatus)"></i></div>
+          </div>
+        </div>
+        <ng-template #noWaste><div class="dashboard-empty">No waste lots yet.</div></ng-template>
+      </article>
+    </section>
+
+    <section class="dashboard-grid dashboard-grid--bottom">
+      <article class="dashboard-panel">
+        <div class="dashboard-panel__head">
+          <div>
+            <span class="dashboard-eyebrow">Top vendors</span>
+            <h2>Offers created</h2>
+          </div>
+        </div>
+        <div class="dashboard-ranking" *ngIf="dashboard.charts.topVendorsByOffers.length > 0; else noVendors">
+          <div *ngFor="let item of dashboard.charts.topVendorsByOffers" class="dashboard-rank">
+            <div>
+              <strong>{{ item.label }}</strong>
+              <small>{{ item.detail || 'Vendor' }}</small>
+            </div>
+            <span>{{ item.value }}</span>
+            <i [style.width.%]="rankingPercent(item, dashboard.charts.topVendorsByOffers)"></i>
+          </div>
+        </div>
+        <ng-template #noVendors><div class="dashboard-empty">No vendor offer data yet.</div></ng-template>
+      </article>
+
+      <article class="dashboard-panel">
+        <div class="dashboard-panel__head">
+          <div>
+            <span class="dashboard-eyebrow">Top associations</span>
+            <h2>Donations received</h2>
+          </div>
+        </div>
+        <div class="dashboard-ranking" *ngIf="dashboard.charts.topAssociationsByDonations.length > 0; else noAssociations">
+          <div *ngFor="let item of dashboard.charts.topAssociationsByDonations" class="dashboard-rank">
+            <div>
+              <strong>{{ item.label }}</strong>
+              <small>{{ item.detail || 'Association' }}</small>
+            </div>
+            <span>{{ item.value }}</span>
+            <i [style.width.%]="rankingPercent(item, dashboard.charts.topAssociationsByDonations)"></i>
+          </div>
+        </div>
+        <ng-template #noAssociations><div class="dashboard-empty">No association donation data yet.</div></ng-template>
+      </article>
+
+      <article class="dashboard-panel dashboard-panel--wide">
+        <div class="dashboard-panel__head">
+          <div>
+            <span class="dashboard-eyebrow">Recent activity</span>
+            <h2>Latest platform events</h2>
+          </div>
+        </div>
+        <div class="dashboard-activity" *ngIf="dashboard.recentActivity.length > 0; else noActivity">
+          <div *ngFor="let item of dashboard.recentActivity" class="dashboard-activity__row">
+            <span class="dashboard-activity__badge">{{ item.type }}</span>
+            <div>
+              <strong>{{ item.title }}</strong>
+              <small>{{ item.description }} · {{ formatDate(item.date) }}</small>
+            </div>
+            <a [routerLink]="item.route">Open</a>
+          </div>
+        </div>
+        <ng-template #noActivity><div class="dashboard-empty">No activity has been recorded yet.</div></ng-template>
+      </article>
+    </section>
+
+    <section class="dashboard-health">
+      <article *ngFor="let module of dashboard.health | keyvalue" class="dashboard-health__card" [ngClass]="'is-' + module.value.toLowerCase()">
+        <span></span>
+        <div>
+          <strong>{{ module.key | titlecase }}</strong>
+          <small>{{ healthLabel(module.value) }}</small>
+        </div>
+      </article>
+    </section>
+  </ng-container>
 </div>

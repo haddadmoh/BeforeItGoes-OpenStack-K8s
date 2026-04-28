@@ -1,0 +1,268 @@
+<section class="reclamations-page">
+  <div class="container">
+    <header class="reclamations-hero">
+      <div>
+        <span data-i18n>Support center</span>
+        <h1>{{ (isVendor ? 'Reclamations on my offers' : 'My Reclamations') | uiTranslate }}</h1>
+        <p>
+          {{ (isVendor ? 'Review customer reclamations linked to your offers in one read-only workspace.' : 'Create claims, follow status history, and continue the live admin chat from one page.') | uiTranslate }}
+        </p>
+      </div>
+      <a routerLink="/profile" class="reclamations-button reclamations-button--ghost" data-i18n>Back to profile</a>
+    </header>
+
+    <div *ngIf="errorMessage" class="reclamations-alert reclamations-alert--danger">{{ errorMessage }}</div>
+    <div *ngIf="successMessage" class="reclamations-alert reclamations-alert--success">{{ successMessage }}</div>
+    <div *ngIf="isLoadingProfile" class="reclamations-alert" data-i18n>Loading reclamations workspace...</div>
+
+    <ng-container *ngIf="!isLoadingProfile && profile">
+      <section *ngIf="isClient" class="reclamations-create">
+        <div class="reclamations-card">
+          <div class="reclamations-card__head">
+            <div>
+              <span data-i18n>New claim</span>
+              <h2 data-i18n>Create a reclamation</h2>
+            </div>
+          </div>
+
+          <form class="reclamations-form" (ngSubmit)="submit()">
+            <label>
+              <span data-i18n>Subject</span>
+              <input name="subject" [(ngModel)]="form.sujet" placeholder="Subject" required />
+            </label>
+
+            <label>
+              <span data-i18n>Description</span>
+              <textarea name="description" [(ngModel)]="form.description" rows="4" placeholder="Describe the issue" required></textarea>
+            </label>
+
+            <div class="reclamations-form__row">
+              <label>
+                <span data-i18n>Related offer</span>
+                <select name="offerId" [(ngModel)]="form.offerId" [disabled]="isLoadingOffers || offers.length === 0" required>
+                  <option [ngValue]="null" data-i18n>Select an offer</option>
+                  <option *ngFor="let offer of offers" [ngValue]="offer.id" data-no-translate>{{ offer.title }}</option>
+                </select>
+              </label>
+
+              <label>
+                <span data-i18n>Type</span>
+                <select name="type" [(ngModel)]="form.type">
+                  <option *ngFor="let type of reclamationTypes" [value]="type">{{ getTypeLabel(type) | uiTranslate }}</option>
+                </select>
+              </label>
+
+              <label>
+                <span data-i18n>Priority</span>
+                <select name="priority" [(ngModel)]="form.priority">
+                  <option *ngFor="let priority of reclamationPriorities" [value]="priority">{{ getPriorityLabel(priority) | uiTranslate }}</option>
+                </select>
+              </label>
+            </div>
+
+            <label class="reclamations-check">
+              <input type="checkbox" name="anonymous" [(ngModel)]="form.anonymous" />
+              <span data-i18n>Hide my name from the vendor</span>
+            </label>
+
+            <button class="reclamations-button reclamations-button--primary" type="submit" [disabled]="isSaving">
+              {{ (isSaving ? 'Sending...' : 'Send claim') | uiTranslate }}
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <section class="reclamations-card">
+        <div class="reclamations-card__head">
+          <div>
+            <span>{{ (isVendor ? 'Vendor view' : 'Client view') | uiTranslate }}</span>
+            <h2>{{ (isVendor ? 'Claims received on your offers' : 'Claims you opened') | uiTranslate }}</h2>
+          </div>
+        </div>
+
+        <div *ngIf="isVendor" class="reclamations-filters">
+          <input type="text" placeholder="Search" [(ngModel)]="vendorFilters.search" (ngModelChange)="applyVendorReclamationFilters()" />
+          <select [(ngModel)]="vendorFilters.status" (ngModelChange)="applyVendorReclamationFilters()">
+            <option value="" data-i18n>All statuses</option>
+            <option value="OUVERTE" data-i18n>Open</option>
+            <option value="EN_COURS" data-i18n>In progress</option>
+            <option value="RESOLUE" data-i18n>Resolved</option>
+            <option value="REJETEE" data-i18n>Rejected</option>
+          </select>
+          <select [(ngModel)]="vendorFilters.type" (ngModelChange)="applyVendorReclamationFilters()">
+            <option value="" data-i18n>All types</option>
+            <option value="PANIER_NON_CONFORME" data-i18n>Non-conforming basket</option>
+            <option value="COMMERCE_ABSENT" data-i18n>Absent vendor</option>
+            <option value="FRAUDE" data-i18n>Fraud</option>
+            <option value="AUTRE" data-i18n>Other</option>
+          </select>
+          <select [(ngModel)]="vendorFilters.priority" (ngModelChange)="applyVendorReclamationFilters()">
+            <option value="" data-i18n>All priorities</option>
+            <option value="BASSE" data-i18n>Low</option>
+            <option value="MOYENNE" data-i18n>Medium</option>
+            <option value="HAUTE" data-i18n>High</option>
+          </select>
+          <input type="date" [(ngModel)]="vendorFilters.fromDate" (ngModelChange)="applyVendorReclamationFilters()" />
+          <input type="date" [(ngModel)]="vendorFilters.toDate" (ngModelChange)="applyVendorReclamationFilters()" />
+          <select [(ngModel)]="vendorSortDir" (ngModelChange)="applyVendorReclamationFilters()">
+            <option value="desc" data-i18n>Newest first</option>
+            <option value="asc" data-i18n>Oldest first</option>
+          </select>
+          <button class="reclamations-button reclamations-button--ghost" type="button" (click)="resetVendorReclamationFilters()" data-i18n>Reset</button>
+        </div>
+
+        <div *ngIf="isLoadingReclamations" class="reclamations-empty" data-i18n>Loading reclamations...</div>
+        <div *ngIf="!isLoadingReclamations && currentReclamations.length === 0" class="reclamations-empty" data-i18n>No reclamations found.</div>
+
+        <div *ngIf="!isLoadingReclamations && currentReclamations.length > 0" class="reclamations-list">
+          <article *ngFor="let r of currentReclamations" class="reclamation-item">
+            <div class="reclamation-item__main">
+              <div>
+                <h3 data-no-translate>{{ r.sujet }}</h3>
+                <p data-no-translate>{{ r.description }}</p>
+              </div>
+              <div class="reclamation-item__badges">
+                <span class="reclamations-badge" [ngClass]="getStatusClass(r.status)">{{ getStatusLabel(r.status) | uiTranslate }}</span>
+                <span class="reclamations-badge" [ngClass]="getPriorityClass(r.priority)">{{ getPriorityLabel(r.priority) | uiTranslate }}</span>
+              </div>
+            </div>
+
+            <div class="reclamation-item__meta">
+              <span><strong data-i18n>Offer</strong>: <b data-no-translate>{{ r.offer?.title || 'N/A' }}</b></span>
+              <span *ngIf="isVendor">
+                <strong data-i18n>Client</strong>:
+                <b *ngIf="r.anonymous">{{ 'Anonymous' | uiTranslate }}</b>
+                <b *ngIf="!r.anonymous" data-no-translate>{{ r.client?.fullName || 'N/A' }}</b>
+              </span>
+              <span data-no-translate>{{ r.createdAt | date:'mediumDate' }}</span>
+            </div>
+
+            <div *ngIf="isVendor && r.adminResponse" class="reclamation-item__response">
+              <strong data-i18n>Admin response</strong>
+              <p data-no-translate>{{ r.adminResponse }}</p>
+            </div>
+
+            <div class="reclamation-item__actions">
+              <button class="reclamations-button reclamations-button--ghost" type="button" (click)="openModal(r, 'info')" data-i18n>Info</button>
+              <button class="reclamations-button reclamations-button--ghost" type="button" (click)="openModal(r, 'history')" data-i18n>History</button>
+              <button *ngIf="isClient" class="reclamations-button reclamations-button--primary" type="button" (click)="openModal(r, 'chat')" data-i18n>Chat</button>
+              <button *ngIf="canEditReclamation(r)" class="reclamations-button reclamations-button--ghost" type="button" (click)="editReclamation(r)" data-i18n>Edit</button>
+              <button *ngIf="canEditReclamation(r)" class="reclamations-button reclamations-button--danger" type="button" (click)="deleteReclamation(r)" data-i18n>Delete</button>
+            </div>
+          </article>
+        </div>
+
+        <div *ngIf="isClient && clientReclamationTotalPages > 1" class="reclamations-pagination">
+          <button *ngFor="let p of clientReclamationPages" [class.active]="p === clientReclamationPage" (click)="loadReclamations(p)">{{ p + 1 }}</button>
+        </div>
+
+        <div *ngIf="isVendor && vendorReclamationTotalPages > 1" class="reclamations-pagination">
+          <button *ngFor="let p of vendorReclamationPages" [class.active]="p === vendorReclamationPage" (click)="loadVendorReclamations(p)">{{ p + 1 }}</button>
+        </div>
+      </section>
+
+      <div *ngIf="selectedReclamation" class="reclamations-modal-backdrop" (click)="closeModal()">
+        <section class="reclamations-modal" (click)="$event.stopPropagation()">
+          <header class="reclamations-modal__header">
+            <div>
+              <span class="reclamations-badge" data-no-translate>#{{ selectedReclamation.id }}</span>
+              <h2 data-no-translate>{{ selectedReclamation.sujet }}</h2>
+            </div>
+            <button class="reclamations-modal__close" type="button" (click)="closeModal()">x</button>
+          </header>
+
+          <nav class="reclamations-modal__tabs">
+            <button type="button" [class.active]="activeReclamationTab === 'info'" (click)="switchTab('info')" data-i18n>Info</button>
+            <button type="button" [class.active]="activeReclamationTab === 'history'" (click)="switchTab('history')" data-i18n>History</button>
+            <button *ngIf="isClient" type="button" [class.active]="activeReclamationTab === 'chat'" (click)="switchTab('chat')" data-i18n>Chat</button>
+          </nav>
+
+          <div class="reclamations-modal__body">
+            <form *ngIf="activeReclamationTab === 'info' && isEditingReclamation; else modalReadOnly" class="reclamations-form" (ngSubmit)="saveReclamationEdit()">
+              <label>
+                <span data-i18n>Subject</span>
+                <input name="editSubject" [(ngModel)]="editReclamationForm.sujet" required />
+              </label>
+              <label>
+                <span data-i18n>Description</span>
+                <textarea name="editDescription" [(ngModel)]="editReclamationForm.description" rows="4" required></textarea>
+              </label>
+              <div class="reclamations-form__row">
+                <label>
+                  <span data-i18n>Type</span>
+                  <select name="editType" [(ngModel)]="editReclamationForm.type">
+                    <option *ngFor="let type of reclamationTypes" [value]="type">{{ getTypeLabel(type) | uiTranslate }}</option>
+                  </select>
+                </label>
+                <label>
+                  <span data-i18n>Priority</span>
+                  <select name="editPriority" [(ngModel)]="editReclamationForm.priority">
+                    <option *ngFor="let priority of reclamationPriorities" [value]="priority">{{ getPriorityLabel(priority) | uiTranslate }}</option>
+                  </select>
+                </label>
+              </div>
+              <label class="reclamations-check">
+                <input type="checkbox" name="editAnonymous" [(ngModel)]="editReclamationForm.anonymous" />
+                <span data-i18n>Hide my name from the vendor</span>
+              </label>
+              <div class="reclamation-item__actions">
+                <button class="reclamations-button reclamations-button--primary" type="submit" [disabled]="isSavingReclamation">
+                  {{ (isSavingReclamation ? 'Saving...' : 'Save') | uiTranslate }}
+                </button>
+                <button class="reclamations-button reclamations-button--ghost" type="button" (click)="cancelReclamationEdit()" data-i18n>Cancel</button>
+              </div>
+            </form>
+
+            <ng-template #modalReadOnly>
+              <div *ngIf="activeReclamationTab === 'info'" class="reclamations-info-grid">
+                <div><span data-i18n>Status</span><strong>{{ getStatusLabel(selectedReclamation.status) | uiTranslate }}</strong></div>
+                <div><span data-i18n>Priority</span><strong>{{ getPriorityLabel(selectedReclamation.priority) | uiTranslate }}</strong></div>
+                <div><span data-i18n>Type</span><strong>{{ getTypeLabel(selectedReclamation.type) | uiTranslate }}</strong></div>
+                <div><span data-i18n>Offer</span><strong data-no-translate>{{ selectedReclamation.offer?.title || 'N/A' }}</strong></div>
+                <div *ngIf="isVendor">
+                  <span data-i18n>Client</span>
+                  <strong *ngIf="selectedReclamation.anonymous">{{ 'Anonymous' | uiTranslate }}</strong>
+                  <strong *ngIf="!selectedReclamation.anonymous" data-no-translate>{{ selectedReclamation.client?.fullName || 'N/A' }}</strong>
+                </div>
+                <div><span data-i18n>Date</span><strong data-no-translate>{{ selectedReclamation.createdAt | date:'medium' }}</strong></div>
+              </div>
+
+              <p *ngIf="activeReclamationTab === 'info'" class="reclamations-copy" data-no-translate>{{ selectedReclamation.description }}</p>
+              <div *ngIf="activeReclamationTab === 'info' && selectedReclamation.adminResponse" class="reclamation-item__response">
+                <strong data-i18n>Admin response</strong>
+                <p data-no-translate>{{ selectedReclamation.adminResponse }}</p>
+              </div>
+            </ng-template>
+
+            <div *ngIf="activeReclamationTab === 'history'" class="reclamations-history">
+              <div *ngIf="isLoadingModal" class="reclamations-empty" data-i18n>Loading history...</div>
+              <div *ngIf="!isLoadingModal && reclamationHistory.length === 0" class="reclamations-empty" data-i18n>No history yet.</div>
+              <article *ngFor="let h of reclamationHistory">
+                <strong>{{ (h.oldStatus || 'Created') | uiTranslate }} -> {{ getStatusLabel(h.newStatus) | uiTranslate }}</strong>
+                <span data-no-translate>{{ h.changedAt | date:'medium' }} by {{ h.changedBy }}</span>
+                <p *ngIf="h.note" data-no-translate>{{ h.note }}</p>
+              </article>
+            </div>
+
+            <div *ngIf="activeReclamationTab === 'chat'" class="reclamations-chat">
+              <div *ngIf="isLoadingModal" class="reclamations-empty" data-i18n>Loading messages...</div>
+              <div class="reclamations-chat__messages">
+                <article *ngFor="let message of reclamationMessages" [class.is-me]="message.senderEmail === profile.email">
+                  <strong data-no-translate>{{ message.senderFullName }} <span>{{ message.senderRole }}</span></strong>
+                  <p data-no-translate>{{ message.content }}</p>
+                  <small data-no-translate>{{ message.sentAt | date:'short' }}</small>
+                </article>
+              </div>
+              <div class="reclamations-chat__composer">
+                <input type="text" [(ngModel)]="chatMessage" (keyup.enter)="sendMessage()" placeholder="Write a message..." />
+                <button class="reclamations-button reclamations-button--primary" type="button" [disabled]="isSendingMessage || !chatMessage.trim()" (click)="sendMessage()">
+                  {{ (isSendingMessage ? 'Sending...' : 'Send') | uiTranslate }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </ng-container>
+  </div>
+</section>

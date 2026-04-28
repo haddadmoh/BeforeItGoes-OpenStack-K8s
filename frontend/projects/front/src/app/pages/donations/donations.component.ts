@@ -163,6 +163,20 @@ private editPickupDatePickerInstance?: Instance;
     return count;
   });
 
+  readonly deliveredDonationsCount = computed(
+    () => this.impactData()?.totalDonations ?? this.donations().filter((donation) => donation.status === 'LIVREE').length,
+  );
+  readonly pendingDonationsCount = computed(
+    () => this.donations().filter((donation) => donation.status === 'EN_ATTENTE').length,
+  );
+  readonly donatedKgTotal = computed(
+    () => this.impactData()?.totalKg ?? this.donations().reduce((total, donation) => total + (donation.unit === 'KG' ? donation.quantity : 0), 0),
+  );
+  readonly associationsHelpedCount = computed(
+    () => this.impactData()?.totalAssociationsHelped
+      ?? new Set(this.donations().map((donation) => donation.association?.id).filter(Boolean)).size,
+  );
+
   constructor() {
   // ✅ Range picker (filtres)
   effect(() => {
@@ -455,10 +469,15 @@ getProgressBarClass(percent: number): string {
 }
 
   loadOffers(): void {
+    const vendorId = this.authService.session()?.userId;
     this.isOffersLoading.set(true);
     this.offerService.getAll(0, 100).subscribe({
       next: (result) => {
-        this.offers.set(result.content ?? []);
+        this.offers.set((result.content ?? []).filter((offer) =>
+          offer.vendor?.id === vendorId &&
+          offer.status === 'ACTIVE' &&
+          (offer.quantityAvailable ?? 0) > 0
+        ));
         this.isOffersLoading.set(false);
       },
       error: () => this.isOffersLoading.set(false),
@@ -520,6 +539,19 @@ getProgressBarClass(percent: number): string {
       this.formError.set('Please fill all required fields.');
       return;
     }
+    const selectedOffer = this.selectedOffer;
+    if (!selectedOffer) {
+      this.formError.set('Please select an available offer.');
+      return;
+    }
+    if (!this.form.quantity || this.form.quantity <= 0) {
+      this.formError.set('Quantity must be greater than 0.');
+      return;
+    }
+    if (this.form.quantity > selectedOffer.quantityAvailable) {
+      this.formError.set(`Only ${selectedOffer.quantityAvailable} unit(s) are available for this offer.`);
+      return;
+    }
 
     this.isSaving.set(true);
     this.formError.set('');
@@ -541,6 +573,7 @@ getProgressBarClass(percent: number): string {
           this.resetForm();
           this.showForm.set(false);
           this.loadDonations();
+          this.loadOffers();
         },
         error: (err) => {
           this.formError.set(err?.error?.message ?? 'Error creating donation.');
@@ -570,6 +603,17 @@ getProgressBarClass(percent: number): string {
 
   submitEdit(): void {
     if (!this.editingDonation) return;
+    const availableWithCurrent = (this.editingDonation.offer?.id
+      ? (this.offers().find((offer) => offer.id === this.editingDonation?.offer?.id)?.quantityAvailable ?? 0)
+      : 0) + this.editingDonation.quantity;
+    if (!this.editForm.quantity || this.editForm.quantity <= 0) {
+      this.editError = 'Quantity must be greater than 0.';
+      return;
+    }
+    if (this.editForm.quantity > availableWithCurrent) {
+      this.editError = `Only ${availableWithCurrent} unit(s) are available for this offer.`;
+      return;
+    }
     this.isUpdating = true;
     this.editError = '';
     this.editSuccess = '';
@@ -592,6 +636,7 @@ getProgressBarClass(percent: number): string {
           this.isUpdating = false;
           this.editingDonation = null;
           this.loadDonations();
+          this.loadOffers();
         },
         error: () => {
           this.editError = 'Unable to update donation.';
@@ -725,6 +770,10 @@ isAwaitingPickup(d: DonationDto): boolean {
 
   get pages(): number[] {
     return Array.from({ length: this.totalPages() }, (_, i) => i);
+  }
+
+  get selectedOffer(): OfferDto | undefined {
+    return this.offers().find((offer) => offer.id === Number(this.form.offerId));
   }
 
   private resetForm(): void {

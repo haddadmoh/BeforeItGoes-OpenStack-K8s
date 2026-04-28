@@ -7,6 +7,7 @@ import com.beforeitgoes.backend.Entities.Dons_Reclamations.DonationUnit;
 import com.beforeitgoes.backend.Entities.Role;
 import com.beforeitgoes.backend.Entities.User;
 import com.beforeitgoes.backend.Entities.entitiesMarketPlace.Offer;
+import com.beforeitgoes.backend.Entities.entitiesMarketPlace.OfferStatus;
 import com.beforeitgoes.backend.Repositories.Dons_Reclamations.AssociationRepository;
 import com.beforeitgoes.backend.Repositories.Dons_Reclamations.DonationRepository;
 import com.beforeitgoes.backend.Repositories.UserRepository;
@@ -15,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 
 @Service
@@ -29,6 +31,7 @@ public class DonationServiceImpl implements DonationService {
 
 
     @Override
+    @Transactional
     public Donation create(Donation donation, Long vendorId, Long offerId, Long associationId) {
         User vendor = userRepository.findById(vendorId)
                 .orElseThrow(() -> new RuntimeException("User not found: " + vendorId));
@@ -39,6 +42,10 @@ public class DonationServiceImpl implements DonationService {
 
         Offer offer = offerRepository.findById(offerId)
                 .orElseThrow(() -> new RuntimeException("Offer not found: " + offerId));
+        if (offer.getVendor() == null || !offer.getVendor().getId().equals(vendorId)) {
+            throw new RuntimeException("This offer does not belong to the selected vendor");
+        }
+        reserveOfferQuantity(offer, donation.getQuantity());
 
         // ✅ Association dynamique
         if (associationId != null) {
@@ -54,6 +61,7 @@ public class DonationServiceImpl implements DonationService {
 
         donation.setVendor(vendor);
         donation.setOffer(offer);
+        offerRepository.save(offer);
         return repo.save(donation);
     }
 
@@ -78,11 +86,24 @@ public class DonationServiceImpl implements DonationService {
     }
 
     @Override
+    @Transactional
     public Donation update(Long id, Donation donation) {
         Donation existing = getById(id);
+        if (existing.getStatus() != DonationStatus.EN_ATTENTE) {
+            throw new RuntimeException("Only pending donations can be updated");
+        }
+
+        Integer requestedQuantity = donation.getQuantity();
+        validateDonationQuantity(requestedQuantity);
+        int quantityDiff = requestedQuantity - existing.getQuantity();
+        if (quantityDiff > 0) {
+            reserveOfferQuantity(existing.getOffer(), quantityDiff);
+        } else if (quantityDiff < 0) {
+            restoreOfferQuantity(existing.getOffer(), -quantityDiff);
+        }
 
         // ✅ Champs simples
-        existing.setQuantity(donation.getQuantity());
+        existing.setQuantity(requestedQuantity);
 
         if (donation.getUnit() != null) {
             existing.setUnit(donation.getUnit());
@@ -102,6 +123,7 @@ public class DonationServiceImpl implements DonationService {
             existing.setAssociation(association);
         }
 
+        offerRepository.save(existing.getOffer());
         return repo.save(existing);
     }
 
@@ -115,6 +137,7 @@ public class DonationServiceImpl implements DonationService {
      * L'ancienne signature est conservée pour rétro-compatibilité.
      */
     @Override
+    @Transactional
     public Donation changerStatus(Long id, DonationStatus status, String reason) {
         Donation existing = getById(id);
 
@@ -131,6 +154,13 @@ public class DonationServiceImpl implements DonationService {
             existing.setCancellationReason(reason);
         }
 
+        if ((status == DonationStatus.ANNULEE || status == DonationStatus.EXPIREE)
+                && existing.getStatus() != DonationStatus.ANNULEE
+                && existing.getStatus() != DonationStatus.EXPIREE) {
+            restoreOfferQuantity(existing.getOffer(), existing.getQuantity());
+            offerRepository.save(existing.getOffer());
+        }
+
         existing.setStatus(status);
         // Note: deliveredAt est set automatiquement par @PreUpdate dans l'entité
         Donation saved = repo.save(existing);
@@ -144,8 +174,14 @@ public class DonationServiceImpl implements DonationService {
     }
 
     @Override
+    @Transactional
     public void delete(Long id) {
-        repo.deleteById(id);
+        Donation existing = getById(id);
+        if (existing.getStatus() == DonationStatus.EN_ATTENTE || existing.getStatus() == DonationStatus.ACCEPTEE) {
+            restoreOfferQuantity(existing.getOffer(), existing.getQuantity());
+            offerRepository.save(existing.getOffer());
+        }
+        repo.delete(existing);
     }
 
     // ✅ NEW : recherche avancée avec filtres dynamiques
@@ -163,5 +199,41 @@ public class DonationServiceImpl implements DonationService {
                 vendorId, search, status, associationId, fromDate, toDate
         );
         return repo.findAll(spec, pageable);
+    }
+
+    private void reserveOfferQuantity(Offer offer, Integer quantity) {
+        validateDonationQuantity(quantity);
+        if (offer == null) {
+            throw new RuntimeException("Offer is required");
+        }
+
+        int available = offer.getQuantityAvailable() == null ? 0 : offer.getQuantityAvailable();
+        if (available < quantity) {
+            throw new RuntimeException("Donation quantity exceeds available offer quantity (" + available + ")");
+        }
+
+        int remaining = available - quantity;
+        offer.setQuantityAvailable(remaining);
+        if (remaining == 0) {
+            offer.setStatus(OfferStatus.SOLD_OUT);
+        }
+    }
+
+    private void restoreOfferQuantity(Offer offer, Integer quantity) {
+        if (offer == null || quantity == null || quantity <= 0) {
+            return;
+        }
+
+        int available = offer.getQuantityAvailable() == null ? 0 : offer.getQuantityAvailable();
+        offer.setQuantityAvailable(available + quantity);
+        if (offer.getStatus() == OfferStatus.SOLD_OUT) {
+            offer.setStatus(OfferStatus.ACTIVE);
+        }
+    }
+
+    private void validateDonationQuantity(Integer quantity) {
+        if (quantity == null || quantity <= 0) {
+            throw new RuntimeException("Donation quantity must be greater than 0");
+        }
     }
 }

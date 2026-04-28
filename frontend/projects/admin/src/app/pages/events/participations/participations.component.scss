@@ -27,7 +27,7 @@
 
     i { font-size: 1.4rem; }
 
-    &--primary { background: rgba(105, 108, 255, 0.12); i { color: #696cff; } }
+    &--primary { background: rgb(15 118 96 / 12%); i { color: var(--big-color-primary-700); } }
     &--success { background: rgba(40,  199, 111, 0.12); i { color: #28c76f; } }
     &--info    { background: rgba(3,   195, 236, 0.12); i { color: #03c3ec; } }
     &--warning { background: rgba(255, 159,  67, 0.12); i { color: #ff9f43; } }

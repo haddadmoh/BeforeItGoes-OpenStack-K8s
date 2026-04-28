@@ -1576,3 +1576,212 @@ $ltn-border:        #e5eaec;
   padding: 14px 28px;
   text-align: center;
 }
+
+// Modern BeforeItGoes harmonization layer
+.don-hero {
+  background:
+    radial-gradient(circle at top right, rgb(215 169 71 / 20%), transparent 28rem),
+    linear-gradient(135deg, #0b5d4b 0%, #17936c 100%);
+  color: #fff;
+  overflow: hidden;
+  padding: clamp(42px, 6vw, 74px) 0;
+}
+
+.don-hero__grid {
+  align-items: center;
+  display: grid;
+  gap: 28px;
+  grid-template-columns: minmax(0, 1.05fr) minmax(320px, 0.95fr);
+}
+
+.don-hero__eyebrow {
+  background: rgb(255 255 255 / 14%);
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 999px;
+  display: inline-flex;
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.13em;
+  margin-bottom: 16px;
+  padding: 9px 14px;
+  text-transform: uppercase;
+}
+
+.don-hero h1 {
+  color: #fff;
+  font-size: clamp(2.4rem, 5vw, 4.8rem);
+  font-weight: 900;
+  letter-spacing: -0.06em;
+  line-height: 0.98;
+  margin: 0 0 16px;
+}
+
+.don-hero p {
+  color: rgb(255 255 255 / 84%);
+  font-size: 1.08rem;
+  line-height: 1.75;
+  margin: 0;
+  max-width: 680px;
+}
+
+.don-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.don-hero__stats {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.don-hero__stats article {
+  background: rgb(255 255 255 / 12%);
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 22px;
+  padding: 20px;
+}
+
+.don-hero__stats strong {
+  color: #fff;
+  display: block;
+  font-size: 2rem;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+}
+
+.don-hero__stats span {
+  color: rgb(255 255 255 / 76%);
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.don-page-area {
+  background: var(--big-color-page);
+  padding: clamp(22px, 3vw, 34px) 0 90px;
+}
+
+.don-page-header,
+.don-form-card,
+.don-filters,
+.don-empty,
+.don-item,
+.goal-widget,
+.impact-widget,
+.don-auth-wall {
+  border: 1px solid var(--big-color-border);
+  border-radius: var(--big-radius-lg);
+  box-shadow: var(--big-shadow-sm);
+}
+
+.don-page-header {
+  background: #fff;
+  padding: 24px;
+}
+
+.don-page-header__left h2,
+.don-form-card__header h4,
+.goal-widget__title,
+.impact-widget__title,
+.don-item__name {
+  color: var(--big-color-ink);
+  letter-spacing: -0.03em;
+  text-transform: none;
+}
+
+.don-page-header__left h2 {
+  font-size: 1.7rem;
+}
+
+.don-btn,
+.don-action-btn,
+.don-filters__toggle,
+.don-filters__reset,
+.goal-widget__edit-btn {
+  border-radius: var(--big-radius-sm);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.don-btn--primary,
+.don-action-btn--save,
+.goal-widget__progress-bar.goal-bar--high,
+.goal-widget__progress-bar.goal-bar--success {
+  background: var(--big-gradient-action);
+  border-color: transparent;
+  color: #fff;
+}
+
+.don-btn--primary:hover:not(:disabled),
+.don-action-btn--save:hover:not(:disabled) {
+  background: var(--big-gradient-primary);
+}
+
+.don-btn--outline {
+  border: 1px solid var(--big-color-border-strong);
+  color: var(--big-color-primary-800);
+}
+
+.don-form-card__header,
+.goal-widget__header,
+.impact-widget__header {
+  background:
+    radial-gradient(circle at top right, rgb(23 147 108 / 7%), transparent 20rem),
+    linear-gradient(180deg, #fff 0%, #f7fbf9 100%);
+  border-bottom-color: var(--big-color-border);
+}
+
+.don-input,
+.don-daterange,
+.don-filters__search {
+  border-color: #d7e2db;
+  border-radius: var(--big-radius-sm);
+}
+
+.don-input:focus,
+.don-daterange:focus-within,
+.don-daterange:hover,
+.don-filters__search:focus-within {
+  border-color: #7fb39b;
+  box-shadow: 0 0 0 4px rgb(23 147 108 / 11%);
+}
+
+.don-badge,
+.don-item__chip,
+.goal-widget__badge,
+.impact-widget__badge,
+.impact-equiv {
+  border-radius: 999px;
+}
+
+.don-item {
+  overflow: hidden;
+  transform: none;
+}
+
+.don-item:hover {
+  border-color: #cfe0d6;
+  transform: translateY(-2px);
+}
+
+.don-alert,
+.don-modal,
+.don-modal__header,
+.don-modal__footer {
+  border-radius: var(--big-radius-sm);
+}
+
+@media (max-width: 991.98px) {
+  .don-hero__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .don-hero__stats {
+    grid-template-columns: 1fr;
+  }
+}

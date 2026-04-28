@@ -12,6 +12,7 @@ import com.beforeitgoes.backend.Repositories.Dons_Reclamations.ReclamationReposi
 import com.beforeitgoes.backend.Repositories.UserRepository;
 import com.beforeitgoes.backend.Repositories.repositoriesMarketPlace.OfferRepository;
 import com.beforeitgoes.backend.Services.Dons_Reclamations.Notifications.NotificationService;
+import com.beforeitgoes.backend.dto.dtoDonations.NotificationDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -64,6 +65,18 @@ public class ReclamationServiceImpl implements ReclamationService {
         reclamation.setClient(client);
         reclamation.setOffer(offer);
         Reclamation saved = repo.save(reclamation);
+        if (offer.getVendor() != null && offer.getVendor().getEmail() != null) {
+            notificationService.sendToUser(
+                    offer.getVendor().getEmail(),
+                    NotificationDto.builder()
+                            .type("RECLAMATION_ON_OFFER")
+                            .message("A new reclamation was opened on your offer: " + offer.getTitle())
+                            .reclamationId(saved.getId())
+                            .status(saved.getStatus().name())
+                            .timestamp(LocalDateTime.now())
+                            .build()
+            );
+        }
 
         // ✅ Escalade automatique si priorité HAUTE
         if (saved.getPriority() == ReclamationPriority.HAUTE) {
@@ -108,10 +121,22 @@ public class ReclamationServiceImpl implements ReclamationService {
     @Override
     public Reclamation update(Long id, Reclamation reclamation) {
         Reclamation existing = getById(id);
-        existing.setSujet(reclamation.getSujet());
-        existing.setDescription(reclamation.getDescription());
-        existing.setType(reclamation.getType());
-        existing.setStatus(reclamation.getStatus());
+        if (reclamation.getSujet() != null) {
+            existing.setSujet(reclamation.getSujet());
+        }
+        if (reclamation.getDescription() != null) {
+            existing.setDescription(reclamation.getDescription());
+        }
+        if (reclamation.getType() != null) {
+            existing.setType(reclamation.getType());
+        }
+        if (reclamation.getPriority() != null) {
+            existing.setPriority(reclamation.getPriority());
+        }
+        existing.setAnonymous(reclamation.isAnonymous());
+        if (reclamation.getStatus() != null) {
+            existing.setStatus(reclamation.getStatus());
+        }
         return repo.save(existing);
     }
 
@@ -140,6 +165,20 @@ public class ReclamationServiceImpl implements ReclamationService {
 
         String clientEmail = existing.getClient().getEmail();
         notificationService.notifyReclamationStatus(clientEmail, saved.getId(), status.name());
+        if (existing.getOffer() != null
+                && existing.getOffer().getVendor() != null
+                && existing.getOffer().getVendor().getEmail() != null) {
+            notificationService.sendToUser(
+                    existing.getOffer().getVendor().getEmail(),
+                    NotificationDto.builder()
+                            .type("RECLAMATION_STATUS")
+                            .message("A reclamation on your offer was updated to: " + status.name())
+                            .reclamationId(saved.getId())
+                            .status(status.name())
+                            .timestamp(LocalDateTime.now())
+                            .build()
+            );
+        }
 
         if (adminResponse != null && !adminResponse.isBlank()) {
             notificationService.notifyReclamationResponse(clientEmail, saved.getId(), adminResponse);

@@ -8,6 +8,7 @@ public record SignInRequestDto(
         @Email(message = "Email must be valid")
         String email,
         @NotBlank(message = "Password is required")
-        String password
+        String password,
+        Boolean rememberAccount
 ) {
 }
