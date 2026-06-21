@@ -1,0 +1,19 @@
+# Stage 1 - Build
+FROM node:20-alpine AS builder
+WORKDIR /app
+
+# Use same/new npm version to avoid package-lock mismatch
+RUN npm install -g npm@11.14.1
+
+COPY package*.json ./
+RUN npm install
+
+COPY . .
+RUN npx ng build front --configuration=production
+
+# Stage 2 - Serve
+FROM nginx:alpine
+COPY --from=builder /app/dist/front/browser /usr/share/nginx/html
+COPY nginx.front.conf /etc/nginx/conf.d/default.conf
+
+EXPOSE 80

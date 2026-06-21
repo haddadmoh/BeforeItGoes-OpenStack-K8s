@@ -1,0 +1,103 @@
+version: '3.8'
+
+services:
+
+  mysql:
+    image: mysql:8
+    container_name: mysql-container
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: yes
+      MYSQL_DATABASE: beforeitgoes
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - beforeitgoes-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  springboot-service:
+    image: aminesellamii/beforeitgoes-backend:1.0
+    container_name: backend-container
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: beforeitgoes
+      DB_USER: root
+      DB_PASSWORD: ""
+      JWT_SECRET: "beforeitgoes-dev-secret-key-change-me-beforeitgoes-dev-secret-key"
+      MAIL_PASSWORD: "vthxvetssvjiwimc"
+      GOOGLE_CLIENT_ID: "1037044388229-g5qv93d9uuej33f8lj5qkshljha6r3aj.apps.googleusercontent.com"
+      GOOGLE_CLIENT_SECRET: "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"
+      GEMINI_API_KEY: "AIzaSyBJIMhMPmEfY7qE_ttZ_aSZzl2i16tqr7I"
+      EVENT_WEATHER_API_KEY: "12f0f9ef10683fa6417208f0f3ccbf1d"
+      FILE_UPLOAD_DIR: "/app/uploads"
+      BACKEND_APP_URL: "http://localhost:8089/backend"
+      FRONT_APP_URL: "http://localhost:4200"
+      FRONT_APP_EXTERNAL_CALLBACK_URL: "http://localhost:4200/auth/external/callback"
+      ADMIN_APP_EXTERNAL_CALLBACK_URL: "http://localhost:4201/auth/external/callback"
+      STRIPE_API_KEY: "sk_test_51QyZf8GC5kHdZarFOvjXGf94Or1WDR5CcJDhxQdawzXLpKNVpjpNle443aBef7mt2Ps0EVV2wKyckJ65qXmwVk4q00eg8JhyfX"
+      TWILIO_ACCOUNT_SID: "ACe3dd4128f846b4b02813a9c746d4832d"
+      TWILIO_AUTH_TOKEN: "5feb35deec6307c94f2083b6ffb6d8ea"
+      TWILIO_PHONE_NUMBER: "+17624654835"
+      OFFER_MAIL_PASSWORD: "scvq cnkq xlzg xtni"
+      HUGGINGFACE_API_KEY: ""
+      CLOUDINARY_CLOUD_NAME: ""
+      CLOUDINARY_API_KEY: ""
+      CLOUDINARY_API_SECRET: ""
+      GROQ_API_KEY: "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"
+      RESEND_API_KEY: "re_W5z6ZtZC_BscmtmNypj6E8SvaEDsN3KfZ"
+      APP_ADMIN_EMAIL: "tlilioussema151@gmail.com"
+      FACE_AUTH_BASE_URL: "http://localhost:8002"
+    ports:
+      - "8089:8089"
+    volumes:
+      - uploads-data:/app/uploads
+    networks:
+      - beforeitgoes-network
+
+  front:
+    image: aminesellamii/beforeitgoes-front:1.0
+    container_name: front-container
+    depends_on:
+      - springboot-service
+    ports:
+      - "4200:80"
+    networks:
+      - beforeitgoes-network
+
+  admin:
+    image: aminesellamii/beforeitgoes-admin:1.0
+    container_name: admin-container
+    depends_on:
+      - springboot-service
+    ports:
+      - "4201:80"
+    networks:
+      - beforeitgoes-network
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: phpmyadmin
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+    ports:
+      - "8081:80"
+    networks:
+      - beforeitgoes-network
+
+volumes:
+  mysql-data:
+  uploads-data:
+
+networks:
+  beforeitgoes-network:
+    driver: bridge
