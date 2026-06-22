@@ -17,9 +17,4 @@ pipeline {
             steps {
                 sh '''
                     echo "=== Java ==="
-                    java -version
-
-                    echo "=== Maven ==="
-                    mvn -version
-
-                   
+                    java
