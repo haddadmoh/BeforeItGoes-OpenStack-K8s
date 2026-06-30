@@ -1,73 +1,368 @@
 pipeline {
-  agent any
+    agent any
 
-  options {
-    timestamps()
-    buildDiscarder(logRotator(numToKeepStr: '10'))
-  }
+    environment {
+        REPO_URL = 'https://github.com/aminesellami10/BeforeItGoes.git'
+        BRANCH = 'main'
+        REPO_DIR = 'repo'
 
-  stages {
-    stage('Checkout') {
-      steps {
-        checkout scm
-      }
+        DOCKERHUB_USER = 'aminesellamii'
+        BACKEND_IMAGE = 'beforeitgoes-backend'
+        FRONT_IMAGE = 'beforeitgoes-front'
+        ADMIN_IMAGE = 'beforeitgoes-admin'
+        IMAGE_TAG = "v1.0.${BUILD_NUMBER}"
+
+        K8S_NAMESPACE = 'beforeitgoes'
+        WORKER_IP = '192.168.1.26'
+        FRONTEND_NODEPORT = '30080'
+        ADMIN_NODEPORT = '30081'
+        BACKEND_NODEPORT = '30089'
     }
 
-    stage('Environment Check') {
-      steps {
-        sh 'java -version'
-        sh 'mvn -version'
-        sh 'node -v'
-        sh 'npm -v'
-        sh 'docker --version'
-        sh 'docker compose version'
-        sh 'kubectl version --client'
-        sh 'kubectl get nodes'
-      }
-    }
-
-    stage('Build Backend') {
-      steps {
-        dir('backend') {
-          sh 'mvn clean package -DskipTests'
+    stages {
+        stage('Clean Workspace') {
+            steps {
+                sh '''
+                    rm -rf ${REPO_DIR}
+                '''
+            }
         }
-      }
-    }
 
-    stage('Install Frontend Dependencies') {
-      steps {
-        dir('frontend') {
-          sh 'npm ci --legacy-peer-deps'
+        stage('Sparse Checkout') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'github-beforeitgoes-token-v2',
+                    usernameVariable: 'GIT_USERNAME',
+                    passwordVariable: 'GIT_TOKEN'
+                )]) {
+                    sh '''
+                        set -e
+
+                        git clone --depth 1 --single-branch --branch ${BRANCH} --filter=blob:none --sparse https://${GIT_USERNAME}:${GIT_TOKEN}@GitHub.com/aminesellami10/BeforeItGoes.git ${REPO_DIR}
+
+                        cd ${REPO_DIR}
+
+                        git sparse-checkout set --no-cone backend frontend k8s Jenkinsfile docker-compose.yml
+
+                        git log --oneline -1
+                        du -sh .
+                        ls -l
+                        ls -l k8s
+                    '''
+                }
+            }
         }
-      }
-    }
 
-    stage('Build Frontend Front') {
-      steps {
-        dir('frontend') {
-          sh 'npx ng build front --configuration production'
+        stage('Environment Check') {
+            when {
+                expression { false }
+            }
+            steps {
+                sh '''
+                    java -version
+                    mvn -version
+                    node -v
+                    npm -v
+                    docker --version
+                    docker compose version
+                    kubectl get nodes
+                '''
+            }
         }
-      }
-    }
 
-    stage('Build Frontend Admin') {
-      steps {
-        dir('frontend') {
-          sh 'npx ng build admin --configuration production --base-href=/admin/'
+        stage('Create SonarQube Configuration') {
+            steps {
+                dir("${REPO_DIR}") {
+                    sh '''
+                        cat > sonar-project.properties << 'EOF'
+sonar.projectKey=beforeitgoes
+sonar.projectName=BeforeItGoes
+sonar.projectVersion=1.0
+
+sonar.sourceEncoding=UTF-8
+
+sonar.sources=backend/src/main/java,frontend/projects/front/src,frontend/projects/admin/src
+
+sonar.exclusions=**/node_modules/**,**/dist/**,**/target/**,**/*.spec.ts,**/coverage/**,**/*.min.js
+
+sonar.java.binaries=backend/target/classes
+sonar.coverage.exclusions=**/*.spec.ts,**/*Test.java,**/*Tests.java
+EOF
+
+                        echo "Generated sonar-project.properties:"
+                        cat sonar-project.properties
+                    '''
+                }
+            }
         }
-      }
-    }
-  }
 
-  post {
-    success {
-      echo 'Initial CI validation completed successfully.'
+        stage('Prepare Backend Classes for SonarQube') {
+            steps {
+                dir("${REPO_DIR}/backend") {
+                    sh '''
+                        mvn clean compile -DskipTests
+                    '''
+                }
+            }
+        }
+
+        stage('SonarQube Analysis') {
+            steps {
+                dir("${REPO_DIR}") {
+                    withSonarQubeEnv('SonarQube') {
+                        withCredentials([string(
+                            credentialsId: 'sonar-token',
+                            variable: 'SONAR_TOKEN'
+                        )]) {
+                            script {
+                                def scannerHome = tool 'SonarScanner'
+
+                                withEnv(["SCANNER_HOME=${scannerHome}"]) {
+                                    sh '''
+                                        "$SCANNER_HOME/bin/sonar-scanner" \
+                                        -Dsonar.login="$SONAR_TOKEN"
+                                    '''
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('Build Backend Spring Boot') {
+            when {
+                expression { false }
+            }
+            steps {
+                dir("${REPO_DIR}/backend") {
+                    sh 'mvn clean package -DskipTests'
+                }
+            }
+        }
+
+        stage('Spring Boot Unit Tests') {
+            when {
+                expression { false }
+            }
+            steps {
+                dir("${REPO_DIR}/backend") {
+                    sh 'mvn test'
+                }
+            }
+        }
+
+        stage('Install Frontend Dependencies') {
+            when {
+                expression { false }
+            }
+            steps {
+                dir("${REPO_DIR}/frontend") {
+                    sh 'npm install'
+                }
+            }
+        }
+
+        stage('Angular Unit Tests') {
+            when {
+                expression { false }
+            }
+            steps {
+                dir("${REPO_DIR}/frontend") {
+                    sh '''
+                        npx playwright install chromium
+                        npx ng test front --watch=false --browsers=chromium
+                        npx ng test admin --watch=false --browsers=chromium
+                    '''
+                }
+            }
+        }
+
+        stage('Build Angular Front') {
+            when {
+                expression { false }
+            }
+            steps {
+                dir("${REPO_DIR}/frontend") {
+                    sh 'npx ng build front'
+                }
+            }
+        }
+
+        stage('Build Angular Admin') {
+            when {
+                expression { false }
+            }
+            steps {
+                dir("${REPO_DIR}/frontend") {
+                    sh 'npx ng build admin --base-href=/admin/'
+                }
+            }
+        }
+
+        stage('Docker Login') {
+            when {
+                expression { false }
+            }
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-beforeitgoes-v2',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
+                    sh '''
+                        echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+                    '''
+                }
+            }
+        }
+
+        stage('Build Docker Images') {
+            when {
+                expression { false }
+            }
+            steps {
+                dir("${REPO_DIR}") {
+                    sh '''
+                        docker build -t ${DOCKERHUB_USER}/${BACKEND_IMAGE}:${IMAGE_TAG} -f backend/Dockerfile backend
+                        docker build -t ${DOCKERHUB_USER}/${FRONT_IMAGE}:${IMAGE_TAG} -f frontend/Dockerfile.front frontend
+                        docker build -t ${DOCKERHUB_USER}/${ADMIN_IMAGE}:${IMAGE_TAG} -f frontend/Dockerfile.admin frontend
+                    '''
+                }
+            }
+        }
+
+        stage('Push Docker Images') {
+            when {
+                expression { false }
+            }
+            steps {
+                sh '''
+                    docker push ${DOCKERHUB_USER}/${BACKEND_IMAGE}:${IMAGE_TAG}
+                    docker push ${DOCKERHUB_USER}/${FRONT_IMAGE}:${IMAGE_TAG}
+                    docker push ${DOCKERHUB_USER}/${ADMIN_IMAGE}:${IMAGE_TAG}
+                '''
+            }
+        }
+
+        stage('Deploy Kubernetes') {
+            when {
+                expression { false }
+            }
+            steps {
+                dir("${REPO_DIR}") {
+                    sh '''
+                        set -e
+
+                        echo "Replacing Kubernetes image placeholders with tag: ${IMAGE_TAG}"
+
+                        sed -i "s|IMAGE_TAG_PLACEHOLDER|${IMAGE_TAG}|g" k8s/backend.yaml
+                        sed -i "s|IMAGE_TAG_PLACEHOLDER|${IMAGE_TAG}|g" k8s/frontend.yaml
+                        sed -i "s|IMAGE_TAG_PLACEHOLDER|${IMAGE_TAG}|g" k8s/admin.yaml
+
+                        echo "Images used for deployment:"
+                        grep -R "image:" k8s/
+
+                        echo "Applying Kubernetes manifests..."
+
+                        kubectl apply -f k8s/namespace.yaml
+                        kubectl apply -f k8s/mysql-pv.yaml
+                        kubectl apply -f k8s/mysql.yaml
+                        kubectl apply -f k8s/backend.yaml
+                        kubectl apply -f k8s/springboot-service.yaml
+                        kubectl apply -f k8s/frontend.yaml
+                        kubectl apply -f k8s/admin.yaml
+                    '''
+                }
+            }
+        }
+
+        stage('Verify Kubernetes Deployment') {
+            when {
+                expression { false }
+            }
+            steps {
+                sh '''
+                    set -e
+
+                    echo "Verifying Kubernetes deployments..."
+
+                    kubectl rollout status deployment/mysql -n ${K8S_NAMESPACE} --timeout=180s
+                    kubectl rollout status deployment/backend -n ${K8S_NAMESPACE} --timeout=180s
+                    kubectl rollout status deployment/frontend -n ${K8S_NAMESPACE} --timeout=180s
+                    kubectl rollout status deployment/admin -n ${K8S_NAMESPACE} --timeout=180s
+
+                    echo "Current Kubernetes resources:"
+                    kubectl get pods -n ${K8S_NAMESPACE}
+                    kubectl get svc -n ${K8S_NAMESPACE}
+                    kubectl get pvc -n ${K8S_NAMESPACE}
+                    kubectl get pv
+                '''
+            }
+        }
+
+        stage('Smoke Tests') {
+            when {
+                expression { false }
+            }
+            steps {
+                sh '''
+                    set -e
+
+                    echo "Testing frontend..."
+                    curl -f -I http://${WORKER_IP}:${FRONTEND_NODEPORT}
+
+                    echo "Testing admin..."
+                    curl -f -I http://${WORKER_IP}:${ADMIN_NODEPORT}
+
+                    echo "Testing backend with retries..."
+
+                    BACKEND_STATUS="000"
+
+                    for i in 1 2 3 4 5 6 7 8 9 10
+                    do
+                        BACKEND_STATUS=$(curl -s -o /tmp/backend_response.txt -w "%{http_code}" http://${WORKER_IP}:${BACKEND_NODEPORT}/backend/api/offers || true)
+
+                        echo "Attempt $i - Backend HTTP status: ${BACKEND_STATUS}"
+
+                        if [ "$BACKEND_STATUS" = "200" ] || [ "$BACKEND_STATUS" = "401" ] || [ "$BACKEND_STATUS" = "403" ]; then
+                            echo "Backend smoke test passed. Backend is reachable."
+                            cat /tmp/backend_response.txt || true
+                            exit 0
+                        fi
+
+                        echo "Backend not ready yet. Waiting 10 seconds..."
+                        sleep 10
+                    done
+
+                    echo "Backend smoke test failed after retries. Last status: ${BACKEND_STATUS}"
+                    echo "Backend response:"
+                    cat /tmp/backend_response.txt || true
+
+                    echo "Debug Kubernetes backend:"
+                    kubectl get pods -n ${K8S_NAMESPACE}
+                    kubectl get svc -n ${K8S_NAMESPACE}
+                    kubectl logs deployment/backend -n ${K8S_NAMESPACE} --tail=80 || true
+
+                    exit 1
+                '''
+            }
+        }
     }
-    failure {
-      echo 'Initial CI validation failed. Check the Jenkins console output.'
+
+    post {
+        success {
+            echo "Temporary SonarQube pipeline completed successfully."
+            echo "SonarQube project: BeforeItGoes"
+            echo "SonarQube URL: http://192.168.1.24:9000"
+        }
+
+        failure {
+            echo "Pipeline failed. Check the console output."
+        }
+
+        always {
+            archiveArtifacts artifacts: 'repo/backend/target/*.jar, repo/frontend/dist/**', allowEmptyArchive: true
+        }
     }
-    always {
-      archiveArtifacts artifacts: 'backend/target/*.jar, frontend/dist/**', fingerprint: true, allowEmptyArchive: true
-    }
-  }
 }
