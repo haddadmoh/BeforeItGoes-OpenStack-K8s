@@ -1,6 +1,14 @@
 pipeline {
     agent any
 
+    parameters {
+    choice(
+        name: 'K6_SCENARIO',
+        choices: ['validation', 'endurance_100', 'endurance_500', 'spike_1000'],
+        description: 'Select the K6 endurance test scenario to execute'
+    )
+}
+
     environment {
         REPO_URL = 'https://github.com/aminesellami10/BeforeItGoes.git'
         BRANCH = 'main'
@@ -307,30 +315,66 @@ EOF
             }
         }
 
-        stage('Endurance Tests - K6 Validation') {
-            steps {
-                dir("${REPO_DIR}") {
-                    sh '''
-                        set -e
+        stage('Endurance Tests - K6') {
+    steps {
+        dir("${REPO_DIR}") {
+            sh '''
+                set -e
 
-                        echo "Running K6 validation test inside Kubernetes..."
+                echo "Running K6 test inside Kubernetes..."
+                echo "Selected K6 scenario: ${K6_SCENARIO}"
 
-                        kubectl delete job k6-load-test -n ${K8S_NAMESPACE} --ignore-not-found=true
-                        kubectl delete configmap k6-load-test-script -n ${K8S_NAMESPACE} --ignore-not-found=true
+                kubectl delete job k6-load-test -n ${K8S_NAMESPACE} --ignore-not-found=true
+                kubectl delete configmap k6-load-test-script -n ${K8S_NAMESPACE} --ignore-not-found=true
 
-                        kubectl apply -f k8s/k6-job.yaml
+                kubectl create configmap k6-load-test-script \
+                    --from-file=load-test.js=k6/load-test.js \
+                    -n ${K8S_NAMESPACE}
 
-                        kubectl wait --for=condition=complete job/k6-load-test -n ${K8S_NAMESPACE} --timeout=180s
+                cp k8s/k6-job.yaml /tmp/k6-job.yaml
+                sed -i "s|K6_SCENARIO_PLACEHOLDER|${K6_SCENARIO}|g" /tmp/k6-job.yaml
 
-                        mkdir -p k6-results
+                kubectl apply -f /tmp/k6-job.yaml
 
-                        kubectl logs job/k6-load-test -n ${K8S_NAMESPACE} | tee k6-results/k6-validation-report.txt
+                echo "Waiting for K6 job to finish..."
 
-                        echo "K6 validation test completed successfully."
-                    '''
-                }
-            }
+                for i in $(seq 1 270)
+                do
+                    COMPLETE_STATUS=$(kubectl get job k6-load-test -n ${K8S_NAMESPACE} -o jsonpath='{.status.conditions[?(@.type=="Complete")].status}' || true)
+                    FAILED_STATUS=$(kubectl get job k6-load-test -n ${K8S_NAMESPACE} -o jsonpath='{.status.conditions[?(@.type=="Failed")].status}' || true)
+
+                    if [ "$COMPLETE_STATUS" = "True" ]; then
+                        echo "K6 job completed successfully."
+                        break
+                    fi
+
+                    if [ "$FAILED_STATUS" = "True" ]; then
+                        echo "K6 job failed."
+                        kubectl logs job/k6-load-test -n ${K8S_NAMESPACE} || true
+                        exit 1
+                    fi
+
+                    echo "K6 job still running... attempt $i"
+                    sleep 10
+                done
+
+                COMPLETE_STATUS=$(kubectl get job k6-load-test -n ${K8S_NAMESPACE} -o jsonpath='{.status.conditions[?(@.type=="Complete")].status}' || true)
+
+                if [ "$COMPLETE_STATUS" != "True" ]; then
+                    echo "K6 job did not complete before timeout."
+                    kubectl logs job/k6-load-test -n ${K8S_NAMESPACE} || true
+                    exit 1
+                fi
+
+                mkdir -p k6-results
+
+                kubectl logs job/k6-load-test -n ${K8S_NAMESPACE} | tee k6-results/k6-${K6_SCENARIO}-report.txt
+
+                echo "K6 test completed successfully."
+            '''
         }
+    }
+}
     }
 
     post {
