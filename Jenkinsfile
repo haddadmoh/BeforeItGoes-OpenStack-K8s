@@ -348,6 +348,30 @@ EOF
                 '''
             }
         }
+        stage('Endurance Tests - K6 Validation') {
+    steps {
+        dir("${REPO_DIR}") {
+            sh '''
+                set -e
+
+                echo "Running K6 validation test inside Kubernetes..."
+
+                kubectl delete job k6-load-test -n ${K8S_NAMESPACE} --ignore-not-found=true
+                kubectl delete configmap k6-load-test-script -n ${K8S_NAMESPACE} --ignore-not-found=true
+
+                kubectl apply -f k8s/k6-job.yaml
+
+                kubectl wait --for=condition=complete job/k6-load-test -n ${K8S_NAMESPACE} --timeout=180s
+
+                mkdir -p k6-results
+
+                kubectl logs job/k6-load-test -n ${K8S_NAMESPACE} | tee k6-results/k6-validation-report.txt
+
+                echo "K6 validation test completed successfully."
+            '''
+        }
+    }
+}
     }
 
     post {
@@ -362,7 +386,6 @@ EOF
         }
 
         always {
-            archiveArtifacts artifacts: 'repo/backend/target/*.jar, repo/frontend/dist/**', allowEmptyArchive: true
-        }
+            archiveArtifacts artifacts: 'repo/backend/target/*.jar, repo/frontend/dist/**, repo/k6-results/**', allowEmptyArchive: true        }
     }
 }
