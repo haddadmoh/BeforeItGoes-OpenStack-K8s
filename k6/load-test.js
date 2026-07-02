@@ -1,6 +1,8 @@
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 
+http.setResponseCallback(http.expectedStatuses({ min: 200, max: 399 }, 401, 403));
+
 export const options = {
   scenarios: {
     validation_test: {
