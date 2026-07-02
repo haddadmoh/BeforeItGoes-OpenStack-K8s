@@ -322,8 +322,8 @@ EOF
                 set -e
 
                 echo "Running K6 test inside Kubernetes..."
-                echo "Selected K6 scenario: ${K6_SCENARIO}"
-
+                K6_SELECTED="${K6_SCENARIO:-validation}"
+                echo "Selected K6 scenario: ${K6_SELECTED}"
                 kubectl delete job k6-load-test -n ${K8S_NAMESPACE} --ignore-not-found=true
                 kubectl delete configmap k6-load-test-script -n ${K8S_NAMESPACE} --ignore-not-found=true
 
@@ -332,8 +332,8 @@ EOF
                     -n ${K8S_NAMESPACE}
 
                 cp k8s/k6-job.yaml /tmp/k6-job.yaml
-                sed -i "s|K6_SCENARIO_PLACEHOLDER|${K6_SCENARIO}|g" /tmp/k6-job.yaml
 
+                sed -i "s|K6_SCENARIO_PLACEHOLDER|${K6_SELECTED}|g" /tmp/k6-job.yaml
                 kubectl apply -f /tmp/k6-job.yaml
 
                 echo "Waiting for K6 job to finish..."
@@ -368,7 +368,7 @@ EOF
 
                 mkdir -p k6-results
 
-                kubectl logs job/k6-load-test -n ${K8S_NAMESPACE} | tee k6-results/k6-${K6_SCENARIO}-report.txt
+                kubectl logs job/k6-load-test -n ${K8S_NAMESPACE} | tee k6-results/k6-${K6_SELECTED}-report.txt
 
                 echo "K6 test completed successfully."
             '''
