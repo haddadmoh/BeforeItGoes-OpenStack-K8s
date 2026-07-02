@@ -38,25 +38,23 @@ pipeline {
                     sh '''
                         set -e
 
-                        git clone --depth 1 --single-branch --branch ${BRANCH} --filter=blob:none --sparse https://${GIT_USERNAME}:${GIT_TOKEN}@GitHub.com/aminesellami10/BeforeItGoes.git ${REPO_DIR}
+                        git clone --depth 1 --single-branch --branch ${BRANCH} --filter=blob:none --sparse https://${GIT_USERNAME}:${GIT_TOKEN}@github.com/aminesellami10/BeforeItGoes.git ${REPO_DIR}
 
                         cd ${REPO_DIR}
 
-                        git sparse-checkout set --no-cone backend frontend k8s Jenkinsfile docker-compose.yml
+                        git sparse-checkout set --no-cone backend frontend k8s k6 Jenkinsfile docker-compose.yml
 
                         git log --oneline -1
                         du -sh .
                         ls -l
                         ls -l k8s
+                        ls -l k6
                     '''
                 }
             }
         }
 
         stage('Environment Check') {
-            when {
-                expression { false }
-            }
             steps {
                 sh '''
                     java -version
@@ -83,7 +81,7 @@ sonar.sourceEncoding=UTF-8
 
 sonar.sources=backend/src/main/java,frontend/projects/front/src,frontend/projects/admin/src
 
-sonar.exclusions=**/node_modules/**,**/dist/**,**/target/**,**/*.spec.ts,**/coverage/**,**/*.min.js
+sonar.exclusions=**/node_modules/**,**/dist/**,**/target/**,**/*.spec.ts,**/coverage/**,**/*.min.js,frontend/projects/admin/src/sneat-1.0.0/**,frontend/projects/front/src/beforeitgoes-template/**,frontend/beforeitgoes-trust-flow-main/**
 
 sonar.java.binaries=backend/target/classes
 sonar.coverage.exclusions=**/*.spec.ts,**/*Test.java,**/*Tests.java
@@ -96,44 +94,7 @@ EOF
             }
         }
 
-        stage('Prepare Backend Classes for SonarQube') {
-            steps {
-                dir("${REPO_DIR}/backend") {
-                    sh '''
-                        mvn clean compile -DskipTests
-                    '''
-                }
-            }
-        }
-
-        stage('SonarQube Analysis') {
-            steps {
-                dir("${REPO_DIR}") {
-                    withSonarQubeEnv('SonarQube') {
-                        withCredentials([string(
-                            credentialsId: 'sonar-token',
-                            variable: 'SONAR_TOKEN'
-                        )]) {
-                            script {
-                                def scannerHome = tool 'SonarScanner'
-
-                                withEnv(["SCANNER_HOME=${scannerHome}"]) {
-                                    sh '''
-                                        "$SCANNER_HOME/bin/sonar-scanner" \
-                                        -Dsonar.login="$SONAR_TOKEN"
-                                    '''
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
         stage('Build Backend Spring Boot') {
-            when {
-                expression { false }
-            }
             steps {
                 dir("${REPO_DIR}/backend") {
                     sh 'mvn clean package -DskipTests'
@@ -142,9 +103,6 @@ EOF
         }
 
         stage('Spring Boot Unit Tests') {
-            when {
-                expression { false }
-            }
             steps {
                 dir("${REPO_DIR}/backend") {
                     sh 'mvn test'
@@ -153,9 +111,6 @@ EOF
         }
 
         stage('Install Frontend Dependencies') {
-            when {
-                expression { false }
-            }
             steps {
                 dir("${REPO_DIR}/frontend") {
                     sh 'npm install'
@@ -164,9 +119,6 @@ EOF
         }
 
         stage('Angular Unit Tests') {
-            when {
-                expression { false }
-            }
             steps {
                 dir("${REPO_DIR}/frontend") {
                     sh '''
@@ -179,9 +131,6 @@ EOF
         }
 
         stage('Build Angular Front') {
-            when {
-                expression { false }
-            }
             steps {
                 dir("${REPO_DIR}/frontend") {
                     sh 'npx ng build front'
@@ -190,9 +139,6 @@ EOF
         }
 
         stage('Build Angular Admin') {
-            when {
-                expression { false }
-            }
             steps {
                 dir("${REPO_DIR}/frontend") {
                     sh 'npx ng build admin --base-href=/admin/'
@@ -200,10 +146,37 @@ EOF
             }
         }
 
-        stage('Docker Login') {
-            when {
-                expression { false }
+        stage('SonarQube Analysis') {
+            steps {
+                dir("${REPO_DIR}") {
+                    withSonarQubeEnv('SonarQube') {
+                        withCredentials([string(
+                            credentialsId: 'sonar-token',
+                            variable: 'SQ_TOKEN'
+                        )]) {
+                            script {
+                                def scannerHome = tool 'SonarScanner'
+
+                                withEnv(["SCANNER_HOME=${scannerHome}"]) {
+                                    sh '''
+                                        if [ -z "$SQ_TOKEN" ]; then
+                                            echo "ERROR: SQ_TOKEN is empty. Check Jenkins credential ID sonar-token."
+                                            exit 1
+                                        fi
+
+                                        "$SCANNER_HOME/bin/sonar-scanner" \
+                                        -Dsonar.host.url="http://192.168.1.24:9000" \
+                                        -Dsonar.login="$SQ_TOKEN"
+                                    '''
+                                }
+                            }
+                        }
+                    }
+                }
             }
+        }
+
+        stage('Docker Login') {
             steps {
                 withCredentials([usernamePassword(
                     credentialsId: 'dockerhub-beforeitgoes-v2',
@@ -218,9 +191,6 @@ EOF
         }
 
         stage('Build Docker Images') {
-            when {
-                expression { false }
-            }
             steps {
                 dir("${REPO_DIR}") {
                     sh '''
@@ -233,9 +203,6 @@ EOF
         }
 
         stage('Push Docker Images') {
-            when {
-                expression { false }
-            }
             steps {
                 sh '''
                     docker push ${DOCKERHUB_USER}/${BACKEND_IMAGE}:${IMAGE_TAG}
@@ -246,9 +213,6 @@ EOF
         }
 
         stage('Deploy Kubernetes') {
-            when {
-                expression { false }
-            }
             steps {
                 dir("${REPO_DIR}") {
                     sh '''
@@ -278,9 +242,6 @@ EOF
         }
 
         stage('Verify Kubernetes Deployment') {
-            when {
-                expression { false }
-            }
             steps {
                 sh '''
                     set -e
@@ -302,9 +263,6 @@ EOF
         }
 
         stage('Smoke Tests') {
-            when {
-                expression { false }
-            }
             steps {
                 sh '''
                     set -e
@@ -348,37 +306,44 @@ EOF
                 '''
             }
         }
+
         stage('Endurance Tests - K6 Validation') {
-    steps {
-        dir("${REPO_DIR}") {
-            sh '''
-                set -e
+            steps {
+                dir("${REPO_DIR}") {
+                    sh '''
+                        set -e
 
-                echo "Running K6 validation test inside Kubernetes..."
+                        echo "Running K6 validation test inside Kubernetes..."
 
-                kubectl delete job k6-load-test -n ${K8S_NAMESPACE} --ignore-not-found=true
-                kubectl delete configmap k6-load-test-script -n ${K8S_NAMESPACE} --ignore-not-found=true
+                        kubectl delete job k6-load-test -n ${K8S_NAMESPACE} --ignore-not-found=true
+                        kubectl delete configmap k6-load-test-script -n ${K8S_NAMESPACE} --ignore-not-found=true
 
-                kubectl apply -f k8s/k6-job.yaml
+                        kubectl apply -f k8s/k6-job.yaml
 
-                kubectl wait --for=condition=complete job/k6-load-test -n ${K8S_NAMESPACE} --timeout=180s
+                        kubectl wait --for=condition=complete job/k6-load-test -n ${K8S_NAMESPACE} --timeout=180s
 
-                mkdir -p k6-results
+                        mkdir -p k6-results
 
-                kubectl logs job/k6-load-test -n ${K8S_NAMESPACE} | tee k6-results/k6-validation-report.txt
+                        kubectl logs job/k6-load-test -n ${K8S_NAMESPACE} | tee k6-results/k6-validation-report.txt
 
-                echo "K6 validation test completed successfully."
-            '''
+                        echo "K6 validation test completed successfully."
+                    '''
+                }
+            }
         }
-    }
-}
     }
 
     post {
         success {
-            echo "Temporary SonarQube pipeline completed successfully."
-            echo "SonarQube project: BeforeItGoes"
-            echo "SonarQube URL: http://192.168.1.24:9000"
+            echo "CI/CD pipeline completed successfully."
+            echo "Backend image: ${DOCKERHUB_USER}/${BACKEND_IMAGE}:${IMAGE_TAG}"
+            echo "Front image: ${DOCKERHUB_USER}/${FRONT_IMAGE}:${IMAGE_TAG}"
+            echo "Admin image: ${DOCKERHUB_USER}/${ADMIN_IMAGE}:${IMAGE_TAG}"
+            echo "Frontend URL: http://${WORKER_IP}:${FRONTEND_NODEPORT}"
+            echo "Admin URL: http://${WORKER_IP}:${ADMIN_NODEPORT}"
+            echo "Backend URL: http://${WORKER_IP}:${BACKEND_NODEPORT}/backend"
+            echo "SonarQube URL: http://192.168.1.24:9000/dashboard?id=beforeitgoes"
+            echo "K6 report archived in Jenkins artifacts."
         }
 
         failure {
@@ -386,6 +351,7 @@ EOF
         }
 
         always {
-            archiveArtifacts artifacts: 'repo/backend/target/*.jar, repo/frontend/dist/**, repo/k6-results/**', allowEmptyArchive: true        }
+            archiveArtifacts artifacts: 'repo/backend/target/*.jar, repo/frontend/dist/**, repo/k6-results/**', allowEmptyArchive: true
+        }
     }
 }
