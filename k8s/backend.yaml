@@ -19,22 +19,48 @@ spec:
           imagePullPolicy: Always
           ports:
             - containerPort: 8089
+
           env:
             - name: SPRING_DATASOURCE_URL
-              value: jdbc:mysql://mysql:3306/beforeitgoes?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+              valueFrom:
+                configMapKeyRef:
+                  name: beforeitgoes-config
+                  key: SPRING_DATASOURCE_URL
+
             - name: SPRING_DATASOURCE_USERNAME
-              value: beforeitgoes_user
+              valueFrom:
+                secretKeyRef:
+                  name: beforeitgoes-secrets
+                  key: MYSQL_USER
+
             - name: SPRING_DATASOURCE_PASSWORD
-              value: beforeitgoes_pass
+              valueFrom:
+                secretKeyRef:
+                  name: beforeitgoes-secrets
+                  key: MYSQL_PASSWORD
+
             - name: BACKEND_APP_URL
-              value: http://backend:8089/backend
+              valueFrom:
+                configMapKeyRef:
+                  name: beforeitgoes-config
+                  key: BACKEND_APP_URL
+
             - name: FRONT_APP_URL
-              value: http://frontend
+              valueFrom:
+                configMapKeyRef:
+                  name: beforeitgoes-config
+                  key: FRONT_APP_URL
+
             - name: FILE_UPLOAD_DIR
-              value: /app/uploads
+              valueFrom:
+                configMapKeyRef:
+                  name: beforeitgoes-config
+                  key: FILE_UPLOAD_DIR
+
           volumeMounts:
             - name: backend-uploads
               mountPath: /app/uploads
+
       volumes:
         - name: backend-uploads
           emptyDir: {}
