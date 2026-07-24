@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: beforeitgoes-config
+  namespace: beforeitgoes
+data:
+  MYSQL_DATABASE: "beforeitgoes"
+
+  SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/beforeitgoes?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true"
+
+  BACKEND_APP_URL: "http://backend:8089/backend"
+  FRONT_APP_URL: "http://frontend"
+  FILE_UPLOAD_DIR: "/app/uploads"
