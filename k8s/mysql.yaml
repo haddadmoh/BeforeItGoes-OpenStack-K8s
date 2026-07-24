@@ -48,16 +48,33 @@ spec:
             - containerPort: 3306
           env:
             - name: MYSQL_DATABASE
-              value: beforeitgoes
+              valueFrom:
+                configMapKeyRef:
+                  name: beforeitgoes-config
+                  key: MYSQL_DATABASE
+
             - name: MYSQL_ROOT_PASSWORD
-              value: root
+              valueFrom:
+                secretKeyRef:
+                  name: beforeitgoes-secrets
+                  key: MYSQL_ROOT_PASSWORD
+
             - name: MYSQL_USER
-              value: beforeitgoes_user
+              valueFrom:
+                secretKeyRef:
+                  name: beforeitgoes-secrets
+                  key: MYSQL_USER
+
             - name: MYSQL_PASSWORD
-              value: beforeitgoes_pass
+              valueFrom:
+                secretKeyRef:
+                  name: beforeitgoes-secrets
+                  key: MYSQL_PASSWORD
+
           volumeMounts:
             - name: mysql-storage
               mountPath: /var/lib/mysql
+
       volumes:
         - name: mysql-storage
           persistentVolumeClaim:
